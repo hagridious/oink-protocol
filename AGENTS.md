@@ -1,0 +1,33 @@
+# AGENTS.md - oink-protocol
+
+## 角色
+
+Oink 的 wire 契约与纯函数库。客户端（CLI、canvas UI、MCP）与服务端（oinkd）共用这一份定义。
+
+## 边界
+
+- **不依赖 I/O**：没有数据库、HTTP 框架、文件系统、Leptos/Tauri；wasm 与 native 都必须能编译。
+- 只放 DTO、常量、错误码、事件名，以及两侧都要用的纯几何/文本/颜色函数。
+- 改 wire 形状 = 契约变更；只加不减，旧字段/旧枚举值保留。
+- 不放服务端策略（校验、迁移、权限）和 UI 渲染。
+
+## 命令
+
+```bash
+cargo test
+cargo check --target wasm32-unknown-unknown
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+```
+
+## 文档
+
+- `docs/index.md`：模块范围、消费者、版本策略。
+- `docs/contract.md`：wire 兼容规则。
+- `README.md`：仓库定位与命令。
+
+## 纪律
+
+- 单文件 ≤2000 行；同一件事只留一份实现。
+- 测试 fixtures 放在 `tests/fixtures/`，不依赖其他仓库。
+- 发布用 semver；消费者锁 tag（当前 `protocol-v0.1.0`）。
