@@ -1300,7 +1300,7 @@ mod tests {
     fn one_dark_fixture_resolves_to_a_dark_skin() {
         let file: ThemeFile = serde_json::from_str(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../scripts/e2e/fixtures/theme-one-dark.json"
+            "/tests/fixtures/theme-one-dark.json"
         )))
         .unwrap();
         let (payload, warnings) = resolve(file, "one-dark");
@@ -1359,28 +1359,28 @@ mod tests {
                 "dracula",
                 include_str!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../../scripts/e2e/fixtures/theme-dracula.json"
+                    "/tests/fixtures/theme-dracula.json"
                 )),
             ),
             (
                 "nord",
                 include_str!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../../scripts/e2e/fixtures/theme-nord.json"
+                    "/tests/fixtures/theme-nord.json"
                 )),
             ),
             (
                 "github-dark",
                 include_str!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../../scripts/e2e/fixtures/theme-github-dark.json"
+                    "/tests/fixtures/theme-github-dark.json"
                 )),
             ),
             (
                 "github-light",
                 include_str!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../../scripts/e2e/fixtures/theme-github-light.json"
+                    "/tests/fixtures/theme-github-light.json"
                 )),
             ),
         ] {

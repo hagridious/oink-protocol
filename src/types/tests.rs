@@ -651,7 +651,7 @@ fn canvas_zoom_is_quantized_to_one_decimal_for_storage() {
 fn layout_tokens_file_is_valid() {
     let layout: serde_json::Value = serde_json::from_str(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../oink-canvas/ui/config/layout.json"
+        "/tests/fixtures/layout.json"
     )))
     .expect("layout tokens JSON");
     assert_eq!(layout["schemaVersion"], 1);

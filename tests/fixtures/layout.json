@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "sidebar": {
+    "width": 72,
+    "buttonGap": 6,
+    "buttonPaddingX": 4,
+    "buttonPaddingY": 6,
+    "chipSize": 28,
+    "toolIconSize": 34,
+    "labelSize": 10,
+    "dividerWidth": 0.5
+  },
+  "header": {
+    "height": 40,
+    "rightPadding": 14,
+    "logoPaddingLeft": 24,
+    "actionSize": 24,
+    "actionGap": 4,
+    "dockItemSize": 28,
+    "dividerWidth": 0.5,
+    "dividerHeight": 18
+  },
+  "inspector": {
+    "width": 400,
+    "headerHeight": 48,
+    "headerGap": 8,
+    "paddingX": 16,
+    "dividerWidth": 0.5,
+    "titleSize": 16,
+    "closeSize": 28,
+    "tabsPaddingY": 8,
+    "tabsGap": 4,
+    "tabsMaxHeight": 84
+  }
+}

@@ -277,7 +277,7 @@ fn dark_swatches_are_black_and_the_two_zincs() {
 fn every_color_token_exists_in_theme() {
     let css = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../oink-canvas/ui/style/tailwind.css"
+        "/tests/fixtures/tailwind.css"
     ));
     for sw in &SWATCHES {
         if sw.is_default() {

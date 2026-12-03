@@ -1,0 +1,14 @@
+{
+  "name": "Dracula",
+  "skin": {
+    "--canvas-background": "#282a36",
+    "--surface-background": "#44475a",
+    "--text-body": "#f8f8f2",
+    "--text-link": "#8be9fd",
+    "--color-danger": "#ff5555",
+    "--color-success": "#50fa7b",
+    "--color-warning": "#f1fa8c",
+    "--color-info": "#8be9fd"
+  },
+  "geometry": {}
+}

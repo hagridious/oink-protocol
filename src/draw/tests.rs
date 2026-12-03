@@ -37,7 +37,7 @@ fn theme_value(css: &str, token: &str) -> Option<String> {
 fn color_hex_matches_theme_tokens_verbatim() {
     let css = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../oink-canvas/ui/style/tailwind.css"
+        "/tests/fixtures/tailwind.css"
     ));
     for token in STROKE_COLORS {
         // 色板里的「白 / 浅灰」没有同名 --color-*，分别落在 surface / 原色 token。

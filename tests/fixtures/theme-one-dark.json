@@ -1,0 +1,16 @@
+{
+  "name": "One Dark",
+  "skin": {
+    "--canvas-background": "#282c34",
+    "--surface-background": "#2c313a",
+    "--text-body": "#abb2bf",
+    "--text-link": "#61afef",
+    "--color-danger": "#e06c75",
+    "--color-success": "#98c379",
+    "--color-warning": "#e5c07b",
+    "--color-info": "#56b6c2",
+    "--sidebar-background": "#21252b",
+    "--border-color-default": "#181a1f"
+  },
+  "geometry": {}
+}

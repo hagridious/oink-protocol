@@ -1,0 +1,14 @@
+{
+  "name": "GitHub Light",
+  "skin": {
+    "--canvas-background": "#ffffff",
+    "--surface-background": "#f6f8fa",
+    "--text-body": "#1f2328",
+    "--text-link": "#0969da",
+    "--color-danger": "#d1242f",
+    "--color-success": "#1a7f37",
+    "--color-warning": "#9a6700",
+    "--color-info": "#0969da"
+  },
+  "geometry": {}
+}

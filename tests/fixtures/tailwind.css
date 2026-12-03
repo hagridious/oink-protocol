@@ -1,0 +1,5352 @@
+@import "tailwindcss";
+@source "../src/**/*.rs";
+/* docs/ 里的类名只是文档示例，不应参与 CSS 生成（避免文档提到旧类名就生成幽灵 utility） */
+@source not "../docs/**";
+
+/* 全站滚动条统一：8px、透明轨道、圆角 thumb；颜色走主题 token（Light/Dark 自动跟随）。
+   只用 `::-webkit-scrollbar`（Chromium / WKWebView）：Windows 与 macOS 同一套外观，
+   不叠加标准 `scrollbar-color`（它会盖掉圆角）。 */
+*::-webkit-scrollbar {
+ width: 8px;
+ height: 8px;
+ background: transparent;
+}
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+ background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+ min-height: 24px;
+ background: transparent;
+ border-radius: 9999px;
+ transition: background-color 120ms ease;
+}
+.scrollbar-hover::-webkit-scrollbar-thumb,
+.scrollbar-scrolling::-webkit-scrollbar-thumb {
+ background: var(--fill-color-medium);
+}
+.scrollbar-hover::-webkit-scrollbar-thumb:hover,
+.scrollbar-scrolling::-webkit-scrollbar-thumb:hover {
+ background: var(--text-placeholder);
+}
+*::-webkit-scrollbar-button {
+ display: none;
+ width: 0;
+ height: 0;
+}
+/* D309：Look 衬线字体主题，自托管 woff2（fonts/ → dist/fonts/，离线加载）。
+   授权见 fonts/README.md（SIL OFL 1.1）。字体为全量 cmap：分脚本靠**栈序**
+   （英文在前、中文在后，见下方 D310），无需 unicode-range。 */
+@font-face {
+  font-family: 'Noto Serif SC';
+  src: url('/fonts/noto-serif-sc-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Serif SC';
+  src: url('/fonts/noto-serif-sc-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+/* 自带字体的度量对齐：STIX 的 hhea 比平台无衬线小 0.107em。英文选 STIX 时，行框基线
+   与 mark 黄底会随之上移、变矮。Chromium 支持三个度量描述符，直接覆盖；
+   WebKit 忽略它们，用只出度量的 `Oink EN Strut` 当栈首，字形仍落到 STIX。
+   两套并存；都不生效时退回系统度量。验收与取舍见 `docs/06` 的字体一节。 */
+@font-face {
+  font-family: 'Oink EN Strut';
+  src: local('Helvetica Neue'), local('Segoe UI'), local('Arial');
+  unicode-range: U+0-0;
+}
+@font-face {
+  font-family: 'STIX Two Text';
+  src: url('/fonts/stix-two-text-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  ascent-override: 95.2%;
+  descent-override: 21.3%;
+  line-gap-override: 2.8%;
+}
+@font-face {
+  font-family: 'STIX Two Text';
+  src: url('/fonts/stix-two-text-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  ascent-override: 95.2%;
+  descent-override: 21.3%;
+  line-gap-override: 2.8%;
+}
+
+/* Phase 5：先关掉 Tailwind 默认色板，页面只能使用下面定义的 Oink token。
+   注意放在最前：后面的 `@theme static` / 语义 `@theme` 再补回产品原色与语义。
+   这会让 `bg-red-500`、`text-gray-700` 这类默认工具类不再生成；`bg-black` 仍可用，
+   因为 `--color-black` 是 Oink 的语义 token。 */
+@theme {
+ --color-*: initial;
+}
+
+/* ==== Oink 颜色原语（Color System Phase 1 / 2） ============================
+   值取自 Tailwind CSS 4.3 默认色板，写成它的 **sRGB hex 等价**（Tailwind 源值是
+   OKLCH；hex 让 Chrome 的 computed color 保持 rgb，便于既有视觉测试断言）。这里只
+   声明 `--color-oink-*`，页面通过 `--color-{role}` 语义 token 使用，**不直接写
+   `text-gray-700` / `bg-red-500`**。阶段 2 起语义 token 已指向这些原语。
+
+   规则：
+   - 原色名 = `--color-oink-{tailwind family}-{step}`；只引入实际需要的档位。
+   - 语义名 = `--color-{role}`，阶段 2 起引用原色。
+   - Tailwind 里没有的产品色，用 `--color-oink-custom-*` 并在此说明理由。
+   详见 `docs/06/color-system.md`。 */
+@theme static {
+ --color-oink-white: #ffffff;
+ --color-oink-black: #000000;
+
+ --color-oink-gray-50: #f9fafb;
+ --color-oink-gray-100: #f3f4f6;
+ --color-oink-gray-200: #e5e7eb;
+ --color-oink-gray-300: #d1d5dc;
+ --color-oink-gray-400: #99a1af;
+ --color-oink-gray-500: #6a7282;
+ --color-oink-gray-600: #4a5565;
+ --color-oink-gray-700: #364153;
+ --color-oink-gray-800: #1e2939;
+ --color-oink-gray-900: #101828;
+
+ --color-oink-neutral-300: #d4d4d4;
+ --color-oink-neutral-600: #525252;
+
+ /* Tailwind zinc：Dark 主题的正式色阶（Light 用 gray）。 */
+ --color-oink-zinc-50: #fafafa;
+ --color-oink-zinc-100: #f4f4f5;
+ --color-oink-zinc-200: #e4e4e7;
+ --color-oink-zinc-300: #d4d4d8;
+ --color-oink-zinc-400: #a1a1aa;
+ --color-oink-zinc-500: #71717a;
+ --color-oink-zinc-600: #52525b;
+ --color-oink-zinc-700: #3f3f46;
+ --color-oink-zinc-800: #27272a;
+ --color-oink-zinc-900: #18181b;
+ --color-oink-zinc-950: #09090b;
+
+ --color-oink-red-50: #fef2f2;
+ --color-oink-red-200: #ffc9c9;
+ --color-oink-red-400: #ff6467;
+ --color-oink-red-500: #fb2c36;
+ --color-oink-red-600: #e7000b;
+
+ --color-oink-orange-200: #ffd6a7;
+ --color-oink-orange-400: #ff8904;
+ --color-oink-orange-500: #ff6900;
+ --color-oink-orange-700: #ca3500;
+
+ --color-oink-amber-200: #fee685;
+ --color-oink-amber-300: #ffd230;
+ --color-oink-amber-600: #e17100;
+ --color-oink-yellow-200: #fff085;
+ --color-oink-yellow-400: #fdc700;
+
+ --color-oink-green-100: #dcfce7;
+ --color-oink-green-200: #b9f8cf;
+ --color-oink-green-400: #05df72;
+ --color-oink-green-600: #00a63e;
+ --color-oink-green-700: #008236;
+ --color-oink-emerald-700: #007a55;
+
+ --color-oink-teal-200: #96f7e4;
+ --color-oink-teal-300: #46ecd5;
+ --color-oink-teal-400: #00d5be;
+ --color-oink-teal-600: #009689;
+ --color-oink-cyan-200: #a2f4fd;
+
+ --color-oink-sky-400: #00bcff;
+ --color-oink-blue-100: #dbeafe;
+ --color-oink-blue-200: #bedbff;
+ --color-oink-blue-400: #51a2ff;
+ --color-oink-blue-500: #2b7fff;
+ --color-oink-blue-900: #1c398e;
+
+ --color-oink-purple-200: #e9d4ff;
+ --color-oink-purple-400: #c27aff;
+ --color-oink-violet-400: #a684ff;
+ --color-oink-violet-500: #8e51ff;
+ --color-oink-pink-200: #fccee8;
+ --color-oink-pink-400: #fb64b6;
+ --color-oink-lime-500: #7ccf00;
+ --color-oink-indigo-500: #615fff;
+
+ /* 产品特殊色：Tailwind 默认色板没有对应物，按约束提供 custom 出口。 */
+ --color-oink-custom-spectrum-red: hsl(0 100% 50%);
+ --color-oink-custom-spectrum-yellow: hsl(60 100% 50%);
+ --color-oink-custom-spectrum-green: hsl(120 100% 50%);
+ --color-oink-custom-spectrum-cyan: hsl(180 100% 50%);
+ --color-oink-custom-spectrum-blue: hsl(240 100% 50%);
+ --color-oink-custom-spectrum-magenta: hsl(300 100% 50%);
+
+ /* 文件卡类型图标底色：**普通内部语义色，不是品牌色**，固定不随主题翻转。
+    图标由 Rust 拼 `style="fill: var(--color-…)"`，所以同样放在 static 里。 */
+ --color-word: var(--color-oink-blue-900);
+ --color-excel: var(--color-oink-emerald-700);
+ --color-pdf: var(--color-oink-red-500);
+ --color-ppt: var(--color-oink-orange-700);
+
+ /* 图表 series_stroke / 柱饼填充在运行时拼 `var(--color-series-*-stroke)` / `var(--color-series-*)`，
+   全部必须 static 输出，否则 Tailwind 会把未静态引用的变量摇掉（曾出现第二根柱变黑）。 */
+
+ /* 图表描边（折线/柱边）：与填充同色系但深一档；固定值，不进主题契约。 */
+ --color-series-red-stroke: var(--color-oink-red-500);
+ --color-series-blue-stroke: var(--color-oink-blue-500);
+ --color-series-green-stroke: var(--color-oink-green-600);
+ --color-series-yellow-stroke: var(--color-oink-amber-600);
+ --color-series-orange-stroke: var(--color-oink-orange-700);
+ --color-series-purple-stroke: var(--color-oink-violet-500);
+ --color-series-teal-stroke: var(--color-oink-teal-600);
+
+ --color-orange: var(--color-oink-orange-200);
+ --color-purple: var(--color-oink-purple-200);
+ --color-teal: var(--color-oink-teal-200);
+
+ --color-series-red: var(--color-oink-red-400);
+ --color-series-orange: var(--color-oink-orange-400);
+ --color-series-yellow: var(--color-oink-yellow-400);
+ --color-series-green: var(--color-oink-green-400);
+ --color-series-blue: var(--color-oink-blue-400);
+ --color-series-purple: var(--color-oink-purple-400);
+ --color-series-teal: var(--color-oink-teal-400);
+
+ /* 画笔色板由 draw_modal 从 :root 读取具体值（canvas fillStyle），同样必须 static。 */
+}
+
+/* Phase 2：中性语义 token 指向 Tailwind 原色；值仍只在这里定义一次。
+   **不能用 `inline`**：inline 会让 `bg-sidebar-background` 编译到 `--color-oink-gray-100`，运行时改
+   `--sidebar-background` 就不会重绘。非 inline 时工具类引用 `var(--sidebar-background)`，主题（features/33）
+   才能在根元素覆盖；:root 仍保留同名语义变量，style 属性/普通 CSS 的 `var(--*)` 同源。 */
+@theme {
+ --canvas-background: var(--color-oink-gray-50);
+ --header-background: var(--color-oink-gray-50);
+ --surface-background: var(--color-oink-white);
+ --surface-border-color: var(--color-oink-white);
+ /* 文字角色：全站共享的基础层级。区域变量（header/sidebar/menu）默认引用 --text-body。 */
+ /* 全屏遮罩的底色：**不跟正文色走**。Dark 把正文翻成浅色后，遮罩仍是深色。 */
+ --color-mask: var(--color-oink-gray-800);
+ /* 色板「黑」= 纯黑；正文/描边走 `--text-body` / `--border-color-strong`，两者分开。 */
+ --color-black: var(--color-oink-black);
+ --sidebar-background: var(--color-oink-gray-100);
+ --sidebar-icon-background: var(--color-oink-white);
+
+ /* Phase 3：状态色、12 色板、画笔、品牌图标和文字强色。 */
+ --color-success-surface: var(--color-oink-green-100);
+ --color-success-fg: var(--color-oink-green-700);
+ --color-danger-surface: var(--color-oink-red-50);
+ --color-danger-fg: var(--color-oink-red-600);
+
+ --color-green: var(--color-oink-green-200);
+ --color-gray: var(--color-oink-neutral-300);
+ --color-red: var(--color-oink-red-200);
+ --color-yellow: var(--color-oink-yellow-200);
+ --color-blue: var(--color-oink-blue-200);
+ --annotation-badge-background: #2b7fff;
+ --annotation-badge-text: #ffffff;
+ --annotation-badge-ring: var(--surface-background);
+
+ --color-spectrum-red: var(--color-oink-custom-spectrum-red);
+ --color-spectrum-yellow: var(--color-oink-custom-spectrum-yellow);
+ --color-spectrum-green: var(--color-oink-custom-spectrum-green);
+ --color-spectrum-cyan: var(--color-oink-custom-spectrum-cyan);
+ --color-spectrum-blue: var(--color-oink-custom-spectrum-blue);
+ --color-spectrum-magenta: var(--color-oink-custom-spectrum-magenta);
+}
+
+@theme {
+
+ /* 自托管主题只有 400 / 700 两个字面；把 medium / semibold 钉到真实字面，
+    避免两个引擎各自合成中间字重。补上 600 字面后删掉这两行。 */
+ --font-weight-medium: 400;
+ --font-weight-semibold: 700;
+ /* 颜色语义 token 都在上方 `@theme`；本块只留字体/阴影/字号。 */
+
+  --text-xs: 0.625rem;
+  --text-sm: 0.75rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.5rem;
+}
+
+/* 字体主题：前端把 font_en/font_cn 写到 data-font-en/cn，CSS 组合 --font-en/--font-cn
+   为 --font-ui。栈序恒为英文在前、中文在后，英文字体必须纯拉丁：系统别名
+   -apple-system / system-ui 自带中文字形，会抢走自定义中文；SF Pro 名称匹配不上。
+   英文衬线 STIX 不含 CJK；中文字体只命中中文。行度量跟随栈首英文字体，
+   切中文字体不改变英文行高。 */
+:root {
+  --font-en: "Helvetica Neue", "Segoe UI", Arial;
+  --font-cn: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei";
+  --font-ui: var(--font-en), var(--font-cn), sans-serif;
+  /* 文档/工具栏字标用的衬线：Times 系带 lining figures；macOS 的 ui-serif
+     (New York) 把 1 画成旧式数字，A1 的 1 只有 x-height。 */
+  --font-serif: "Times New Roman", Times, serif;
+  /* 扩展 `svc.theme.motion` 的单一出处（`theme_bundle()` 从这里读，不写死）。 */
+  --oink-motion-fast: 120ms;
+  --oink-motion-base: 180ms;
+  --oink-motion-easing: cubic-bezier(0.2, 0, 0, 1);
+}
+:root[data-font-en="stix"] {
+  /* 栈首恒为**度量 strut**（只出系统无衬线的度量、不出字形）：WebKit 靠它对齐行框基线，
+     Chromium 跳过它、改用 STIX 自己的 `ascent-override`（见文件头那段注释）。 */
+  --font-en: "Oink EN Strut", "STIX Two Text";
+}
+:root[data-font-cn="noto-serif"] {
+  --font-cn: "Noto Serif SC", "Songti SC", serif;
+}
+
+
+:root {
+ /* 文字角色 = **绑定别名**：由当前表面极性指向 `-on-light` / `-on-dark` 绝对色。
+ `:root` 是 Light 极性（Custom 主题不带 tokens，这里的兜底值就是它看到的字色）。 */
+ --text-title: var(--color-oink-gray-900);
+ --text-body: var(--color-oink-gray-800);
+ --text-description: var(--color-oink-gray-600);
+ --text-caption: var(--color-oink-gray-500);
+ --text-placeholder: var(--color-oink-gray-400);
+ --text-disabled: var(--color-oink-gray-400);
+ --text-keycap: var(--color-oink-gray-900);
+ --text-link: var(--color-oink-orange-500);
+ --text-danger: var(--color-oink-red-600);
+ --text-success: var(--color-oink-green-700);
+ /* **极性调色板**（内层）：卡面 / 侧栏 / 浮层 / 主题绑定都只引用这里；
+ 主题文件 `tokens` 可覆盖，两套种子同值。 */
+ --text-title-on-light: var(--color-oink-gray-900);
+ --text-title-on-dark: var(--color-oink-zinc-50);
+ --text-body-on-light: var(--color-oink-gray-800);
+ --text-body-on-dark: var(--color-oink-zinc-100);
+ --text-description-on-light: var(--color-oink-gray-600);
+ --text-description-on-dark: var(--color-oink-zinc-300);
+ --text-caption-on-light: var(--color-oink-gray-500);
+ --text-caption-on-dark: var(--color-oink-zinc-400);
+ --text-placeholder-on-light: var(--color-oink-gray-400);
+ --text-placeholder-on-dark: var(--color-oink-zinc-500);
+ --text-keycap-on-light: var(--color-oink-gray-900);
+ --text-keycap-on-dark: var(--color-oink-gray-900);
+ --text-disabled-on-light: var(--color-oink-gray-400);
+ --text-disabled-on-dark: var(--color-oink-zinc-500);
+ --text-link-on-light: var(--color-oink-orange-500);
+ --text-link-on-dark: var(--color-oink-orange-400);
+ --text-on-strong: var(--text-body-on-dark);
+ --tooltip-background: var(--color-oink-black);
+ --tooltip-text-color: var(--color-oink-white);
+ --tooltip-keycap-background: var(--color-oink-neutral-600);
+ --tooltip-keycap-text-color: var(--color-oink-white);
+ --icon-color-primary: var(--color-oink-gray-800);
+ --icon-color-secondary: var(--color-oink-gray-500);
+ --icon-color-faint: var(--color-oink-gray-400);
+ /* 填充同理：角色 = 绑定别名；两套极性值在下面。 */
+ --fill-color-dark: var(--color-oink-gray-800);
+ --fill-color-strong: var(--color-oink-gray-800);
+ --fill-color-subtle: var(--color-oink-gray-100);
+ --fill-color-soft: var(--color-oink-gray-200);
+ --fill-color-medium: var(--color-oink-gray-300);
+ --fill-color-strong-on-light: var(--color-oink-gray-800);
+ --fill-color-strong-on-dark: var(--color-oink-zinc-100);
+ --fill-color-subtle-on-light: var(--color-oink-gray-100);
+ --fill-color-subtle-on-dark: var(--color-oink-zinc-800);
+ --fill-color-soft-on-light: var(--color-oink-gray-200);
+ --fill-color-soft-on-dark: var(--color-oink-zinc-700);
+ --fill-color-medium-on-light: var(--color-oink-gray-300);
+ --fill-color-medium-on-dark: var(--color-oink-zinc-600);
+ --button-primary-background: var(--color-oink-gray-800);
+ --button-primary-border-color: var(--color-oink-gray-800);
+ --button-primary-text-color: var(--color-oink-white);
+ --button-secondary-background: transparent;
+ --button-secondary-border-color: var(--color-oink-gray-300);
+ --button-secondary-text-color: var(--color-oink-gray-800);
+ --button-danger-background: var(--color-oink-red-600);
+ --button-danger-border-color: var(--color-oink-red-600);
+ --button-danger-text-color: var(--color-oink-white);
+ --border-color-default: var(--color-oink-gray-200);
+ --border-color-medium: var(--color-oink-gray-300);
+ --border-color-strong: var(--color-oink-gray-800);
+ --border-color-secondary: var(--color-oink-gray-400);
+ --graphic-line-color: var(--color-oink-gray-300);
+ --system-ring-selected-color: var(--color-oink-gray-800);
+ --system-ring-selected-width: 2px;
+ --system-ring-icon-focus-color: var(--color-oink-gray-800);
+ --system-ring-icon-focus-width: 2px;
+ --system-input-border-color: var(--color-oink-gray-300);
+ --system-input-border-width: 0.5px;
+ --system-input-focus-border-color: var(--color-oink-gray-800);
+ --system-input-focus-border-width: 0.5px;
+ --system-drop-ghost-shadow: 0 11px 15px -7px rgba(30, 41, 57, 0.2), 0 9px 46px 8px rgba(30, 41, 57, 0.12), 0 24px 38px 3px rgba(30, 41, 57, 0.14);
+ --modal-shadow: 0 10px 40px rgba(30, 41, 57, 0.35);
+ /* Agent 气泡：默认浅蓝；Dark 用深蓝驮住浅色正文。 */
+ --agent-chat-user-background: var(--color-oink-blue-200);
+ /* Spotlight 旧「当前板」色：兼容保留，不再参与当前板配色。 */
+ --spotlight-current-background: var(--color-oink-gray-200);
+ /* Spotlight 当前板 = 行 hover 底色；这里给未加载主题文件时的 Light 兜底。 */
+ --spotlight-item-hover-background: var(--color-oink-gray-100);
+ /* 搜索命中 / Agent 改动闪烁：两种提示各一个 token，默认同黄；命中文字固定用 `--text-title-on-light`。 */
+ --search-hit-color: var(--color-oink-amber-200);
+ --agent-flash-color: var(--color-oink-amber-200);
+ /* 非卡面零件的默认圆角（表格、画板/回收站条目、确认框、图片 URL 卡、组内行等）；
+   各卡种用 `--{kind}-radius` 覆盖。它不是 Tailwind 的 radius 命名空间，所以写在 :root。 */
+ --system-radius-default: 0px;
+}
+
+/* Theme variables are named after the surface, so these utilities do the same.
+   (Tailwind only auto-generates colour utilities for `--color-*`.) */
+@utility bg-header-background { background-color: var(--header-background); }
+@utility bg-sidebar-background { background-color: var(--sidebar-background); }
+@utility bg-surface { background-color: var(--surface-background); }
+@utility text-title { color: var(--text-title); }
+@utility text-body { color: var(--text-body); }
+@utility text-description { color: var(--text-description); }
+@utility text-caption { color: var(--text-caption); }
+@utility text-placeholder { color: var(--text-placeholder); }
+@utility text-disabled { color: var(--text-disabled); }
+@utility text-on-dark { color: var(--text-body-on-dark); }
+/* 与 `--fill-color-strong` 配对的墨色（Light 取 on-dark，Dark 取 on-light） */
+@utility text-on-strong { color: var(--text-on-strong); }
+@utility text-link { color: var(--text-link); }
+@utility text-danger { color: var(--text-danger); }
+@utility text-success { color: var(--text-success); }
+@utility text-icon-color-primary { color: var(--icon-color-primary); }
+@utility text-icon-color-secondary { color: var(--icon-color-secondary); }
+@utility text-icon-color-faint { color: var(--icon-color-faint); }
+@utility bg-fill-strong { background-color: var(--fill-color-strong); }
+@utility bg-fill-dark { background-color: var(--fill-color-dark); }
+@utility bg-fill-subtle { background-color: var(--fill-color-subtle); }
+@utility bg-fill-soft { background-color: var(--fill-color-soft); }
+@utility bg-fill-medium { background-color: var(--fill-color-medium); }
+@utility bg-board-cover { background-color: var(--board-cover-background-default); }
+@utility text-board-cover { color: var(--board-cover-text-color); }
+@utility text-board-cover-on-dark { color: var(--board-cover-text-color-on-dark); }
+@utility text-board-name { color: var(--board-name-text-color); }
+@utility text-board-name-on-dark { color: var(--board-name-text-color-on-dark); }
+@utility border-default { border-color: var(--border-color-default); }
+@utility border-medium { border-color: var(--border-color-medium); }
+@utility border-strong { border-color: var(--border-color-strong); }
+@utility border-secondary { border-color: var(--border-color-secondary); }
+@utility fill-veil-45 {
+ background-color: color-mix(in oklab, var(--fill-color-dark) 45%, transparent);
+}
+@utility fill-veil-60 {
+ background-color: color-mix(in oklab, var(--fill-color-dark) 60%, transparent);
+}
+@utility border-surface { border-color: var(--surface-border-color); }
+
+@layer base {
+ html,
+ body {
+ height: 100%;
+ margin: 0;
+ /* 页面本身永不滚动：面板/遮罩上的滚轮不再有"整页兜底"，WKWebView 也就不会
+    用弹性滚动把底层画布带走。面板自己的 overflow 滚动区不受影响。 */
+ overflow: hidden;
+ overscroll-behavior: none;
+ font-family: var(--font-ui);
+ color: var(--text-body);
+ background: var(--canvas-background);
+ -webkit-font-smoothing: antialiased;
+ /* 基础行高 = unitless 1.5（与 Tailwind text-* 默认一致），**不用
+ line-height: normal**：normal 的行框度量取自字体栈「first available font」，
+ 拉丁落英文栈、中文落中文字体时行框会随字体选择跳动（社区标准解法；
+ WebKit bug 50979 / SO「line-height 由栈内字体度量决定」）；固定 unitless
+ 行高使行度量与字体无关，切换中/英字体互不影响文本高度。 */
+ line-height: 1.5;
+ }
+
+ * {
+ box-sizing: border-box;
+ }
+
+ /* 按钮退回纯盒子：WebKit（WKWebView/Safari）的按钮 UA appearance 自带字体/行高/
+ 内部居中，会与我们的 flex 布局冲突（Chrome 处理不同 → 两端观感不一致）。
+ 全局 appearance:none 后，按钮内容只由我们的规则决定，规则式、字号/尺寸无关。 */
+ button {
+ -webkit-appearance: none;
+ appearance: none;
+ }
+
+ /* D253：光标策略恢复**标准约定**（用户确认：默认箭头、仅可交互元素小手）。
+ D246「全局默认小手」让满屏（纯文本、popover 透明捕获层…）都是手型，用户质疑
+ 「为什么满屏小手、有可点击的东西吗」；改为：`* { cursor: default }` 箭头默认， **按钮/链接/复选框/role=button 及其子元素**（图标/文字）手型，聚合规则一条覆盖，无逐元素补丁；
+ 文本输入保持文本光标；画布区箭头由 .canvas-view 保持（可拖拽卡片/画板图标/平移）。
+ contenteditable（文档编辑弹窗 .focus-editor）内的内容块（p/h1/li/blockquote/pre…）也
+ 被 `* { cursor: default }` 直接命中、盖过从根继承的 text，必须连同后代一起显式覆盖，
+ 整块编辑区 hover 即文本光标（同 button * / a * 聚合模式； 修复编辑区 hover 箭头）。 */
+ * {
+ cursor: default;
+ }
+ button,
+ a,
+ input[type="checkbox"],
+ [role="button"],
+ [role="button"] *,
+ button *,
+ a * {
+ cursor: pointer;
+ }
+ /* Disabled 按钮不是可交互目标：不要再伸小手（空输入框的发送按钮）。 */
+ button:disabled,
+ button:disabled * {
+ cursor: default;
+ }
+ /* 全站复选框用原生控件；只统一尺寸/间距/强调色，不画自定义勾。 */
+ input[type="checkbox"] {
+ width: 0.875rem;
+ height: 0.875rem;
+ margin: 0;
+ flex-shrink: 0;
+ accent-color: var(--fill-color-strong);
+ }
+ input[type="checkbox"]:disabled,
+ input[type="checkbox"][data-readonly="true"] {
+ cursor: default;
+ }
+ input[type="checkbox"][data-readonly="true"] {
+ pointer-events: none;
+ }
+ /* note 展示态（画布）：任务复选框可点，点击由 `NoteCard` 写回 content；只读预览仍禁用。 */
+ .note-md--tasks-live input[type="checkbox"][data-readonly="true"] {
+ pointer-events: auto;
+ cursor: pointer;
+ }
+ input,
+ textarea,
+ [contenteditable="true"],
+ [contenteditable="true"] * {
+ cursor: text;
+ }
+}
+
+@layer utilities {
+ .no-select {
+ user-select: none;
+ -webkit-user-select: none;
+ }
+
+
+ .canvas-dots {
+
+
+ background-image: radial-gradient(
+ circle at 5px 5px,
+ /* 点色与方格纸线色**同一个来源**：`CanvasWorld` 用 `palette::canvas_line_mix` 算好写进
+ `--canvas-guide-line`（含透明/纯黑底特判），这里只消费变量，不再各写一份公式。 */
+ var(--canvas-guide-line, currentColor) 0 1px,
+ transparent 1.5px
+ );
+ /* **点阵层 = 世界层最底**（固化不变式）：显式 z-index:0 + DOM 中排在卡片/画板之前
+ → 同层绘制按文档顺序，卡片永远在点阵之上。**卡片/画板 z 不得为负**：负 z-index 的定位元素
+ 画在所有 z-index ≥ 0 的元素之前（含本层），会被本层的不透明底色整块盖住 = 元素"消失"
+ （旧版置底减到 -1 的用户实测事故；store 侧已加下限 0 + 加载保序修复，见 docs/09 §12） */
+ z-index: 0;
+ }
+
+
+ .canvas-graph {
+ /* 线色由 CanvasWorld 用 palette::canvas_line_mix 算好（与 sidebar 分割线共用实现），
+    这里只消费变量，不再各写一份 color-mix 公式。 */
+ background-image:
+ linear-gradient(to right, var(--canvas-guide-line) 0 1px, transparent 1px),
+ linear-gradient(to bottom, var(--canvas-guide-line) 0 1px, transparent 1px),
+ linear-gradient(to right, var(--canvas-guide-line) 0 0.5px, transparent 0.5px),
+ linear-gradient(to bottom, var(--canvas-guide-line) 0 0.5px, transparent 0.5px);
+ /* 与点阵同一条不变式：世界层最底（注释见上） */
+ z-index: 0;
+ }
+
+ .canvas-dots--hide-dots {
+ background-image: none;
+ }
+
+ /* **卡面 ink**：文字是否反白只看**它所在的那块底色**，与主题无关。
+   卡根按 `palette::is_dark_card` / `is_light_card` 重绑 `--text-*` 角色：
+     .card-tinted        深色卡面（黑 / 深色自定义）→ 绑 `-on-dark` 那套
+     .card-tinted-light  浅色卡面（浅灰 / 200 档 / 浅色自定义）→ 绑 `-on-light` 那套
+     .card-tinted-plain  白 / 透明卡 → 不重绑，直接用主题自己的值（无需声明）。
+   嵌套各算各的：组内容区染色不会带走成员卡。 */
+ .card-tinted {
+ --fill-color-strong: var(--fill-color-strong-on-dark);
+ --fill-color-subtle: var(--fill-color-subtle-on-dark);
+ --fill-color-soft: var(--fill-color-soft-on-dark);
+ --fill-color-medium: var(--fill-color-medium-on-dark);
+ --text-title: var(--text-title-on-dark);
+ --text-body: var(--text-body-on-dark);
+ --text-description: var(--text-description-on-dark);
+ --text-caption: var(--text-caption-on-dark);
+ --text-placeholder: var(--text-placeholder-on-dark);
+ --text-link: var(--text-link-on-dark);
+ color: var(--text-body);
+ }
+ .card-tinted-light {
+ --fill-color-strong: var(--fill-color-strong-on-light);
+ --fill-color-subtle: var(--fill-color-subtle-on-light);
+ --fill-color-soft: var(--fill-color-soft-on-light);
+ --fill-color-medium: var(--fill-color-medium-on-light);
+ --text-title: var(--text-title-on-light);
+ --text-body: var(--text-body-on-light);
+ --text-description: var(--text-description-on-light);
+ --text-caption: var(--text-caption-on-light);
+ --text-placeholder: var(--text-placeholder-on-light);
+ --text-link: var(--text-link-on-light);
+ color: var(--text-body);
+ }
+}
+
+/* ===== 语义化结构类（D178：sidebar / header / draw 弹窗 / settings）=====
+ 结构性、高频复用的块收敛为语义 class，细节样式保留 Tailwind 工具类 */
+@layer components {
+
+ .toolbar-btn {
+ @apply w-full flex flex-col items-center rounded-lg text-caption cursor-pointer;
+ gap: var(--sidebar-button-gap);
+ padding: var(--sidebar-button-padding-y) var(--sidebar-button-padding-x);
+ }
+ /* 上下文工具到上限时置灰（Table 的 50×20）；原生 disabled 已拦事件，这里只表达状态。 */
+ .toolbar-btn:disabled,
+ .toolbar-btn--disabled {
+ opacity: 0.35;
+ cursor: default;
+ pointer-events: none;
+ }
+
+ /* 上下文工具激活态：2px 环表示该按钮指向的东西现在在卡面上可见。
+    判据在 `types::CardTool::shown_on`。环用 box-shadow（不占布局），作用在与图标同尺寸的 HTML span 上；
+    不要直接作用 svg（WKWebView 多次切换会渲染异常）。
+    颜色 / 宽度走 `--system-ring-icon-focus-*`。 */
+ .ctx-tool-surface {
+ @apply rounded flex items-center justify-center shrink-0;
+ width: var(--sidebar-chip-size);
+ height: var(--sidebar-chip-size);
+ background-color: var(--sidebar-chip-bg, var(--fill-color-soft));
+ color: var(--text-body);
+ }
+ /* 纯线条上下文工具（带 .sidebar-glyph）不要灰底：底板只服务 chip 类图标。 */
+ .ctx-tool-surface:has(.sidebar-glyph) {
+ @apply bg-transparent;
+ }
+ .ctx-tool-on {
+ box-shadow: 0 0 0 var(--system-ring-icon-focus-width) var(--system-ring-icon-focus-color);
+ border-radius: 4px;
+ }
+
+
+ .toolbar-btn--hoverable {
+ @apply transition-transform hover:translate-x-1 group-hover:text-body;
+ }
+
+ .toolbar-icon {
+ @apply rounded-lg flex items-center justify-center text-caption shrink-0 border border-default bg-surface;
+ width: var(--sidebar-tool-icon-size);
+ height: var(--sidebar-tool-icon-size);
+ }
+ /* 侧栏 Upload/Draw 等功能图标：小灰底由**功能区宿主**提供，图标本身不画 rect。 */
+ .sidebar-tool-chip {
+ @apply rounded flex items-center justify-center shrink-0;
+ width: var(--sidebar-chip-size);
+ height: var(--sidebar-chip-size);
+ background-color: var(--sidebar-chip-bg, var(--fill-color-soft));
+ color: var(--text-body);
+ }
+ /* 工具按钮下方名称（：去掉加粗，sidebar 所有按钮文字统一常规字重） */
+ .toolbar-label {
+ @apply block w-full leading-tight text-center truncate;
+ color: var(--text-body);
+ font-size: var(--sidebar-text-size, var(--sidebar-label-size));
+ }
+
+ .toolbar-more-btn {
+ @apply mx-auto flex items-center justify-center rounded cursor-pointer;
+ border: 0;
+ background: transparent;
+ padding-block: calc(var(--spacing) * 1.5);
+ color: var(--text-body);
+ }
+ .toolbar-more-btn svg {
+ display: block;
+ }
+
+ .toolbar-more-popup {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 2px;
+ padding: 4px;
+ max-width: 300px;
+ /* 「…」面板底通常比侧栏亮一档（Dark 是 zinc-800），图标卡若仍用侧栏底板会与面板同色、
+ 只剩笔画；这里用**组件级覆盖**把卡底提亮一档，保住"纸卡"边缘。公开变量
+ `--sidebar-icon-background` 本身不被改写（主题仍然可调侧栏的）。 */
+ --icon-card-background: color-mix(in oklab, var(--popover-background) 88%, white 12%);
+ }
+
+ /* 侧栏浮层的语义基类：同一套外壳（白卡 + 8px 圆角 + 柔和投影 + z-110）和左缘小三角。
+    （「…」/ Color / Table Cell Type / Table Alignment） */
+ .side-popup {
+ position: fixed;
+ z-index: 110;
+ top: var(--side-popup-top, 0px);
+ left: var(--side-popup-left, 65px);
+ border-radius: var(--popover-radius);
+ background-color: var(--popover-background, var(--surface-background));
+ filter: drop-shadow(var(--popover-shadow));
+ /* 定位变量由 `side_popup::place` 在挂载后的下一个任务写入。写之前先隐藏：
+    否则首帧会出现在默认位置（top 0 / left 65），再跳到按钮旁，看起来就是"打开时闪一下"。 */
+ visibility: hidden;
+ }
+ .side-popup--placed {
+ visibility: visible;
+ }
+ /* 「…」溢出菜单自己算位置（不走 `place`），保持立即可见。 */
+ .side-popup--immediate {
+ visibility: visible;
+ }
+ .side-popup::before {
+ content: "";
+ position: absolute;
+ left: -8px;
+ top: var(--side-popup-arrow-y, 50%);
+ width: 8px;
+ height: 14px;
+ transform: translateY(-50%);
+ background-color: inherit;
+ clip-path: polygon(100% 0, 0 50%, 100% 100%);
+ pointer-events: none;
+ }
+ /* 所有左侧浮层的 top / 左缘 / 小三角纵向位置都由 `side_popup::place` 写进
+    `--side-popup-top` / `--side-popup-left` / `--side-popup-arrow-y`；
+    规则：箭头对齐按钮图标中线，面板 top 让箭头落在面板 2/5 处，并钳在 header 与视口内。 */
+
+ .toolbar-more-popup .toolbar-btn {
+ width: auto;
+ min-width: 48px;
+ }
+
+ .toolbar-more-popup .toolbar-btn .icon {
+ height: 28px;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ }
+
+ .icon--shadow {
+ filter: drop-shadow(var(--sidebar-icon-shadow));
+ }
+
+ /* 空态 / 占位图标统一弱化：填色插画没有 currentColor 可切，所以用一条语义类收口，
+    不允许再散落 `opacity-40`。 */
+ .icon--muted {
+ opacity: 0.4;
+ }
+
+ .sidebar-divider {
+ @apply w-8 mx-auto shrink-0;
+ /* 分组横线跟 sidebar 右边线同一颜色（aside 上的 --sidebar-divider-color）。 */
+ height: var(--sidebar-divider-width);
+ background: var(--sidebar-divider-color, var(--border-color-default));
+ }
+
+ .sidebar {
+ @apply relative shrink-0 h-full bg-sidebar-background flex flex-col;
+ width: var(--sidebar-width);
+ /* 侧栏里那些小灰底 chip（Upload/Draw、上下文工具）不再用固定的 `--fill-color-soft`，
+ 而是**从侧栏实际底色算**：浅侧栏压 5% 黑、深侧栏提 22% 白（比例对齐原来两套主题的观感）。
+ `--sidebar-bg` 由组件内联写入（侧栏底色可能跟随画布色，内联 style 不经过 `--sidebar-background`）。 */
+ --sidebar-chip-bg: color-mix(in oklab, var(--sidebar-bg, var(--sidebar-background)) 95%, black 5%);
+ }
+ .sidebar--dark {
+ --sidebar-chip-bg: color-mix(in oklab, var(--sidebar-bg, var(--sidebar-background)) 78%, white 22%);
+ --fill-color-strong: var(--fill-color-strong-on-dark);
+ --fill-color-subtle: var(--fill-color-subtle-on-dark);
+ --fill-color-soft: var(--fill-color-soft-on-dark);
+ --fill-color-medium: var(--fill-color-medium-on-dark);
+ /* 深色侧栏 = 深色表面：重绑文字角色（与卡面同一套逻辑）。 */
+ --text-title: var(--text-title-on-dark);
+ --text-body: var(--text-body-on-dark);
+ --text-description: var(--text-description-on-dark);
+ --text-caption: var(--text-caption-on-dark);
+ --text-placeholder: var(--text-placeholder-on-dark);
+ --text-link: var(--text-link-on-dark);
+}
+/* 跟随**浅色**画布（Dark 主题 + 浅画布）：表面是浅的，角色改绑 on-light。 */
+ .sidebar--canvas:not(.sidebar--dark) {
+ --fill-color-strong: var(--fill-color-strong-on-light);
+ --fill-color-subtle: var(--fill-color-subtle-on-light);
+ --fill-color-soft: var(--fill-color-soft-on-light);
+ --fill-color-medium: var(--fill-color-medium-on-light);
+ --text-title: var(--text-title-on-light);
+ --text-body: var(--text-body-on-light);
+ --text-description: var(--text-description-on-light);
+ --text-caption: var(--text-caption-on-light);
+ --text-placeholder: var(--text-placeholder-on-light);
+ --text-link: var(--text-link-on-light);
+}
+/* 0.5px 右边线：Chromium 会把 border-width: 0.5px 计算成 1px，所以用伪元素画真正的半像素线。 */
+ .sidebar::after {
+ content: "";
+ position: absolute;
+ top: 0;
+ right: 0;
+ bottom: 0;
+ width: var(--sidebar-divider-width);
+ background: var(--sidebar-divider-color, var(--border-color-default));
+ pointer-events: none;
+ z-index: 1;
+ }
+/* sidebar 背景跟随画布背景色（画布右键菜单设色；内联 style 覆盖 bg-sidebar-background）。
+ 深色画布（黑）时加 sidebar--dark：**文字/边框反白**保证可读（唯一深色为 `--fill-color-dark`）。 **图标不在这里反白**（用户："sidebar 的 icon svg 不要做反色处理"）：
+ 侧栏图标绝大多数是"浅色底板 + currentColor 笔画"的插画（笔记/链接/待办/分组/上传/画布/
+ 文档/视频/地图…），把 `color` 换成白 = 白底板上的笔画也变白，整枚图标成一块空白；
+ 底板是灰的（上传/画布）则笔画糊在灰底上。它们保持设计原色（= 浅色侧栏下的观感）。 **需要反白的只有纯线条图标**（直接画在侧栏底上、没有底板），它们自带 `.sidebar-glyph`
+ 标记类（见下），一笔勾出"哪些该反白"，不靠父级 color 一刀切。 */
+ .sidebar--dark .sidebar-glyph {
+ color: var(--text-body);
+ }
+ .sidebar--canvas .sidebar-glyph {
+ color: var(--text-body);
+ }
+
+/* 主题显式给了 sidebar 文字色：把它作为**角色覆盖**（`--text-body`），
+ 与深色/画布绑定同一套机制，不再单独给标签写颜色。 */
+ .sidebar--text-themed {
+ --text-body: var(--sidebar-text-color);
+ }
+/* 侧栏浮层（「…」/ Color / Table / Chart）：白卡与文字可主题化。
+   浮层总在浅色白卡上，所以深色 sidebar 的自动反白不能带进来。 */
+ .side-popup .toolbar-label,
+ .side-popup .menu-item-label,
+ .side-popup .menu-group-label {
+ color: var(--popover-item-text-color, var(--text-body));
+ }
+/* 「…」浮层没走 `--popover-background` 时**底色 = 侧栏实际底色**（可能跟随画布色）：
+   这时标签用侧栏的固定墨色，不能再用上面那句"浮层总在浅色白卡上"的假设。 */
+ .side-popup--follow .toolbar-label {
+ color: var(--text-body);
+ }
+ .side-popup .menu-item-label,
+ .side-popup .menu-group-label {
+ font-size: var(--popover-item-text-size, var(--text-sm));
+ }
+ .side-popup .menu-item--disabled .menu-item-label {
+ color: var(--text-disabled);
+ }
+ /* D293：画板选中态 sidebar Back 通栏底部分隔线，0.5px、颜色跟随 sidebar 右边线
+ （浅底 --border-color-default；深色画布下同 sidebar--dark 反白） */
+ .sidebar-back-border::after {
+ content: "";
+ position: absolute;
+ left: 0;
+ right: 0;
+ bottom: 0;
+ height: var(--sidebar-divider-width);
+ background: var(--sidebar-divider-color, var(--border-color-default));
+ pointer-events: none;
+ }
+
+
+ .header {
+ /* z-30 必须高于画布覆盖层：header 的 z-index 会建立层叠上下文，header 内下拉
+    （settings-window z-90 / catcher z-80）跑不出这个上下文。完整阶梯（与 docs/06 的表同源）：
+    画布卡片 → discovery/agent/ext/trash panel z-20 → header z-30 → mask 40 / 今天 50 →
+    link-url 卡 60 → 升级胶囊 70 → settings-catcher 80 → 通用浮窗·绘画/文档遮罩 90 →
+    右键菜单 100 → side-popup 110 → Settings 大窗 120 → 确认框/分享 130 → 拖拽幽灵 200。
+    阴影同理必须保留 z-index。 */
+ @apply relative z-30 shrink-0 flex items-center justify-between bg-header-background;
+ height: var(--header-height);
+ padding-right: var(--header-right-padding);
+ /* features/33：header 的 6 个默认变量只覆盖 header 自己。
+    这里不新增内部 CSS 变量，避免 `check_docs` 的 token 登记册把实现细节也当成公开 token。 */
+ color: var(--header-text-color, var(--text-body));
+ }
+/* 0.5px 底边线：Chromium 会把 border-bottom: 0.5px 算成 1px，用伪元素画真正的半像素线。 */
+ .header::after {
+ content: "";
+ position: absolute;
+ left: 0;
+ right: 0;
+ bottom: 0;
+ height: 0.5px;
+ background: var(--header-divider-color, var(--border-color-default));
+ pointer-events: none;
+ z-index: 1;
+ }
+ .header-left {
+ @apply flex items-center min-w-0;
+ }
+ /* **header 右缘一组**：dock 靠右对齐 actions（`justify-between` 只分左右两块，
+    dock 永远贴着 actions 左边，不随面包屑长度漂移）。 */
+ .header-right {
+ @apply flex items-center shrink-0;
+ }
+ /* **header dock**（features/02「切换画板」）：固定到 Dock 的画板，最多 12 枚。
+ 每枚按钮 **28×28**（= 封面默认大小）；里头的封面**默认 28×28、
+ hover 放大到 32×32**。
+ 第一枚是 **Spotlight 入口**（放大镜图标，hover 底色 + 提示），其后才是固定板；
+ 封面枚没有 Home 特例，也没有 hover 底色；hover 另出**板名提示**（与 header 图标同一个
+ `.icon-tip`，黑底白字 12px）。dock 第一枚常驻，容器不会为空。
+ 放大只动 `transform`，不推挤邻居（4px 间距被放大完全吃掉，hover 时刚好贴住两侧，像 dock 的放大）。
+ 图标之间 **1 格 spacing = 4px**（用户：`gap: calc(var(--spacing) * 1)`）；
+ 与 actions 之间由 actions 开头的 `.header-divider` 隔开，`margin-right` 让图标与那条线留 8px。 */
+ .header-dock {
+ @apply flex items-center shrink-0;
+ gap: var(--header-action-gap);
+ margin-right: 8px;
+ }
+ /* 拖动排序的包装层：不改变 28px 按钮尺寸；`touch-action:none` 让触控板/触屏的
+    横向拖动不被浏览器当成滚动。 */
+ .header-dock-slot {
+ @apply flex items-center;
+ touch-action: none;
+ }
+ .header-dock-slot[data-reorder="1"] {
+ cursor: grab;
+ }
+ .header-dock-slot--dragging {
+ cursor: grabbing;
+ opacity: 0.55;
+ }
+ /* 拖动预览：跟手的一枚 board（定位由 left/top 给，内容 64px glyph + 名字）。
+    比原图标略抬高，避免和原槽位重叠；阴影让它在 header 的浅底上浮起来。 */
+ .header-dock-ghost {
+ @apply fixed z-[200] pointer-events-none;
+ opacity: 0.92;
+ user-select: none;
+ -webkit-user-select: none;
+ filter: drop-shadow(var(--dock-ghost-shadow));
+ }
+ /* 拖动中不弹板名提示，避免它挡住相邻槽位 */
+ .header-dock-slot--dragging .icon-tip {
+ display: none;
+ }
+ .header-dock-item {
+ @apply flex items-center justify-center rounded-md cursor-pointer;
+ width: var(--header-dock-item-size);
+ height: var(--header-dock-item-size);
+ }
+ /* 放大后的那枚要盖住左右邻居，否则左右边缘会被邻居的后绘制盖掉 */
+ .header-dock-item:hover {
+ @apply relative z-10;
+ }
+ /* 图标盒 28px（与默认封面同大）；封面本体是 64×64 的 BoardGlyph，
+    用中心对齐的 scale 画成 28（默认）/ 32（hover） */
+ .header-dock-glyph {
+ @apply relative w-7 h-7 shrink-0;
+ }
+ .header-dock-glyph > * {
+ @apply absolute left-1/2 top-1/2;
+ transform: translate(-50%, -50%) scale(0.4375);
+ transform-origin: center;
+ transition: transform 160ms ease;
+ }
+ .header-dock-item:hover .header-dock-glyph > * {
+ transform: translate(-50%, -50%) scale(0.5);
+ }
+
+ .header-logo {
+ /* `pr-1`（4px，原 8px）：与面包屑的 `ml-1` 合起来把 Home 往 logo 靠（用户："左移些"）。 */
+ @apply flex items-center pr-1 shrink-0 text-body;
+ height: var(--header-height);
+ padding-left: var(--header-logo-padding-left);
+ }
+ /* **品牌 logo = 回 Home**：纯按钮，没有 tooltip、没有 hover 底色（Spotlight 已搬到 dock）；
+    保留 28px 高的圆角小块，避免把整块 40px 区域做成按钮。 */
+ .header-logo-btn {
+ @apply w-8 h-7 flex items-center justify-center rounded-md text-body cursor-pointer;
+ }
+
+/* dock 第一枚 = Spotlight：图标本身是线稿，给 hover/active 底色才看得出可点。
+   它跟 header 的 5 枚 icon 走同一套变量；dock 里的固定板封面不参与。 */
+ .header-dock-item--spotlight {
+ color: var(--header-icon-color, var(--icon-color-secondary));
+ background-color: var(--header-icon-background, transparent);
+ }
+ .header-dock-item--spotlight:hover,
+ .header-dock-item--active {
+ color: var(--header-icon-hover-color, var(--icon-color-primary));
+ background-color: var(--header-icon-hover-background);
+ }
+
+ .header-crumbs {
+ /* 与 logo 的间距：`ml-1`（4px）+ logo 的 `pr-1`（4px）。 用户要求把 Home 左移、
+ 缩小这段间距（原 `ml-3` + `pr-2`，合计 20px）。 */
+ @apply flex items-center gap-1 ml-1 min-w-0;
+ }
+ .header-crumb {
+ @apply flex items-center gap-1 min-w-0;
+ }
+ .header-crumb-sep {
+ @apply text-xs font-semibold shrink-0;
+ /* 颜色/字重跟面包屑文字一致；不再用 header 分隔线色。 */
+ color: inherit;
+ }
+ .header-crumb-btn {
+ @apply font-semibold max-w-[140px] truncate cursor-pointer p-1 -mx-1;
+ color: inherit;
+ font-size: var(--header-text-size, var(--text-sm));
+ }
+ .header-crumb-current {
+ @apply font-semibold max-w-[160px] truncate;
+ color: inherit;
+ font-size: var(--header-text-size, var(--text-sm));
+ }
+ .header-actions {
+ @apply flex items-center;
+ gap: var(--header-action-gap);
+ }
+
+ .header-btn,
+ .draw-tool-btn,
+ .draw-pop-btn {
+ @apply flex items-center justify-center rounded-md;
+ }
+ .header-btn {
+ height: var(--header-action-size);
+ width: var(--header-action-size);
+ color: var(--header-icon-color, var(--icon-color-secondary));
+ background-color: var(--header-icon-background, transparent);
+ }
+ .header-btn:hover {
+ color: var(--header-icon-hover-color, var(--icon-color-primary));
+ background-color: var(--header-icon-hover-background);
+ }
+ .draw-tool-btn,
+ .draw-pop-btn {
+ @apply text-caption;
+ }
+ .draw-tool-btn:hover {
+ @apply text-body bg-sidebar-background;
+ }
+
+ .header-btn--active {
+ color: var(--header-icon-hover-color, var(--icon-color-primary));
+ background-color: var(--header-icon-hover-background);
+ }
+ .header-divider {
+ @apply mx-1 shrink-0;
+ width: var(--header-divider-width);
+ height: var(--header-divider-height);
+ background-color: var(--header-divider-color, var(--border-color-default));
+ }
+ .header-text-btn {
+ /* 与图标按钮同高：6 格 `--spacing` = 24（用户）；
+ Share 是纯文字按钮，hover 底色跟随 header icon 的 hover 底。 */
+ height: calc(var(--spacing) * 6);
+ @apply flex items-center gap-1 rounded-md cursor-pointer;
+ color: inherit;
+ font-size: var(--header-text-size, var(--text-sm));
+ /* 左右内边距 1 格（4px），与 header 图标的 4px 间距同档。 */
+ padding-inline: calc(var(--spacing) * 1);
+ line-height: 1.4;
+ }
+ .header-text-btn:hover {
+ background-color: var(--header-icon-hover-background);
+ }
+ /* 文字按钮的行高继承父级 1.4：normal 会随栈首字体度量跳动，两端不一致。 */
+ .focus-export-btn {
+ line-height: 1.4;
+ }
+
+ .drop-hover-boost {
+ transform: scale(1.1);
+ }
+
+ .board-glyph-anim {
+ transition: transform 180ms cubic-bezier(0.25, 1, 0.4, 1), box-shadow 180ms ease;
+ }
+
+ .board-name-input {
+ @apply w-[96px] shrink-0 text-center bg-transparent outline-none border-b border-secondary text-base font-bold;
+ }
+/* board 图标共用的“图标卡”骨架：64×64 圆角图块 + 96px 名字行。
+   选中环挂在这一层（只圈 icon，不圈下面的名字）。 */
+.collapsed-item {
+ @apply flex flex-col items-center;
+}
+.collapsed-glyph {
+ @apply relative w-16 h-16 rounded-2xl overflow-hidden;
+}
+.collapsed-name-row {
+ @apply mt-1 w-[96px] shrink-0 flex items-center justify-center;
+}
+ /* 拖拽移动后原件穿透指针，否则会挡住 elementFromPoint 的下方落点；单击/双击不启用。 */
+ .drag-pass {
+ pointer-events: none;
+ }
+ /* 拖拽透明度：幽灵与原件共用这一条，值只写一次。
+    原件不能设为 0 或隐藏，否则拖拽状态残留会让实体永久不可见。 */
+ .drag-ghost,
+ .drag-source {
+ opacity: 0.6;
+ }
+ .drag-ghost {
+ @apply fixed z-[200] pointer-events-none;
+ /* 同 .no-select（自定义类不能被 @apply，故在此展开） */
+ user-select: none;
+ -webkit-user-select: none;
+ }
+
+ .drag-source--covered {
+ opacity: 0;
+ }
+ /* 拖拽中经过 video/map 卡的 iframe 预览区：iframe 文档会吞指针事件，window 级
+ move/up 收不到 → 拖拽冻结（bug）。Canvas 根容器拖拽期间挂 is-dragging，
+ iframe 穿透指针、事件落回画布层冒泡到 window；松手即移除 */
+ .canvas-view.is-dragging iframe {
+ pointer-events: none;
+ }
+
+ .canvas-view.canvas-suspended {
+ visibility: hidden;
+ }
+ .canvas-view.canvas-suspended img,
+ .canvas-view.canvas-suspended iframe,
+ .canvas-view.canvas-suspended video {
+ visibility: hidden;
+ }
+
+ .video-cover {
+ @apply relative w-full aspect-video overflow-hidden bg-fill-subtle cursor-pointer;
+ }
+ /* 只读那一面（回收站 /「发现」面板 / 拖拽幽灵）：**盒子与 `.video-cover` 完全相同**
+ （同 16:9、同裁切、同 `object-cover`），只把"可点"的暗示去掉， 用户要求
+ 「普通画布上的要跟回收站里一样好」，于是画布 / 回收站·「发现」/ 幽灵共用
+ `cards::video::video_media` 那一份实现，两面差别只剩这个 cursor 与有没有播放角标。 */
+
+ .video-cover--static {
+ @apply cursor-default;
+ }
+ .video-cover-play {
+ @apply absolute inset-0 m-auto w-12 h-12 rounded-full fill-veil-45 text-on-dark flex items-center justify-center;
+ }
+/* link 卡封面（用户要求）：`data.coverUrl` = 抓到的**外站 `og:image`**， **全幅贴顶**（与 image / video 卡的媒体区同一种做法；圆角由卡根的 `overflow-hidden` 决定）。
+ 比例按 og 图的标准 1200×630（1.91:1）固定，**与图自身比例无关**，`object-cover` 居中裁切，
+ 所以卡片不会随"封面是宽图还是方图"变脸。加载中的中性底 = `bg-fill-subtle`。
+ 关掉它 = sidebar 的 Preview 工具（`data.hideCover`）；加载失败 = 整块不渲染（不留灰坑、不留裂图）。 */
+ .link-cover {
+ @apply relative w-full aspect-[1.91/1] overflow-hidden bg-fill-subtle;
+ }
+ /* 位置过渡（"吸附 / 回弹"动画， 用户要求「统一都加」）：
+ 覆盖**所有"松手后位置被修正"的场景**，网格吸附落位、拖到 header/sidebar 松手还原（D268）、
+ 拖 Group 停在另一组成员区回弹（不嵌套约束）、切标签 / pointercancel 还原、撤销重做 / 跨板移动。 **拖拽与缩放期间必须关闭**：`.canvas-view.is-dragging` 由 dragging_id / dragging_board_id /
+ tool_drag / resizing_card 驱动，期间若保留过渡，卡片会带 160ms 延迟"追"指针（拖影）。
+ 松手与位置修正在同一批 reactive 更新里落地 → 同一帧过渡重新启用并生效。 **只过渡 left/top**：width（缩放手柄拖动）与内容尺寸不受影响，缩放仍即时跟手。
+ 宿主 = 卡片根（`data-card-id`，cards/card.rs）与画板图标根（`data-board-id`，board.rs） */
+.canvas-view:not(.is-dragging) .pos-anim {
+ transition:
+ left 160ms cubic-bezier(0.25, 1, 0.4, 1),
+ top 160ms cubic-bezier(0.25, 1, 0.4, 1);
+}
+
+/* 整理画布（features/36）：360ms 位移动画 + 动画期间锁输入；宽度/高度是瞬时变化。
+ 只在本类存在时生效，结束（400ms 后）由 store 摘掉，不污染拖拽的 160ms 过渡。 */
+.canvas-view.is-tidying .pos-anim {
+ transition:
+ left 360ms cubic-bezier(0.22, 1, 0.36, 1),
+ top 360ms cubic-bezier(0.22, 1, 0.36, 1);
+ pointer-events: none;
+}
+.canvas-view.is-tidying {
+ pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+ .canvas-view.is-tidying .pos-anim {
+   transition: none;
+ }
+}
+
+ .nav-drop-hover {
+
+ @apply rounded-xs;
+ background: var(--sidebar-background);
+ box-shadow: 0 0 0 var(--system-ring-selected-width) var(--system-ring-selected-color);
+ }
+
+ /* D246：画布内容区保持箭头（可拖拽卡片/画板图标/画布平移/board 文字区），
+ 仅真正可交互的子元素重新给手型/文本光标 */
+ .canvas-view,
+ .canvas-view * {
+ cursor: default;
+ }
+ .canvas-view a,
+ .canvas-view a *,
+ .canvas-view button,
+ .canvas-view button * {
+ cursor: pointer;
+ }
+ .canvas-view input:focus,
+ .canvas-view textarea:focus {
+ cursor: text;
+ }
+
+ /* ---- 全屏深色遮罩（共享语义类：Settings 大窗 / document 编辑弹窗 / 确认框 / 分享 / 今天；
+ 遮罩色走 --color-mask，统一 70% 不透明度，不跟正文色翻。z-index 与淡入淡出
+ 保留在各组件内联 class，不并入本类）---- */
+ .mask {
+ @apply fixed inset-0;
+ background-color: color-mix(in oklab, var(--color-mask) 70%, transparent);
+ }
+
+/* Link 工具的幽灵与松手后的行内输入卡共用同一张"只有 URL 行"的白卡：
+ 同宽、同圆角、同投影、同边框；边框与阴影走 Link 卡自己的变量（默认与 note 一样是
+ 0.5px 边框、无投影）。 */
+.link-url-card,
+.tool-link-ghost {
+ @apply bg-surface px-6 py-4 rounded-[var(--system-radius-default)];
+ border: var(--card-border-width, 0.5px) solid var(--card-border-color, var(--border-color-strong));
+ box-shadow: var(--card-shadow, none);
+}
+
+/* 行内输入卡：跟 Link 卡一样，就是一张白卡里的一个输入框。没有遮罩/标题/按钮；
+ 浮在掉落点，URL 下载成功后才换成真正的 image 卡。 */
+.link-url-card {
+ @apply fixed z-[60];
+}
+/* 与 Link 卡的 URL 录入行同字号/行高/最小高（`cards/url_entry.rs` 的 ROW_BOX_CLASS）：
+ 12px（`text-sm`）与 note 卡正文一致，placeholder 与输入文字同档；最小高取 1.7em
+（= 行框高度），盒子不比重排行框高，输入文字才与占位文字同一条基线。 */
+.link-url-input {
+ @apply block w-full min-h-[1.7em] text-sm leading-[1.7] text-body bg-transparent outline-none;
+}
+.link-url-error {
+ @apply mt-2 text-sm text-danger break-words;
+}
+
+
+
+ .draw-overlay {
+ @apply fixed inset-0 z-[90];
+ background-color: color-mix(in oklab, var(--surface-background) 50%, transparent);
+ /* 只承接焦点（`tabindex=-1`，打开时由 draw_modal.rs 聚焦），不画轮廓：
+ 否则键盘打开时整块全屏遮罩会出现一圈浏览器默认蓝框。 */
+ outline: none;
+ }
+ /* 绘画光标（D217 引入；本轮改为新的「手 + 铅笔」图形）：画笔=新 18×18 线稿放大到 32×32，
+  笔刷尖端约在 (0.85, 14.37)，按 32/18 换算后热区定在 (2,26)；仍是**无白描边、透明背景**的
+  深色 #1e2939（用户早先要求「不需要白色描边」；data-URI 不能引用 CSS 变量）。橡皮擦=圆点
+  （可视化 8px 命中范围）；选择工具不加类=默认箭头。
+  坑：Leptos 0.8 的 `style:cursor` 指令对 canvas 不生效（同 canvas 的 style:width/height
+  正常），显式 Effect 也未生效，最终用语义 class + class: 绑定（与工具按钮 active 态同款）；
+  失败回退 crosshair。颜色按 Draw 浮层表面深浅自动选择，主题应用时生成到 `--draw-cursor-pen-cursor`。 */
+ .draw-cursor-pen {
+ /* 具体 url 由主题应用时按浮层表面深浅自动生成；未生成前用 crosshair 兜底 */
+ cursor: var(--draw-cursor-pen-cursor, crosshair);
+ }
+
+ .draw-cursor-eraser {
+ cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='32'%20height='32'%20viewBox='0%200%2032%2032'%3E%3Ccircle%20cx='16'%20cy='16'%20r='8'%20fill='none'%20stroke='%231e2939'%20stroke-width='1.5'/%3E%3Ccircle%20cx='16'%20cy='16'%20r='5'%20fill='%231e2939'%20fill-opacity='0.25'/%3E%3C/svg%3E") 16 16, crosshair;
+ }
+ /* 选择工具保持箭头（D246 用户要求保留；全局默认 pointer 后需显式 class） */
+ .draw-cursor-select {
+ cursor: default;
+ }
+ .draw-cursor-hand {
+ cursor: grab;
+ }
+ .draw-cursor-hand--grabbing {
+ cursor: grabbing;
+ }
+
+ .draw-toolbar {
+ /* 与 sidebar 浮层同一张表面：背景 / 8px 圆角 / `--popover-shadow`。 */
+ @apply absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center rounded-lg px-1.5 py-2;
+ background-color: var(--popover-background, var(--surface-background));
+ filter: drop-shadow(var(--popover-shadow));
+ }
+ .draw-tool-group {
+ @apply flex items-center gap-1 px-1;
+ }
+ .draw-tool-sep {
+ @apply h-6 mx-3;
+ width: 0.5px;
+ background-color: var(--surface-divider-color, var(--border-color-default));
+ }
+ /* 工具按钮（画笔/选择/橡皮擦）：**32×32**（D232 起的口径，与 `.draw-pop-btn` 同尺寸），
+ 选中态 = sidebar 浅灰底 + 深色；`cursor-pointer` 显式写（元素已是 `<button>`、base 层也会给
+ pointer，这里只是不依赖那一层）。
+ 外观/hover 与顶部栏图标按钮共用同一份定义（见 `.header-btn, .draw-tool-btn, .draw-pop-btn`）。 */
+ .draw-tool-btn {
+ /* D253 之后全局默认是箭头、`button` 才是小手（本元素就是 `<button>`）；这里保留是显式兜底 */
+ @apply w-8 h-8 cursor-pointer;
+ }
+ .draw-tool-btn--active {
+ /* 用户：选中态 = 黑底 + 白色 icon path；**不跟主题反色**。 */
+ @apply text-oink-white bg-black;
+ }
+ /* 全局 `.draw-tool-btn:hover` 的特异性比 `--active` 高；hover 选中的按钮时也要保持黑底白 icon。 */
+ .draw-tool-btn--active:hover {
+ @apply text-oink-white bg-black;
+ }
+
+ /* 粗细/颜色弹出菜单项按钮（D232：w-7 h-8 28×32 → w-8 h-8 **正方形 32×32**，
+ 与 .draw-tool-btn 一致；颜色弹层项复用同高按钮 → 两子菜单高度一致）。
+ D240/D241：hover 仅**未展开**时生效（展开时 --open 固定背景、hover 不变色），
+ :not(--open) 同时覆盖触发按钮（关状态 hover）与弹出菜单项（永无 --open，hover 正常） */
+ .draw-pop-btn {
+
+ @apply w-8 h-8 cursor-pointer px-1;
+ }
+ .draw-pop-btn:hover:not(.draw-pop-btn--open) {
+ @apply text-body bg-sidebar-background;
+ }
+ .draw-pop-btn--active {
+ box-shadow: 0 0 0 var(--system-ring-icon-focus-width) var(--system-ring-icon-focus-color);
+ }
+ /* 触发按钮开状态：固定背景（D240，点击展开子菜单后，被点按钮背景固定、不再 hover 变色） */
+ .draw-pop-btn--open {
+ /* 用户：第二组按钮的"选中/打开"态 = 黑底白 icon；**不跟主题反色**。 */
+ @apply bg-black text-oink-white;
+ }
+ .draw-weight-line {
+ @apply block bg-fill-dark rounded-full;
+ }
+
+ .draw-pop {
+ @apply absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-10 flex items-center gap-1 bg-surface border border-default rounded-xl px-2 py-2 min-h-[48px];
+ }
+ /* 粗细弹层复用侧栏浮层的表面：同一张背景 / 8px 圆角 / `--popover-shadow`，
+    去掉自己的边框与 drag 阴影；定位仍由 `.draw-pop` 负责（它是按钮上方的横排，不是左侧浮层）。 */
+ .draw-pop--sidebar {
+ background-color: var(--popover-background, var(--surface-background));
+ border-width: 0;
+ border-radius: var(--popover-radius);
+ box-shadow: none;
+ filter: drop-shadow(var(--popover-shadow));
+ }
+ /* 色板弹层：网格必须拿到稳定宽度，否则作为 flex 子项会被压扁、色块互相重叠。 */
+ .draw-palette .menu-swatches {
+ @apply w-48;
+ }
+
+
+ .icon-tip-wrap {
+ @apply relative flex;
+ }
+
+ /* 全仓 tooltip 的唯一表面：图标提示、Spotlight 固定提示、图表 hover 共用。 */
+ .tooltip-surface {
+ @apply px-2 py-1 rounded-md text-sm whitespace-nowrap pointer-events-none z-10;
+ background-color: var(--tooltip-background);
+ color: var(--tooltip-text-color);
+ }
+
+ .icon-tip {
+ @apply absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 opacity-0 transition-opacity flex items-center gap-2;
+ }
+
+ .icon-tip-keys {
+ @apply flex items-center gap-0.5;
+ }
+ /* **键帽本身**（两个场景共用外形，底色与文字色由场景修饰类分开）：
+ 16×16 的圆角小块（单字符键就是正方形），底线 16px + 最小宽 16px；`px-1`（4px）让 `Ctrl` / `Shift`
+ 这类多字符键自然变宽。字号 10px（`text-xs`），比 12px 的提示文案 / 菜单项小一档，键帽里是"键"
+ 不是"话"。`font-family: inherit` 必须写：Tailwind preflight 把 `kbd` 换成等宽字体，参考稿是 UI 字体。 **两个场景的 class 必须分开**（用户："右键菜单的快捷键提示，用黑色背景，class 区分两种不同
+ 的场景"； 又加深到深灰）：`.keycap--tip` = 悬浮提示里（`--tooltip-keycap-background`，
+ `--tooltip-keycap-text-color`，照参考稿）；`.keycap--menu` = 卡片/画板右键菜单里（`--menu-keycap-background` / `--menu-keycap-text-color`）。基础类不带底色，
+ 否则一条 `bg-*` 会同时压到两边。 */
+ .keycap {
+ @apply inline-flex items-center justify-center h-4 min-w-4 px-1 rounded text-xs leading-none;
+ font-family: inherit;
+ }
+
+ .keycap--tip {
+ background-color: var(--tooltip-keycap-background);
+ color: var(--tooltip-keycap-text-color);
+ }
+
+ .keycap--menu {
+ background-color: var(--menu-keycap-background);
+ color: var(--menu-keycap-text-color);
+ }
+
+ .icon-tip--below {
+ @apply top-full bottom-auto mt-1.5 mb-0;
+ }
+ /* **右缘对齐按钮**（`end=true`，顶部栏最右那枚设置用）：覆盖默认的 `left-1/2` + `-translate-x-1/2`。
+ 为什么需要：设置提示带 `⌘ ,` 键帽之后变宽，水平居中在窄窗口会伸出右边界（实测 1000px 宽时逗号键帽
+ 被裁掉）；改成右缘对齐后提示往左展开，且离窗口右缘还有按钮自身的边距。 */
+ .icon-tip--end {
+ @apply left-auto right-0 translate-x-0;
+ }
+ /* **左缘对齐按钮**（`start=true`，最左那枚品牌 logo 用）：覆盖默认的 `left-1/2` + `-translate-x-1/2`。
+ 为什么需要：logo 贴着窗口左边，居中的提示会伸出窗口左侧被裁；改成左缘对齐后往右展开。 */
+ .icon-tip--start {
+ @apply left-0 translate-x-0;
+ }
+/* **hover 或键盘 focus-visible** 才出提示。不要用 `:focus-within`：鼠标点 dock 切板后，
+   焦点留在刚点的按钮上，旧提示会一直亮；再 hover 另一块板就同时出现两条。
+   `:focus-visible` 在鼠标点击后不匹配，键盘 Tab 仍能看提示。 */
+ /* **只认直接子级**：提示可能被嵌套在另一个 `IconTipButton` 里（偏好浮层的两个动作按钮在
+    头部偏好按钮的 wrap 内）；后代选择器会让外层 hover 同时点亮里层所有提示。 */
+ .icon-tip-wrap:hover > .icon-tip,
+ .icon-tip-wrap:has(> :focus-visible) > .icon-tip {
+ @apply opacity-100;
+ }
+ .icon-tip-wrap:has(.draw-pop-btn--open) .icon-tip {
+ opacity: 0;
+ }
+
+ /* ---- 「发现」面板（v0.1.4 第 1 步，features/19-discovery.md）----
+ 画布区右侧覆盖层：**与回收站面板同宽** 400px × 100% 高（`inset-y-0` = 撑满画布区高度）、
+ 灰色画布底（`--sidebar-background`，即画布默认底色）、左侧 1px 边线。
+ **宽度由 `config/inspector.json` 的 `width` 驱动**（`Store::inspector_width()` 与 CSS
+ `--inspector-width` 同源；平移钳制按它算被遮住的可见区宽度）。
+ **必须是覆盖层而非布局列**：features/19 要求开合「不得挤压画布」，画布边界按 DOM 实测
+ 计算，占布局会让视口变窄并触发边界/平移重算。上=标题栏（标题居中 + 右侧关闭按钮），
+ 下=内容区。 */
+ .discovery-panel {
+ @apply absolute inset-y-0 right-0 z-20 flex flex-col border-l border-medium transition-transform duration-200 ease-out;
+ background-color: var(--inspector-background, var(--sidebar-background));
+ /* **必须在 `.header`（z-30）之下**：header 里挂着齿轮的 Profile 下拉，面板不能盖住它
+ （用户报告「面板打开时点齿轮，Profile 被遮挡」）。面板只覆盖画布区（inset-y-0
+ 在 main 内），与 header 不重叠，故这条阶梯没有任何视觉副作用。 */
+ }
+
+/* 联系人 inspector（features/41）：与发现同族的右侧覆盖层，固定共享宽度；内部复用
+   inspector / settings 的排版与输入框，不新增颜色 token。 */
+.contacts-panel {
+ @apply absolute inset-y-0 right-0 z-20 flex flex-col border-l border-medium transition-transform duration-200 ease-out;
+ background-color: var(--inspector-background, var(--sidebar-background));
+}
+.contacts-body {
+ @apply relative flex-1 min-h-0;
+}
+.contacts-layer {
+ @apply absolute inset-0 overflow-y-auto transition-all duration-[450ms];
+}
+.contacts-layer--detail {
+ @apply flex flex-col overflow-hidden;
+}
+.contacts-detail-scroll {
+ @apply flex-1 min-h-0 overflow-y-auto;
+}
+.contacts-toolbar {
+ @apply flex flex-col gap-2 p-3;
+}
+.contacts-tabs {
+ @apply flex items-center gap-1 px-3 pt-3;
+}
+.contacts-tab {
+ @apply flex items-center gap-1.5 h-7 px-2.5 rounded-md text-sm text-caption cursor-pointer;
+}
+.contacts-tab:hover {
+ @apply bg-fill-soft;
+}
+.contacts-tab--active {
+ @apply bg-fill-soft text-body;
+}
+.contacts-tab-count {
+ @apply text-xs text-caption tabular-nums;
+}
+.contacts-new {
+ @apply flex items-center justify-center gap-1.5 h-9 rounded-md text-sm text-body cursor-pointer;
+ background-color: var(--fill-color-soft);
+}
+.contacts-new:hover {
+ @apply bg-fill-medium;
+}
+.contacts-list {
+ @apply flex flex-col gap-0.5 p-2;
+}
+.contact-row {
+ @apply flex items-center gap-3 w-full px-2 py-2 rounded-md text-left cursor-pointer;
+}
+.contact-row:hover {
+ @apply bg-fill-soft;
+}
+.contact-avatar {
+ @apply flex items-center justify-center shrink-0 w-12 h-12 rounded-full overflow-hidden;
+ background-color: var(--fill-color-soft);
+}
+.contact-avatar--lg {
+ width: 72px;
+ height: 72px;
+}
+.contact-avatar-svg,
+.contact-avatar-svg svg {
+ @apply block w-full h-full;
+}
+.contact-avatar-img {
+ @apply block w-full h-full object-cover;
+}
+.contact-initial {
+ @apply text-sm font-semibold text-body;
+}
+.contact-main {
+ @apply flex-1 min-w-0;
+}
+.contact-name {
+ @apply block truncate text-sm text-body;
+}
+.contact-sub {
+ @apply block truncate text-xs text-caption mt-0.5;
+}
+.contact-archived {
+ @apply shrink-0 text-xs text-caption;
+}
+.contacts-empty {
+ @apply flex flex-col items-center gap-2 px-6 py-8 text-center text-sm text-caption;
+}
+.contacts-detail {
+ @apply flex flex-col gap-4 p-4;
+}
+.contacts-back {
+ @apply flex items-center gap-1.5 w-fit text-sm text-caption cursor-pointer;
+}
+.contacts-back:hover {
+ @apply text-body;
+}
+.contacts-banner {
+ @apply flex flex-col gap-1 px-3 py-2 rounded-md text-xs text-caption;
+ background-color: var(--fill-color-soft);
+}
+.contacts-profile {
+ @apply flex flex-col items-center gap-2;
+}
+.contacts-error {
+ @apply text-sm text-danger;
+}
+.contacts-form {
+ @apply flex flex-col;
+ gap: 0;
+}
+.contacts-note {
+ height: auto;
+ min-height: 96px;
+ padding-block: 8px;
+ resize: vertical;
+}
+/* 联系人详情底栏：在滚动区外固定到面板底部，上边线与回收站同一条。 */
+.contacts-actions {
+ @apply flex items-center justify-end gap-2 px-4 py-3 shrink-0;
+ background-color: var(--inspector-background, var(--sidebar-background));
+ border-top: var(--inspector-divider-width, 0.5px) solid var(--border-color-default);
+}
+
+.inspector-header {
+ display: flex;
+ align-items: center;
+ gap: var(--inspector-header-gap);
+ height: var(--inspector-header-height);
+ padding-inline: var(--inspector-padding-x);
+ flex-shrink: 0;
+ border-bottom: var(--inspector-divider-width) solid var(--inspector-divider-color, var(--border-color-default));
+}
+.inspector-title {
+ @apply font-semibold text-body truncate min-w-0;
+ font-size: var(--inspector-title-size);
+}
+.inspector-tabs {
+ display: flex;
+ align-items: center;
+ flex-wrap: wrap;
+ gap: var(--inspector-tabs-gap);
+ padding: var(--inspector-tabs-padding-y) var(--inspector-padding-x);
+ flex-shrink: 0;
+ border-bottom: var(--inspector-divider-width) solid var(--inspector-divider-color, var(--border-color-default));
+ max-height: var(--inspector-tabs-max-height);
+ overflow-y: auto;
+}
+ /* **右侧滑出面板标题栏的关闭按钮**（回收站 /「发现」**共用一份**；回收站那枚是 用户
+ 要求补上的："参考发现面板右上角的关闭按钮实现"）。靠右（`ml-auto`）。
+ 面板底已是 sidebar 灰，hover 不能再走 bg-sidebar-background（同底无效）→ 与回收站 Empty trash 同款
+ `hover:bg-fill-subtle`；图标用 `IconClose`（×），无原生 hover 文字提示（只留 aria-label）。 */
+ .inspector-close {
+ @apply ml-auto flex items-center justify-center rounded-md text-caption hover:bg-fill-subtle hover:text-body;
+ width: var(--inspector-close-size);
+ height: var(--inspector-close-size);
+ }
+.ext-inspector {
+  @apply absolute inset-y-0 right-0 z-20 flex flex-col border-l transition-transform duration-200 ease-out;
+  background-color: var(--inspector-background, var(--sidebar-background));
+}
+
+.discovery-panel,
+.contacts-panel,
+.agent-inspector,
+.ext-inspector,
+.trash-panel {
+ /* 共享分割线：以面板背景 + 强边框色混出对比度；背景改了就跟着变。 */
+ --inspector-divider-color: color-mix(in oklab, var(--inspector-background) 78%, var(--border-color-strong));
+ width: var(--inspector-width);
+ max-width: calc(100vw - 32px);
+ border-left-width: var(--inspector-divider-width);
+ border-left-color: var(--inspector-divider-color);
+ /* 五个右侧 Inspector 面板共用同一条投影（默认 = 回收站原有阴影）。 */
+ box-shadow: var(--inspector-shadow);
+}
+.agent-inspector {
+ /* Agent 有独立的背景变量；让它的分隔线也按自己的背景混色。 */
+ --inspector-background: var(--agent-inspector-background);
+ border-left-color: var(--agent-inspector-border-color);
+ min-width: 400px;
+ max-width: min(800px, calc(100vw - 32px));
+}
+.agent-resize-handle {
+ width: 8px;
+ cursor: ew-resize;
+ touch-action: none;
+}
+/* Agent 浮动入口（features/27 §3.1）：画布右下角；面板开着时组件直接卸载，不留占位。 */
+.agent-fab-wrap {
+ @apply absolute right-4 bottom-4 z-30;
+}
+.agent-fab {
+ @apply flex items-center justify-center w-10 h-10 rounded-full cursor-pointer;
+ background: var(--agent-fab-background);
+ color: var(--agent-fab-icon-color);
+ border: 0.5px solid var(--agent-fab-border-color);
+ box-shadow: var(--agent-fab-shadow);
+}
+.agent-fab:hover {
+ background: var(--agent-fab-hover-background);
+}
+.agent-fab:focus-visible {
+ outline: 2px solid var(--border-color-strong);
+ outline-offset: 2px;
+}
+ /* 回收站画板条目的 0.5px 边框：用覆盖层画，不占布局；只服务回收站，画布 board 不使用。 */
+.trash-board-shell {
+  position: relative;
+}
+.trash-board-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: var(--board-border-width, 0.5px) solid var(--board-border-color, var(--border-color-strong));
+  border-radius: var(--system-radius-default, 0px);
+}
+/* 回收站条目操作栏的两枚按钮（恢复 / 永久删除）：与面板关闭、Empty trash 同一条 hover
+ （面板底是 sidebar 灰，`hover:bg-sidebar-background` 同底无效）→ `bg-fill-subtle` + 图标转 `--icon-color-primary`。
+ 不再用 success / danger 的彩色底：同一面板里的按钮 hover 语言应当一致。 */
+.trash-entry-btn {
+ @apply w-7 h-7 flex items-center justify-center rounded-md text-caption hover:bg-fill-subtle hover:text-body;
+}
+ /* 内容区：**flex 列**，顶部标签筛选条固定、下面的列表自己滚动。
+ 筛选条不随列表滚走：它回答"列表为什么只有这几条"。 */
+ .discovery-body {
+ @apply flex-1 min-h-0 flex flex-col;
+ }
+
+ .discover-scroll {
+ @apply flex-1 min-h-0 overflow-y-auto;
+ }
+ /* ---- 「发现」内容列表（v0.1.4）----
+ 一条内容 = **上半画布同款卡片 + 下半标签/策展说明**：
+ 卡片由 `render_card` 渲染（与画布、回收站同一套），因此「看到的」就是「拖进去的」。
+ 内容已在本地缓存（`<data-dir>/discover/`），看得见就不用再联网。
+ 交互：单击条目 = 选中（2px 选中环 环）；按住拖动 = 拖进画布建卡（走画布 tool-drag，幽灵跟随）。 */
+ .discover-list {
+
+ @apply flex flex-col gap-2 p-3;
+ }
+ .discover-item {
+ /* 无 hover 变色（用户要求去掉）：条目本身只是布局容器，
+ 可拖动/可单击的反馈由卡片预览与选中环承担 */
+ @apply flex flex-col gap-2 p-2;
+ }
+ /* 选中环用 box-shadow（不占布局；与画布卡片/组内成员同一套语言，见「描边」）。 **只作用在卡片本体**（`.discover-item-card`），不含下方解说与标签（用户要求）。 */
+ .discover-item-card--selected {
+ box-shadow: 0 0 0 var(--system-ring-selected-width) var(--system-ring-selected-color);
+ }
+ /* 卡片预览：**占满条目宽度**（卡面自身 w-full）；整块**穿透指针**，
+ 拖动/单击统一由外层条目处理，卡内控件不抢事件 */
+ .discover-item-card {
+ @apply w-full;
+ pointer-events: none;
+ }
+ /* **例外：URL 卡的地址文字与标题**（`.card-url-open`，`cards/url_row.rs` 两处锚点共用，
+ 用户要求「参考画布里的 link 卡片，url 和标题 hover 后变成小手，可以点击」）：
+ 只重新打开这两处的命中，卡片其它区域照旧穿透（拖动建卡不受影响）。 **必须限定在 `.discover-item-card` 内，不能写成全局 `.card-url-open`**：`pointer-events:none`
+ 的只读外壳不止这一处，`.drag-ghost`（拖拽幽灵）、`.drag-pass`（移动中的原件）也靠穿透让
+ `elementFromPoint` 探到下面的落点；全局规则会在幽灵上打洞，拖 link/video 卡时落点探测被自己挡住。 */
+ .discover-item-card .card-url-open {
+ pointer-events: auto;
+ }
+ /* 正在被拖走：**原位灰底占位**，卡面淡出（`opacity: 0` 仍占位，高度/宽度不塌，
+ 下面内容不跳动），原位留一块灰色"坑"，一眼看出"这条被拿起来了"。
+ 没落到画布（松手在面板/侧栏/标题栏，或 pointercancel）→ 状态清空、原样还原。 */
+ .discover-item-card--dragging {
+ @apply bg-fill-subtle;
+ }
+ .discover-item-card--dragging > * {
+ opacity: 0;
+ }
+ .discover-item-meta {
+ @apply flex flex-col gap-1 px-1;
+ }
+
+ .discover-blurb {
+ @apply text-sm text-caption break-words;
+ }
+ /* 顶部标签筛选条（用户要求）：常驻内容区顶部、**放不下就换行**（不横向滚动，
+ 用户二次明确）；点一枚 → 列表只留带该标签的条目，**同时只能选一枚**。只有当前有
+ chip 时才渲染（没有标签/未加载时连分隔线都不画）。 */
+ /* **tag 的唯一语义样式**：发现面板的标签筛选。
+ 底色/边框宽/边框色走公开变量；选中态只加深底色（用户要求）。 */
+ .tag {
+ @apply shrink-0 cursor-pointer text-xs px-2 py-1 rounded-md text-caption;
+ background-color: var(--tag-background);
+ border: var(--tag-border-width) solid var(--tag-border-color);
+ }
+ .tag:hover {
+ background-color: var(--fill-color-soft);
+ color: var(--text-body);
+ }
+ /* 选中态必须排在 `:hover` 之后才能覆盖底色。 */
+ .tag--active {
+ background-color: var(--fill-color-soft);
+ border-color: var(--border-color-secondary);
+ color: var(--text-body);
+ }
+
+ .discover-item-foot {
+ @apply flex items-center gap-2;
+ }
+
+ .discover-date {
+ @apply text-xs text-placeholder;
+ }
+ /* 「已放入画布」标记：这条内容已被拖进过画布（**派生值**，服务端扫 `cards.data.discoverId`；没有状态文件）。 **纯文本**（用户要求去掉边框/底色/内边距），它是**状态**不是分类，不该跟内容抢注意力；
+ `ml-auto` 靠右、`text-placeholder` 比正文更淡。 */
+ .discover-adopted {
+ @apply ml-auto text-xs text-placeholder;
+ }
+ /* 可点的「已放入画布」：做成**文字下划线链接**，点了跳回那块板并选中那张卡。
+ 同样没有边框/底色（就是个下划线文字链接）。 */
+ .discover-adopted--link {
+ @apply cursor-pointer underline underline-offset-2 hover:text-body;
+ }
+ /* 状态行 / 提示 / 有限性（「本批共 N 条」） */
+ .discover-hint {
+ @apply text-sm text-placeholder text-center py-3;
+ }
+ /* 空态：**「没有内容」与「连不上」共用**（连不上也显示「这里暂时没有内容。」，
+ 且**不给重试按钮**，面板每次打开都会在"还没有内容"时再拉一次，"关掉再打开"就是重试）。
+ **只有一行淡字、垂直居中**（没有插图）。 */
+ .discover-empty {
+ @apply flex flex-col items-center justify-center h-full text-placeholder gap-2;
+ }
+
+ /* 注：`--lan` 只对局域网开 MCP 端点，界面不对局域网开放，所以这里**没有**登录门样式。 */
+ .settings-token-row {
+ @apply flex flex-wrap items-center gap-2;
+ }
+ .settings-token {
+ /* **不换行、超出走横向滚动条**（用户："json/claude/http 的代码段，不要自动换行，
+ 超出部分横线滚动条即可"）：片段是 JSON 或一行命令，自动换行会把缩进结构与"一行 = 一条命令"的
+ 形状搅乱，也不好照着抄。`min-w-[240px]` 把 flex 项的 `min-width` 从 `auto` 钉住，所以内容再长也 **不会把这栏撑宽**（否则整块设置面板会被顶出横向滚动条），溢出由本元素自己滚。 */
+ @apply flex-1 min-w-[240px] px-3 py-2 rounded-sm border border-default bg-sidebar-background text-xs text-body font-mono;
+ white-space: pre;
+ overflow-x: auto;
+ }
+ /* **代码框 + 挂在右上角的复制控件**（用户四轮收敛："复制按钮移动到代码框里面的右下角，
+ 一个小按钮"→"右上角显示 copy，点击后 copied"→"按钮样式去掉，只是文字"→"不要占满一行，只是挂在右上角"）：
+ 控件是**纯文字**（无边框、无底色、无内边距 → 不算 `.btn`，也不占一行），绝对定位挂在框内右上角；
+ 容器 `relative flex` 让 inline 的 `code` 块化并吃满宽度（单靠 `.settings-token` 的 `flex-1` 在非 flex
+ 父级里不生效）。代码元素靠 **`pr-14`** 让出右上角那条（滚到最右时最后几个字符不会被压住），**不要用顶部内边距**：那会在片段上方压出
+ 一条空白带（JSON 的首行会被推下去，看着像"格式被改了"）。`color` 用 `--text-placeholder`（比正文浅、
+ hover 才变 `--icon-color-primary`：它是个附注式动作，不该与代码争注意力）。 **但底色必须与代码框一致**（`--sidebar-background`）：片段现在横向可滚，内容会从它下面滑过，
+ 没有底色就会跟"复制"两个字叠在一起（随"不换行"一起加）。 */
+ .settings-code {
+ @apply relative flex;
+ }
+ /* **独占一行的代码块**（用户："Access token 那个代码块太短了，我希望这个代码块加上后面的
+ regenerate 按钮占满一整行"）：`flex-1` 必须挂在**外层** `.settings-code` 上，
+ `.settings-token` 自己虽然写了 `flex-1`，但它的父级是这层 wrapper；wrapper 没有 `flex-1` 时
+ 在 `.settings-token-row`（flex）里只缩成内容宽度，于是令牌框短、右边空出一大片。 */
+ .settings-code--fill {
+ @apply flex-1;
+ }
+ .settings-code .settings-token {
+ @apply pr-14;
+ }
+ .settings-code-copy {
+ /* 复制按钮：16px 图标 + p-1，命中区 24×24。位置由使用处给；底色用 `::before` 只盖图标，
+    避免整块 padding 刷底色时盖掉代码框上边框。 */
+ @apply absolute flex items-center justify-center p-1 rounded cursor-pointer;
+ color: var(--text-placeholder);
+ }
+ .settings-code-copy::before {
+ content: "";
+ position: absolute;
+ inset: 4px;
+ background: var(--sidebar-background);
+ border-radius: 2px;
+ z-index: -1;
+ }
+ .settings-code-copy:hover {
+ color: var(--icon-color-primary);
+ }
+
+ .settings-code-copy--done,
+ .settings-code-copy--done:hover {
+ color: var(--color-success);
+ }
+ /* **agent 网关策略的开关行**（features/25「外观」）：标签 + 原生 checkbox。
+ 用原生控件（不是自绘开关）的理由：键盘可达性与读屏语义白送，`accent-color` 就能上 深色
+ （CSS UI 的标准属性，见 docs/06）。
+ `--off` = 还没生成令牌：整行降透明度 + 原生 `disabled`（规格「关闭状态：设置项可见但置灰」）。 */
+ .settings-check {
+ @apply flex items-center gap-2 text-sm text-body cursor-pointer;
+ }
+ .settings-check--off {
+ @apply opacity-50;
+ }
+ /* ---- 应用内确认弹窗（`src/confirm.rs`；替代原生 `window.confirm`）----
+ 图层：`.mask`（z-130）+ 居中白卡；**危险动作的默认项永远是 Cancel**（Rust 侧把焦点放过去）。
+ 按钮颜色/几何统一走 `.btn`（Cancel = secondary，Continue = danger）；
+ **两个按钮都没有 hover 变色**：确认框停在屏幕上等一个决定，不该用 hover 暗示"可以随便点"。 */
+ .confirm-window {
+ @apply w-[380px] max-w-[calc(100vw-32px)] bg-surface rounded-[var(--system-radius-default)] p-5 flex flex-col gap-3;
+ box-shadow: var(--modal-shadow);
+ }
+ .confirm-title {
+ @apply text-lg font-semibold text-body;
+ }
+ .confirm-body {
+ @apply text-sm leading-[1.7] text-caption break-words;
+ }
+ .confirm-actions {
+ @apply flex justify-end items-center gap-2 mt-2;
+ }
+}
+
+@keyframes card-in {
+ from {
+ opacity: 0;
+ transform: scale(0.92);
+ }
+ to {
+ opacity: 1;
+ transform: scale(1);
+ }
+}
+
+.animate-card-in {
+ animation: card-in 120ms ease-out;
+}
+
+
+/* Tiptap 宿主外壳：JS bundle 负责编辑器 DOM；这里只去掉外层焦点描边。
+   编辑器内部样式在 vendor/tiptap/src/editor.css。 */
+.oink-editor-host {
+ outline: none;
+ min-height: 100%;
+}
+.oink-editor-host .ProseMirror {
+ outline: none;
+ min-height: 1.8em;
+}
+
+.md-body {
+ word-break: break-word;
+}
+/* 卡片描述 textarea 的 placeholder（link / image）：抓取失败提示（Couldn't fetch page info）与
+ 卡片内同款失败提示（text-xs 10px + `--text-placeholder`）字号颜色统一（用户要求，
+ 编辑态 placeholder 曾继承 textarea 的 text-sm 12px，与卡面 10px 提示不一致） */
+.card-desc-ta::placeholder {
+  font-size: var(--text-xs);
+  color: var(--text-placeholder);
+}
+.md-body h1,
+.md-body h2,
+.md-body h3,
+.md-body h4,
+.md-body h5,
+.md-body h6 {
+ font-weight: var(--prose-h4-weight);
+ margin: var(--prose-h4-margin-top) 0 var(--prose-h4-margin-bottom);
+}
+.md-body h1 {
+ font-size: var(--prose-h1-size);
+ font-weight: var(--prose-h1-weight);
+ margin: var(--prose-h1-margin-top) 0 var(--prose-h1-margin-bottom);
+}
+.md-body h2 {
+ font-size: var(--prose-h2-size);
+ font-weight: var(--prose-h2-weight);
+ margin: var(--prose-h2-margin-top) 0 var(--prose-h2-margin-bottom);
+}
+.md-body h3 {
+ font-size: var(--prose-h3-size);
+ font-weight: var(--prose-h3-weight);
+ margin: var(--prose-h3-margin-top) 0 var(--prose-h3-margin-bottom);
+}
+.md-body h4,
+.md-body h5,
+.md-body h6 {
+ font-size: var(--prose-h4-size);
+}
+.focus-editor pre code {
+ background: transparent;
+ padding: 0;
+ font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+ font-size: var(--prose-pre-code-size);
+}
+/* 列表：preflight 把 ul/ol 的 list-style/padding 清掉了，编辑器与预览必须一起补回，
+   否则编辑态没有 bullet、转换后看起来不像列表。两处共用同一组规则，避免各自漂移。 */
+.md-body ul,
+.md-body ol,
+.focus-editor ul,
+.focus-editor ol {
+ padding-left: 20px;
+ margin: 4px 0;
+}
+.md-body ul,
+.focus-editor ul {
+ list-style: disc;
+}
+.md-body ol,
+.focus-editor ol {
+ list-style: decimal;
+}
+.md-body li,
+.focus-editor li {
+ margin: var(--prose-li-margin) 0;
+}
+.md-body p {
+ margin: 4px 0;
+}
+.note-md {
+ font-size: var(--prose-body-size);
+ line-height: var(--prose-body-line-height);
+}
+
+/* GFM task list（Tiptap：ul[data-type=taskList]；Markdown 预览：li > .task-checkbox）。 */
+ul[data-type="taskList"] {
+ list-style: none;
+ margin: 4px 0;
+}
+/* 列表的通用 20px 左缩进会覆盖 checkbox 左缘；task list 顶层从正文左缘开始。 */
+.note-md ul[data-type="taskList"],
+.focus-editor ul[data-type="taskList"],
+.md-body ul[data-type="taskList"] {
+ padding-left: 0;
+}
+/* 编辑态 Tiptap NodeView 的 li 只有 data-checked、没有 data-type；展示态两者都有。
+   统一用 `ul > li`，否则编辑态会退回 list-item，文字落到 checkbox 下一行。 */
+ul[data-type="taskList"] > li {
+ display: flex;
+ align-items: flex-start;
+ gap: 8px;
+}
+ul[data-type="taskList"] > li > label {
+ display: flex;
+ flex: none;
+ align-items: center;
+ height: 1.7em;
+}
+ul[data-type="taskList"] > li > div {
+ flex: 1;
+ min-width: 0;
+}
+/* task item 第一行不能吃普通段落上边距，否则 checkbox 会高 4px。 */
+.note-md ul[data-type="taskList"] > li > div > p,
+.focus-editor ul[data-type="taskList"] > li > div > p {
+ margin: 0;
+}
+/* 嵌套列表已在父 task 的正文列内；不再额外缩进，checkbox 与父级正文左对齐。 */
+ul[data-type="taskList"] ul[data-type="taskList"] {
+ margin: 0;
+ padding-left: 0;
+}
+/* label 已负责垂直居中；去掉任务行首的 3px 偏移。 */
+.md-body li:has(> .task-checkbox) {
+ list-style: none;
+}
+/* note 卡片**展示态**：超过 `NOTE_MAX_LINES`（src/cards/note.rs，当前 15）后不再撑高卡片，
+   正文区域内部纵向滚动。max-height 由组件按 `NOTE_MAX_LINES × 1.7em` 内联给出；
+   短内容不会出现滚动条。 */
+.note-md--scroll {
+ overflow-y: auto;
+ overflow-x: hidden;
+ overscroll-behavior: contain;
+ /* 滚动条靠近卡片右缘，但文字左右边距要保持一致：吃掉 8px 右内边距后用 stable gutter
+    预留滚动条槽，不再额外加右 padding（否则滚动条出现时右侧会比左侧多 8px）。 */
+ margin-right: -8px;
+ scrollbar-gutter: stable;
+}
+.note-md p {
+ margin: var(--prose-paragraph-margin) 0;
+}
+.note-md ul,
+.note-md ol {
+ margin: var(--prose-list-margin) 0;
+ padding-left: var(--prose-list-padding-left);
+}
+.note-md .note-rich {
+ white-space: pre-wrap;
+ overflow-wrap: anywhere;
+}
+.note-md s,
+.note-md del {
+ text-decoration: line-through;
+}
+.note-md u {
+ text-decoration: underline;
+}
+.note-md p:empty,
+.note-md .note-rich p:empty {
+ min-height: calc(var(--prose-body-size) * var(--prose-body-line-height));
+}
+/* 编辑器的末尾空段落只是光标落点：展示态不占卡面高度，否则 task list 结尾会多出一条空行。 */
+.note-md .note-rich > p:empty:last-child {
+ display: none;
+}
+
+/* 文档 / 表格 / Agent 的 Markdown 链接统一走主题的 `--text-link`；
+   染色卡面由该表面自己的文字角色保证可读。 */
+.md-body a,
+.focus-editor a {
+ color: var(--text-link);
+ text-decoration: underline;
+}
+.md-body code,
+.focus-editor :not(pre) > code {
+
+ background: var(--fill-color-soft);
+ border-radius: 3px;
+ padding: 1px 4px;
+ font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+ font-size: var(--prose-inline-code-size);
+}
+
+/* GFM pipe tables：文档卡预览、文档编辑器与 Agent 回复共用 `markdown::render`
+   产出的同一份 HTML。窄容器只让表格区域横向滚动，不撑破卡面。 */
+.md-table-wrap {
+ max-width: 100%;
+ overflow-x: auto;
+ margin: 0;
+}
+.md-body table,
+.focus-editor table {
+ border-collapse: collapse;
+ min-width: 100%;
+ margin: var(--prose-table-margin) 0;
+ font-size: var(--prose-table-size);
+ line-height: var(--prose-table-line-height);
+}
+/* note 展示态：Tiptap 渲染的表格带 inline `min-width: 75px`，只靠 `min-width: 100%`
+   撑不满；显式 width + fixed 布局，和编辑态 / Focus 的 ProseMirror 表格同宽同列。 */
+.note-md table {
+ width: 100%;
+ table-layout: fixed;
+}
+.md-body th,
+.md-body td,
+.focus-editor th,
+.focus-editor td {
+ border: 1px solid var(--border-color-medium);
+ padding: var(--prose-table-cell-padding-y) var(--prose-table-cell-padding-x);
+ vertical-align: top;
+ text-align: left;
+}
+.md-body th,
+.focus-editor th {
+ background: var(--fill-color-soft);
+ font-weight: var(--prose-table-header-weight);
+}
+.md-body .md-align-left,
+.focus-editor .md-align-left {
+ text-align: left;
+}
+.md-body .md-align-center,
+.focus-editor .md-align-center {
+ text-align: center;
+}
+.md-body .md-align-right,
+.focus-editor .md-align-right {
+ text-align: right;
+}
+.card-tinted .md-body th,
+.card-tinted .md-body td {
+ border-color: color-mix(in oklab, var(--surface-background) 26%, transparent);
+}
+.card-tinted .md-body th {
+ background: color-mix(in oklab, var(--surface-background) 12%, transparent);
+}
+
+.md-body pre,
+.focus-editor pre {
+ background: var(--fill-color-soft);
+ border-radius: 4px;
+ padding: var(--prose-pre-padding-y) var(--prose-pre-padding-x);
+ overflow-x: auto;
+ margin: var(--prose-pre-margin) 0;
+ font-size: var(--prose-pre-size);
+ white-space: pre-wrap;
+ overflow-wrap: anywhere;
+}
+
+.md-body pre code {
+ background: transparent;
+ padding: 0;
+ font-size: var(--prose-pre-code-size);
+}
+/* note 的角标浮动占位只让首行文字绕开；代码块本身不能因此缩窄（overflow-x:auto 会建立 BFC，
+   与 float 相交时整块被挤窄）。note 的代码块本来就强制换行，不需要横向滚动。 */
+.note-md pre {
+ overflow-x: visible;
+}
+/* 引用块样式：内容固定包在双引号 "…" 中间 + 斜体。
+ 引号用 ::before/::after 伪元素实现，不可选中、不可编辑、始终存在；
+ 与 md 行首 `> ` 存储无关，round-trip 不受影响（伪元素不进 innerHTML）。
+ 卡片预览（.md-body）与编辑器（.focus-editor contentEditable）同一套配色：
+ 次级文字色 + 默认边框色（编辑态口径）；Focus 只缩放字号/间距，不再另换颜色。
+：左侧一条 `--prose-quote-border` 宽竖线，内容（含开引号）距线
+ `--prose-quote-padding-left`；竖线只标识引用范围，双引号仍包住文字。 */
+.md-body blockquote,
+.focus-editor blockquote {
+ color: var(--text-caption);
+ font-style: italic;
+ margin: var(--prose-quote-margin) 0;
+ border-left: var(--prose-quote-border) solid var(--border-color-default);
+ padding-left: var(--prose-quote-padding-left);
+}
+.md-body blockquote::before,
+.focus-editor blockquote::before {
+ content: '"';
+ margin-right: 1px;
+}
+.md-body blockquote::after,
+.focus-editor blockquote::after {
+ content: '"';
+ margin-left: 1px;
+}
+/* 注：闭合引号在引用**以空行收尾**时曾用 `:has(> :last-child:is(br))`
+ 隐藏，但 :last-child 只统计元素子节点，[文字][br][零宽空格文本] 结构中 br 仍是
+ 最后一个元素，规则误命中且无法靠 CSS 区分尾随文本。现改为「尾空行 = [br][零宽空格
+ 文本]」结构（零宽空格作光标锚点，引号落在空行行首、输入后自然让位），不再需要
+ 隐藏规则（见 note_focus.rs quote_enter_block 与 strip_quote_tail_empty）。 */
+.md-body hr {
+ border: none;
+ border-top: 1px solid var(--border-color-default);
+ margin: 8px 0;
+}
+.md-body del {
+ color: var(--text-caption);
+}
+/* 文档编辑弹窗标题栏下边线：与 header / sidebar 的 0.5px 细线同档，颜色走 `--border-color-default`。 */
+.focus-head-divider {
+ height: 0;
+ border-bottom: 0.5px solid var(--border-color-default);
+}
+
+.settings-catcher {
+ @apply fixed inset-0 z-[80];
+}
+/* ---------- 通用浮窗（features/02 Spotlight、features/24 搜索面板、Profile 弹层共用） ---------- */
+/* **只放三种浮层都要的东西**：白卡、浮起阴影、8px 圆角、纵向 flex、裁剪、z 序（90）。
+   定位 / 宽度 / 最大高度**不进这里**，各自写在专属 class 里（它们按用途不同）：
+   `.search-window`（贴放大镜右下、480px）、`.settings-window`（贴齿轮右下、340px）、
+   `.spotlight-window`（居中、从 header 下缘落下、480px）。
+   用法：`class="popover-window <专属 class>"`（两个 class 并存，专属的只做差异）。
+   圆角 8px 与搜索 / Profile 同档，见 docs/06「圆角」。 */
+.popover-window {
+ @apply z-[90] flex flex-col bg-surface rounded-lg overflow-hidden;
+}
+/* Profile 弹窗：名字区与统计区之间的 0.5px 分割线。0.5px 用伪元素画
+   （Chromium 会把 border 的 0.5px 算成 1px）；颜色从面板底色 surface 派生。 */
+.profile-stats {
+ position: relative;
+}
+.profile-stats::before {
+ content: "";
+ position: absolute;
+ top: 0;
+ left: 0;
+ right: 0;
+ height: 0.5px;
+ background: color-mix(in oklab, var(--surface-background) 85%, var(--text-body));
+ pointer-events: none;
+}
+/* 大窗（确认框 / Settings / Share / document 预览）统一走 `--modal-shadow` 内部 token。 */
+.modal-shadow {
+ box-shadow: var(--modal-shadow);
+}
+/* **共用输入区**（搜索面板 + Spotlight；用户："切换面板的输入框用 search 的那个"）：
+ 一张内嵌的浅灰描边盒（`--canvas-background` + 边框 + **8px 圆角**， 用户："输入框圆角改成 8px"），
+ 常态/聚焦边框分别走 `--search-input-*` / `--spotlight-input-*`。 **下留白比上/左/右小**（`mb-1`， 用户要求：与下面那行命中计数的间距调小）；
+ 输入框自己**没有边框**，边框画在这一层（整段就是输入区）。
+ `.search-head` / `.spotlight-head` 只是各自的锚点（图标、清空钮靠它定位），布局规则共用。 */
+.search-head,
+.spotlight-head {
+ @apply flex items-center gap-2 mx-3 mt-3 mb-1 px-3 h-11 shrink-0 rounded-lg;
+ background-color: var(--canvas-background);
+}
+.search-head {
+ border: var(--search-input-border-width) solid var(--search-input-border-color);
+}
+.spotlight-head {
+ border: var(--spotlight-input-border-width) solid var(--spotlight-input-border-color);
+}
+.search-head:focus-within {
+ border-width: var(--search-input-focus-border-width);
+ border-color: var(--search-input-focus-border-color);
+}
+.spotlight-head:focus-within {
+ border-width: var(--spotlight-input-focus-border-width);
+ border-color: var(--spotlight-input-focus-border-color);
+}
+.search-head-icon,
+.spotlight-head-icon {
+ @apply shrink-0 text-placeholder;
+}
+.search-head:focus-within .search-head-icon,
+.spotlight-head:focus-within .spotlight-head-icon {
+ @apply text-body;
+}
+/* 输入文字 **14px**（`text-base`， 用户："输入框字号改成 14px"；docs/06 字号档里
+ `text-base` 本来就是"输入框"那一档） */
+.search-input,
+.spotlight-input {
+ @apply flex-1 min-w-0 h-full text-base text-body bg-transparent outline-none;
+}
+
+/* Profile 弹窗（齿轮下方）：只留定位与尺寸 */
+.settings-window {
+ @apply absolute top-full right-0 mt-1.5 w-[340px] max-h-[85vh];
+ box-shadow: var(--profile-shadow);
+}
+
+/* 顶部栏偏好浮层（language / Light-Dark）：贴按钮右下角；两行选项等宽（`.settings-option` 提供选中环）。 */
+.prefs-pop {
+ @apply absolute top-full right-0 mt-1.5 p-2 flex flex-col gap-2;
+ box-shadow: var(--preferences-shadow);
+ /* 悬停提示挂在按钮上、要伸出面板下缘（面板本身只有两行）。 */
+ overflow: visible;
+}
+/* 面板开着时入口自己的提示不再弹：指针已经在面板里，外层 wrap 仍处于 hover。 */
+.icon-tip-wrap:has(> .prefs-pop) > .icon-tip {
+ opacity: 0;
+}
+.prefs-row {
+ @apply flex items-center gap-2;
+}
+/* 第二行：画布缩放。轨道/滑块复用偏好图标的底色与前景色，Light/Dark 自动跟随。 */
+.prefs-zoom-row {
+ @apply flex items-center w-[152px] h-6;
+}
+.prefs-zoom-wrap {
+ @apply flex w-full;
+}
+.prefs-zoom {
+ @apply w-full h-6 bg-transparent cursor-pointer;
+ appearance: none;
+ -webkit-appearance: none;
+}
+.prefs-zoom:focus-visible {
+ outline: 2px solid var(--border-color-strong);
+ outline-offset: 2px;
+ border-radius: 4px;
+}
+/* 滑块提示在滑块下方（面板下缘之外），沿用全仓 tooltip 表面。 */
+.prefs-zoom-tip {
+ @apply top-full bottom-auto mt-1.5 mb-0;
+}
+.prefs-zoom::-webkit-slider-runnable-track {
+ height: 6px;
+ border-radius: 999px;
+ background: var(--preferences-icon-hover-background);
+}
+.prefs-zoom::-webkit-slider-thumb {
+ -webkit-appearance: none;
+ width: 10px;
+ height: 16px;
+ margin-top: -5px;
+ border-radius: 2px;
+ background: var(--preferences-icon-color);
+}
+.prefs-zoom::-moz-range-track {
+ height: 6px;
+ border-radius: 999px;
+ background: var(--preferences-icon-hover-background);
+}
+.prefs-zoom::-moz-range-thumb {
+ width: 10px;
+ height: 16px;
+ border: 0;
+ border-radius: 2px;
+ background: var(--preferences-icon-color);
+}
+.settings-header {
+ @apply px-5 h-14 shrink-0 flex items-center justify-between border-b border-default;
+}
+
+.settings-header .header-btn {
+ @apply rounded-sm;
+}
+
+.settings-title {
+ @apply text-lg font-semibold text-title;
+}
+
+/* 搜索面板（放大镜下方）：定位 / 尺寸。**没有小三角**（用户："去掉小三角吧，不要了"：
+ 它本来就被 `.popover-window` 的 `overflow-hidden` 裁掉了，画不出来，留着只是一段死代码）。 */
+.search-window {
+ @apply absolute top-full right-0 mt-1.5 w-[480px] max-w-[calc(100vw-16px)] max-h-[76vh];
+ box-shadow: var(--search-shadow);
+}
+
+/* 输入区（`.search-head` / `.search-input`）**与 Spotlight 共用同一份规则**，
+   定义在「通用浮窗」那一节（唯一实现，`features/02` / `features/24` 两个面板同一张输入盒）；
+   这里只保留搜索面板独有的清空钮与计数行。 */
+
+.search-clear {
+ @apply w-5 h-5 shrink-0 flex items-center justify-center rounded-full text-placeholder cursor-pointer;
+}
+.search-clear:hover,
+.search-more:hover {
+ @apply bg-sidebar-background text-body;
+}
+/* 命中计数行（参考稿右侧「5 matches」）：只有有结果时才出现。 **底色 = 白**（`bg-surface`， 用户要求）+ 1px 下边框，白条正好与上面的搜索框、
+ 以及下面同样白底的 `.search-body` 连成一套语言 */
+.search-count {
+ @apply shrink-0 flex items-center justify-end px-4 h-8 bg-surface border-b border-default text-xs text-caption;
+}
+
+.search-count + .search-body .search-group:first-child {
+ @apply mt-2;
+}
+/* 下半：结果列表（滚动），空态/提示行也在这里。 **默认底色 = 白**（`bg-surface`， 用户要求改回），只给这一层铺底， **不动里面任何条目**（分组自身也是白底、hover 才变灰；分隔线仍从这层上面画），
+ 于是整块结果区与上面的搜索框/计数条连成一片白。 */
+.search-body {
+ @apply flex-1 min-h-0 overflow-y-auto bg-surface;
+}
+/* 空态提示行（搜索面板与 Spotlight 共用）：居中灰字，垂直也给足留白。 */
+.search-hint,
+.spotlight-empty {
+ @apply px-4 py-6 text-center text-sm text-placeholder;
+}
+.search-hint--danger {
+ @apply text-danger;
+}
+.search-list {
+ @apply pb-1;
+}
+/* 一块画板 = 一个分组：分组头（图标 + 面包屑 + 板名 + 元信息） + 其下命中卡 */
+
+.search-group {
+ @apply px-2 py-2 bg-surface border-b border-default;
+}
+/* **整块条目 hover 变灰底**（用户要求）：一块板 + 它下面所有命中卡一起变
+ （`.search-card:hover` 不再改底色，只给主行加下划线） */
+.search-group:hover {
+ @apply bg-sidebar-background;
+}
+.search-group:hover .search-group-head {
+ background: transparent;
+}
+
+.search-group-head {
+ @apply w-full flex items-start gap-3 px-2 py-1 text-left cursor-pointer;
+}
+/* 画板图标（40×40）：盒子里放的是画布那个 64×64 的 `BoardGlyph`，用 transform 缩放
+ （0.625），**不手抄一套小号样式**（底色 / 文字封面字号 / 黑底白字 / 图片封面都只有画布
+ 那一份实现）。缩放中心在左上角，故内层绝对定位。 **`search-glyph` 与 `spotlight-glyph` 共用这一份规则**：搜索面板的分组头与 Spotlight 的行
+ 是同一个"缩小的画板图标"，写两份就会在改画板图标时漂移。
+ 命中卡那一行左侧用的是**卡片类型图标**（`kind_icon`，与侧栏同一套 SVG），不是缩小的画板图标
+  */
+.search-glyph,
+.spotlight-glyph {
+ @apply relative w-10 h-10 shrink-0;
+}
+.search-glyph > *,
+.spotlight-glyph > * {
+ @apply absolute left-0 top-0 origin-top-left;
+ transform: scale(0.625);
+}
+.search-group-info,
+.spotlight-info {
+ @apply flex-1 min-w-0 flex flex-col gap-0.5;
+}
+
+.search-group-path,
+.search-group-meta,
+.spotlight-path {
+ @apply text-xs text-placeholder truncate;
+}
+/* 板名（大字；参考稿里可点的标题是蓝的，本仓没有链接色，用 `--text-body` 加粗） */
+.search-group-name {
+ @apply text-base font-semibold text-body truncate;
+ align-self: flex-start;
+ max-width: 100%;
+}
+/* 命中卡列表整体缩进到板名右侧（与图标对齐） */
+.search-cards {
+ @apply mt-1 ml-[3.25rem] flex flex-col;
+}
+/* 一条命中卡片（整行可点）：**三列网格** = 类型图标 | 主行（+片段） | 行尾类型名。
+ 用网格而不是 flex 是为了让"类型名"**永远在同一行靠右**（flex 里它会被挤到换行，
+ 用户报告「链接换行了」）。 */
+.search-card {
+ @apply w-full grid items-center gap-x-2 gap-y-0.5 px-2 py-1.5 rounded text-left cursor-pointer;
+ grid-template-columns: 1rem minmax(0, 1fr) auto;
+}
+
+.search-card-icon {
+ @apply text-caption;
+ grid-column: 1;
+ grid-row: 1;
+}
+.search-card-title {
+ @apply min-w-0 text-sm text-body truncate;
+ grid-column: 2;
+ grid-row: 1;
+}
+/* 卡片类型名（「笔记 / 待办 / 链接」）：**同一行靠右**（第 3 列）、不换行、不参与压缩 */
+.search-card-kind {
+ @apply whitespace-nowrap text-xs text-placeholder;
+ grid-column: 3;
+ grid-row: 1;
+}
+
+.search-card-snippet {
+ @apply min-w-0 text-xs text-placeholder leading-snug;
+ grid-column: 2;
+ grid-row: 2;
+ display: -webkit-box;
+ -webkit-line-clamp: 2;
+ -webkit-box-orient: vertical;
+ overflow: hidden;
+}
+/* **单张卡 hover 只加下划线、不改底色**（底色归整块 `.search-group:hover`， 用户要求）
+ 这里不需要 `background: transparent`：卡面本来就没有底色 */
+.search-card:hover .search-card-title {
+ @apply underline;
+}
+/* 选中态 = 它就是画布上选中的那张卡（同一件事，跳过去之后保持高亮）。
+ 不画左缘竖线（用户要求去掉）；高亮只由面板里的当前行状态承担。 */
+
+.search-more {
+ @apply self-start px-2 py-1 text-xs text-caption cursor-pointer rounded;
+}
+.search-more:hover {
+ @apply bg-sidebar-background text-body;
+}
+
+/* ---------- Spotlight（features/02「切换画板」；非模态浮层，无遮罩） ---------- */
+/* 面板：外层走通用 `.popover-window`（白卡 + `--spotlight-shadow` + 8px 圆角 + z-[90]），
+   这里只留**它自己的**定位与尺寸：**水平居中、顶边贴 header 下缘**（`top` 与 `.header` 的
+   `h-10` 同值，40px）、**宽度与搜索面板一致（480px）**、`max-h-[65vh]` 让它不占满整屏。
+   **没有遮罩**：背后画布/header 照常可交互，"点外面关"由组件挂的 document pointerdown 负责。 */
+.spotlight-window {
+ @apply fixed left-1/2 -translate-x-1/2 w-[480px] max-w-[calc(100vw-32px)] max-h-[65vh];
+ top: 2.5rem;
+ box-shadow: var(--spotlight-shadow);
+}
+.spotlight-list {
+ @apply overflow-y-auto py-1;
+}
+/* 滚动条出现/消失不要改变内容宽度：macOS overlay 滚动条无影响，但 Windows / "始终显示滚动条"
+   下不给 gutter，列表条目会横向跳一下。搜索与 Spotlight 的滚动列表同一口径。 */
+.search-body,
+.spotlight-list {
+ scrollbar-gutter: stable;
+}
+/* 一行 = 缩小的画板图标 + 名字/路径 + 行尾 Pin。行高由两行文字撑开（≈56px）。
+   **没有 hover 专属底色**：鼠标划过会把键盘高亮一起移过去（`on:mouseenter`），
+   所以"看得见的这一行"永远就是 Enter 会打开的那一行。 */
+.spotlight-row {
+ @apply w-full flex items-center gap-3 px-3 py-2 text-left cursor-pointer;
+}
+/* 键盘/鼠标高亮：只有浅灰底（用户要求去掉左缘 2px 竖线）。 */
+.spotlight-row--active {
+ background-color: var(--spotlight-item-hover-background);
+}
+/* The current-board row uses the same background as row hover. The legacy
+ `--spotlight-current-background` is retained for compatibility but no longer decides it. */
+.spotlight-row--current {
+ background-color: var(--spotlight-item-hover-background, var(--spotlight-current-background));
+}
+/* 行里负责"打开这块板"的主按钮：占满 Pin 左侧，整行点击仍由外层容器接。 */
+.spotlight-row-open {
+ @apply flex flex-1 min-w-0 items-center gap-3 text-left cursor-pointer;
+}
+/* **行尾 Pin 按钮**（用户："每个板的右侧增加一个Pin按钮，hover 显示 Pin to Dock"）：
+ 28×28 命中区、16px 图标（参考稿是 14px；行里 28 的命中区配 16 更清楚，线宽仍按 16 格公式
+ 取 1.029）；默认 `--icon-color-secondary`（1px 轮廓用 `--text-placeholder` 太虚），hover 转 `--icon-color-primary`。 **未固定的 Pin 默认隐身，行 hover 或键盘聚焦时才出现**；已固定（`--on`）常显；用户：
+ "hover后才显示pin按钮…只有已经pin到dock状态的board，才默认就显示"。
+ `opacity` 而不是 `visibility`：保留 28px 位置（hover 时行不跳），键盘仍能 Tab 到并靠
+ `:focus-visible` 点亮。`position: relative` 给左侧提示定位。 */
+.spotlight-pin {
+ @apply relative w-7 h-7 shrink-0 flex items-center justify-center rounded-md text-caption hover:bg-fill-subtle hover:text-body opacity-0 transition-opacity;
+}
+.spotlight-pin--on {
+ @apply opacity-100;
+ /* 已固定 = **无描边的纯实心剪影**（用户："填充图标不需要描边"）：填充色由
+ `IconPin` 的 filled 样式直接给 `--icon-color-secondary`（gray-500，与未固定态轮廓同色），这里
+ 只负责常显，不再给描边色（实心态不读 currentColor）。 */
+}
+.spotlight-row:hover .spotlight-pin,
+.spotlight-pin:focus-visible {
+ @apply opacity-100;
+}
+/* 提示贴按钮**左侧**（不往上弹：列表自己滚、上面还有输入框，往上会被裁）。
+   黑底白字 12px，与全仓 `.icon-tip` 同一档。 */
+.spotlight-pin-tip {
+ @apply absolute right-full top-1/2 -translate-y-1/2 mr-1.5 opacity-0 transition-opacity z-20;
+}
+.spotlight-pin:hover .spotlight-pin-tip,
+.spotlight-pin:focus-visible .spotlight-pin-tip {
+ @apply opacity-100;
+}
+/* 祖先路径（`Home / 客户A`）比板名小一档、灰一档，截断而不是省略整段
+   （见上面 `.search-group-path` 那组共用规则）。 */
+.spotlight-name {
+ @apply text-sm font-semibold text-body truncate;
+}
+/* 「刚被 agent / 另一个窗口改过」的短暂高亮（features/25）：与搜索命中同一种黄（`--search-hit-color` /
+ `--agent-flash-color`，默认同值），只持续 4s（`store.flashed_cards` 自清，`FLASH_MS`： 从 1.2s 提上来，1.2s 只够
+ "看到有个东西闪了一下"，要看清是哪几张卡变了得给到 4 秒）。用 `box-shadow` 描边而不是改背景：
+ 卡片自己的底色（颜色 token / 封面）不能被一次提示改掉。 */
+.agent-changed {
+ box-shadow: 0 0 0 2px var(--agent-flash-color);
+}
+
+.canvas-bars {
+ @apply absolute bottom-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2;
+}
+
+.board-conflict {
+ @apply w-80 bg-surface border border-default rounded-md px-4 py-3;
+}
+.board-conflict-title {
+ @apply text-sm font-semibold text-body;
+}
+.board-conflict-note {
+ @apply mt-1 text-xs text-caption leading-snug;
+}
+.board-conflict-actions {
+ @apply mt-3 flex justify-end gap-2;
+}
+/* 命中涂黄：板名命中 / 结果命中 / 卡片内命中共用同一底色与固定深字
+   （黄色底在 Light / Dark 都是浅底，文字固定 `--text-title-on-light`（on-light 调色板里最强的一档），不能跟 `--text-body` 翻成浅字）。
+   `.search-hit-inline` 由 `text_highlight.rs` 包进 `<mark>`；不用 CSS Custom Highlight API
+   的原因见 `src/text_highlight.rs` 模块头（WebKit 对 overflow:hidden 的 flex 子项不绘制）。 */
+.search-group-name--hit,
+.search-hit,
+.search-hit-inline {
+ @apply rounded-xs;
+ background: var(--search-hit-color);
+ color: var(--text-title-on-light);
+}
+.settings-body {
+ @apply flex-1 min-h-0 overflow-y-auto;
+}
+.settings-section {
+ @apply px-5 py-4;
+}
+/* 设置字段小标题（English Font / 中文字体 / Language / 名字 / 邮箱等， 由
+ text-xs 调大到 text-sm 12px，字段名配其下预览/输入略大更清晰） */
+.settings-label {
+ @apply block text-sm text-caption mb-1;
+}
+/* Settings 里的文本输入（Profile / Plugins / Agent 同一套）：边框走系统输入框 token，
+   聚焦换 focus token，Agent 面板不再有自己的例外。 */
+.settings-input {
+ @apply w-full h-9 px-3 rounded-sm text-base text-body outline-none;
+ border-style: solid;
+ border-width: var(--system-input-border-width);
+ border-color: var(--system-input-border-color);
+}
+.settings-input:focus {
+ border-width: var(--system-input-focus-border-width);
+ border-color: var(--system-input-focus-border-color);
+}
+/* Language & Region 语言按钮（English / 中文）：高度 36→40px；
+ 常态/选中都用同宽的盒内 border（宽度走 `--settings-ring-width`，默认 1px），
+ 只换边框颜色 + sidebar 底（`.settings-option--selected`）；两态几何完全一致，不会一大一小。
+ 未选中边框色用 `--border-color-medium`（比 default 深一档）。 */
+.settings-option {
+ @apply flex items-center gap-2 px-3 h-10 rounded text-base text-body cursor-pointer;
+ border: var(--settings-ring-width, 1px) solid var(--border-color-medium);
+}
+/* 预览卡选中态（主题 / 字体两张卡共用）：边框换成选中色、sidebar 底；不画外圈 shadow，
+ 所以和未选中态占同一个盒子（环宽 = 未选中边框宽）。**双类选择器**：`.font-preview` 的基础
+ border 定义在本规则之后，单类会被它盖回默认色。 */
+.settings-option.settings-option--selected,
+.font-preview.font-preview--selected {
+ border-color: var(--settings-ring-selected-color, var(--border-color-strong));
+ background: var(--sidebar-background);
+}
+.settings-option:not(.settings-option--selected):hover,
+.font-preview:not(.font-preview--selected):hover {
+ background: var(--sidebar-background);
+}
+/* 图标动作按钮（偏好浮层）：24×24、无边框、独立底色；颜色/底色都是公开变量。 */
+.prefs-btn {
+ @apply flex items-center justify-center w-6 h-6 cursor-pointer;
+ border: 0;
+ border-radius: var(--preferences-icon-radius);
+ background: var(--preferences-icon-background);
+ color: var(--preferences-icon-color);
+}
+.prefs-btn:hover {
+ background: var(--preferences-icon-hover-background);
+}
+.prefs-btn:focus-visible {
+ outline: 2px solid var(--border-color-strong);
+ outline-offset: 2px;
+}
+
+/* 自定义主题卡片右侧的刷新 / 编辑 icon（独立按钮，不触发整卡选中）。 */
+.theme-card-actions {
+ @apply flex items-center gap-0.5 shrink-0;
+}
+/* Settings → Appearance 的主题错误区：Theme 标题上方，列出 JSON 解析失败（带行/列）、
+   未知变量与被忽略的非法值；有内容时才渲染，不占默认高度。 */
+.theme-issue {
+ @apply mb-3 flex flex-col gap-1 text-xs text-danger;
+}
+/* 出错那一行的原文：等宽、允许断行；只展示事实，不写修复建议。 */
+.theme-issue-code {
+ @apply font-mono break-all text-caption;
+}
+.theme-edit-btn {
+ @apply w-6 h-6 shrink-0 flex items-center justify-center rounded text-caption
+  hover:bg-fill-subtle hover:text-body cursor-pointer;
+}
+
+.settings-nav-btn {
+ @apply w-full px-3 py-2 rounded text-base text-left text-caption hover:bg-sidebar-background cursor-pointer;
+}
+.settings-nav-btn--active {
+ @apply bg-sidebar-background text-body font-semibold;
+}
+/* Appearance 的两组预览卡（主题 / 字体）：每行两张，间距 12px。 */
+.theme-grid,
+.font-grid {
+ @apply grid grid-cols-2 gap-3;
+}
+/* Appearance 字体大预览卡：按钮以所选字体展示 4 行样例；
+ 每行两张（.font-grid）；选中 = 与未选中同宽的 `--settings-ring-width`（默认 1px）盒内边框，只换颜色 + sidebar 底（.font-preview--selected）。
+ 常态/选中都保留同宽边框（都走上面的变量），选中不靠外圈 shadow，所以两态尺寸一致；
+ 圆角与 settings 内其它按钮统一 rounded 4px。 */
+.font-preview {
+ @apply w-full flex flex-col items-start gap-1.5 px-4 py-4 rounded cursor-pointer text-left;
+ border: var(--settings-ring-width, 1px) solid var(--border-color-medium);
+}
+.font-preview-title {
+ @apply text-base font-bold text-title leading-snug;
+}
+.font-preview-line {
+ @apply text-sm text-body leading-[1.6];
+}
+/* 预览卡字体栈：必须展示「该选项」的观感，不能引用 var(--font-en/-cn)
+ （那会跟随根元素当前选中态，预览会错），故按选项给字面量栈，
+ 与上方 :root data-font-* 规则、@font-face 同名保持一致（：
+ en-sys = 纯拉丁平台无衬线，同 --font-en 基值）。 */
+.font-preview--en-sys { font-family: "Helvetica Neue", "Segoe UI", Arial, sans-serif; }
+.font-preview--en-stix { font-family: "Oink EN Strut", "STIX Two Text", serif; }
+.font-preview--cn-sys { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+.font-preview--cn-serif { font-family: "Noto Serif SC", "Songti SC", serif; }
+/* Profile 的橙色 Settings 按钮刻意保持文字链接形状：无 padding、无 hover 变色、无边框；
+   它是 link 动作，不套用统一文字按钮的几何。 */
+.settings-btn--accent {
+ @apply text-sm font-semibold text-link px-0 border-0 cursor-pointer;
+ height: 32px;
+ background: transparent;
+}
+/* D278 语义化补全：卡片浮层（card.rs 缩放手柄/选中删除）、菜单（右键/画布/T 下拉共用）、文档编辑器工具栏按钮 */
+/* ── 卡片外壳（`Card` 的最外层，画选中环的那一层；src/cards/card.rs）──
+ 外壳只承担两件事：**圆角与卡面同圆**（方角选中环会戳在圆角卡外面）+ **选中环**（`.sel-ring`，
+ 选中时由组件挂上）。**外壳不画卡片投影**：投影的唯一出处是卡面自己（各 kind 的
+ `var(--{kind}-shadow)`、`.group-card` 的 box-shadow），两处都画会叠成两倍 alpha
+ （用户指出外壳的内联样式里这一截是重复定义）。通用圆角 0px（`--system-radius-default`）。 */
+.card-shell {
+ border-radius: var(--system-radius-default);
+}
+
+/* features/33：6 种卡共用一套边框/圆角/阴影/底色（`--card-*`）；只有 image / draw 的
+   底色例外（透明）。选择器按卡种保留，但值只有一个来源；新增卡种不必再加 5 个键。 */
+.note-card,
+.card-border--image,
+.card-border--link,
+.card-border--file,
+.card-border--ext {
+ border: var(--card-border-width, 0.5px) solid var(--card-border-color, var(--border-color-strong));
+}
+.note-card {
+ overflow: hidden;
+}
+.card-radius--note,
+.card-radius--link,
+.card-radius--image,
+.card-radius--file,
+.card-radius--draw,
+.card-radius--ext {
+ border-radius: var(--card-radius, var(--system-radius-default));
+}
+.card-radius--group { border-radius: var(--group-radius, var(--system-radius-default)); }
+.card-radius--table { border-radius: var(--system-radius-default); }
+/* 显式 cards.color 仍然优先（组件不会再挂本类）。 */
+.card-surface--note,
+.card-surface--ext,
+.card-surface--link,
+.card-surface--file {
+ background-color: var(--card-background-default, var(--surface-background));
+}
+.card-surface--image { background-color: var(--image-background-default, transparent); }
+.card-surface--draw { background-color: var(--draw-background-default, transparent); }
+.card-surface--group-title { background-color: var(--group-title-background-default, var(--surface-background)); }
+.card-surface--group-body { background-color: var(--group-body-background-default); }
+.card-surface--table-title { background-color: var(--table-title-background-default, var(--surface-background)); }
+.card-surface--table-body { background-color: var(--table-body-background-default, transparent); }
+.card-surface--table-header { background-color: var(--table-header-background-default, var(--color-gray)); }
+/* image / draw 默认无阴影，但和其它卡读同一个键。 */
+.card-shadow--note,
+.card-shadow--link,
+.card-shadow--image,
+.card-shadow--file,
+.card-shadow--ext,
+.card-shadow--draw {
+ box-shadow: var(--card-shadow, none);
+}
+.card-shadow--group { box-shadow: var(--group-shadow); }
+/* 扩展卡标题栏 + 内容区；实装/占位/海报/AutoPoster 共用同一 head 组件。 */
+.card-ext-head {
+ display: flex;
+ align-items: center;
+ height: 40px;
+ padding: 0 12px;
+ /* 与 group 标题带同一口径：0.5px，颜色由卡面底色混出，不写死 border-color-default。 */
+ border-bottom: 0.5px solid
+  color-mix(in oklab, var(--ext-card-bg, var(--card-background-default)) 78%, var(--border-color-strong));
+}
+/* 标题前的扩展图标：包自带 `icons/<id>.png` 用它，没有就用宿主 Oink logo（同为 18px 方块）。 */
+.card-ext-icon {
+ display: block;
+ flex: 0 0 auto;
+ width: 18px;
+ height: 18px;
+ margin-right: 6px;
+ object-fit: contain;
+}
+.card-ext-title {
+ font-size: var(--text-base);
+ font-weight: 600;
+ color: var(--text-title);
+}
+.card-ext-body {
+ display: flex;
+ flex-direction: column;
+ gap: 8px;
+ padding: 12px;
+}
+.card-ext-note {
+ font-size: var(--text-sm);
+ color: var(--text-description);
+}
+.card-ext-kind {
+ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+ font-size: var(--text-xs);
+ color: var(--text-caption);
+ word-break: break-all;
+}
+.card-ext-live {
+ display: flex;
+ flex-direction: column;
+ height: 100%;
+ overflow: hidden;
+ position: relative;
+}
+.card-ext-live .card-ext-head {
+ flex: 0 0 40px;
+}
+.card-ext-retry {
+ align-self: flex-start;
+ font-size: var(--text-sm);
+ color: var(--text-link);
+}
+.card-ext-poster {
+ width: 100%;
+ flex: 1 1 auto;
+ min-height: 0;
+ object-fit: contain;
+ padding: 8px;
+}
+/* 看门狗暂停态：覆盖内容区，只留「已暂停」与手动恢复；模型不动，恢复即重新 attach。 */
+.card-ext-paused {
+ position: absolute;
+ inset: 40px 0 0;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: center;
+ gap: 8px;
+ background: color-mix(in oklab, var(--surface-background) 88%, transparent);
+ backdrop-filter: blur(2px);
+}
+.card-ext-paused-label {
+ font-size: var(--text-sm);
+ font-weight: 600;
+ color: var(--text-description);
+}
+.card-ext-resume {
+ font-size: var(--text-sm);
+ padding: 2px 10px;
+ border-radius: var(--radius-sm, 4px);
+ border: 1px solid var(--border-color-default);
+ color: var(--text-body);
+ background: var(--surface-background);
+}
+/* 扩展活视图：插件 DOM 住在 open shadow root 里，容器只负责尺寸与焦点环。
+   `--hidden` 用于错误态（宿主 auto 海报 + 重试占用内容区）。 */
+.oink-ext-surface {
+ position: relative;
+}
+.oink-ext-surface--focus {
+ box-shadow: inset 0 0 0 2px var(--system-ring-selected-color);
+}
+.oink-ext-surface--hidden {
+ display: none !important;
+}
+.ext-inspector-body {
+ display: flex;
+ flex: 1 1 auto;
+ min-height: 0;
+ flex-direction: column;
+ gap: 12px;
+ overflow-y: auto;
+ padding: 12px;
+}
+.ext-inspector-body--custom {
+ padding: 0;
+ gap: 0;
+ overflow: hidden;
+}
+.ext-inspector-custom {
+ position: relative;
+ display: flex;
+ flex: 1 1 auto;
+ min-height: 0;
+}
+.ext-inspector-custom > * {
+ flex: 1 1 auto;
+ min-height: 0;
+}
+.ext-inspector-loading {
+ padding: 12px;
+}
+.ext-group {
+ display: flex;
+ flex-direction: column;
+ gap: 8px;
+}
+.ext-group-title {
+ font-size: var(--text-sm);
+ font-weight: 600;
+ color: var(--text-description);
+}
+.ext-field {
+ display: flex;
+ flex-direction: column;
+ gap: 4px;
+}
+.ext-field-inline {
+ flex-direction: row;
+ align-items: center;
+ gap: 8px;
+}
+.ext-field-label {
+ font-size: var(--text-sm);
+ color: var(--text-description);
+}
+.ext-field-input {
+ width: 100%;
+ padding: 6px 8px;
+ border: 1px solid var(--border-color-default);
+ border-radius: 6px;
+ background: var(--surface-background);
+ color: var(--text-body);
+ font-size: var(--text-base);
+}
+.ext-field-input:focus {
+ outline: 2px solid var(--text-link);
+ outline-offset: -1px;
+}
+.ext-field-checkbox {
+ width: 16px;
+ height: 16px;
+ accent-color: var(--text-link);
+}
+.ext-field-code {
+ min-height: 120px;
+ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+ font-size: var(--text-sm);
+ resize: vertical;
+}
+.ext-field-help {
+ font-size: var(--text-xs);
+ color: var(--text-caption);
+}
+.ext-field-note {
+ font-size: var(--text-sm);
+ color: var(--text-description);
+}
+.ext-templates {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 6px;
+}
+.ext-actions {
+ display: flex;
+ flex-direction: column;
+ gap: 12px;
+}
+.ext-action-group {
+ display: flex;
+ flex-direction: column;
+ gap: 6px;
+}
+.ext-action-row {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: 8px;
+}
+.ext-action {
+ max-width: 100%;
+}
+.ext-action-spinner {
+ width: 13px;
+ height: 13px;
+ margin-right: 6px;
+ border: 2px solid currentColor;
+ border-top-color: transparent;
+ border-radius: 9999px;
+ animation: ext-action-spin 700ms linear infinite;
+}
+@keyframes ext-action-spin {
+ to {
+  transform: rotate(360deg);
+ }
+}
+.ext-action-confirm-text {
+ font-size: var(--text-sm);
+ color: var(--text-description);
+}
+.ext-action-error {
+ display: flex;
+ flex-direction: column;
+ gap: 2px;
+ font-size: var(--text-sm);
+ color: var(--text-danger);
+}
+.ext-action-detail {
+ font-size: var(--text-xs);
+ color: var(--text-caption);
+}
+.ext-help {
+ display: flex;
+ flex-direction: column;
+ gap: 4px;
+}
+.ext-help-link {
+ font-size: var(--text-sm);
+ color: var(--text-link);
+ text-decoration: underline;
+}
+.ext-settings-panel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color-default);
+}
+.ext-settings-panel .ext-inspector-foot {
+  padding: 10px 0 0;
+  border-top: 0;
+}
+
+.ext-inspector-foot {
+ display: flex;
+ justify-content: flex-end;
+ padding: 12px;
+ border-top: 1px solid var(--border-color-default);
+}
+.ext-list {
+ display: flex;
+ flex-direction: column;
+ gap: 10px;
+ margin-top: 16px;
+}
+.ext-row {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 14px;
+ min-height: 64px;
+ padding: 14px 16px;
+ border: 1px solid var(--border-color-default);
+ border-radius: 8px;
+}
+.ext-row-main {
+ display: flex;
+ flex-direction: column;
+ gap: 4px;
+ min-width: 0;
+ flex: 1 1 auto;
+}
+/* 每行左侧的包图标；没有 icon 声明时回退 Oink logo。 */
+.ext-row-icon {
+ width: 32px;
+ height: 32px;
+ flex: none;
+ align-self: center;
+ border-radius: 6px;
+ object-fit: contain;
+}
+.ext-row-title {
+ display: flex;
+ align-items: center;
+ flex-wrap: wrap;
+ gap: 6px;
+ line-height: 1.3;
+ font-size: var(--text-base);
+ font-weight: 600;
+ color: var(--text-title);
+}
+.ext-row-sub {
+ font-size: var(--text-xs);
+ color: var(--text-caption);
+ word-break: break-all;
+}
+.ext-row-actions {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 6px;
+ justify-content: flex-end;
+ align-self: center;
+}
+.ext-badge {
+ padding: 1px 6px;
+ border-radius: 9999px;
+ background: var(--fill-color-subtle);
+ color: var(--text-description);
+ font-size: var(--text-xs);
+}
+.ext-badge--update {
+ background: var(--fill-color-medium);
+ color: var(--text-link);
+}
+.ext-permissions {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 4px;
+}
+.ext-permission {
+ padding: 1px 6px;
+ border: 1px solid var(--border-color-default);
+ border-radius: 9999px;
+ color: var(--text-description);
+ font-size: var(--text-xs);
+}
+.ext-catalog-note {
+ font-size: var(--text-sm);
+ color: var(--text-description);
+}
+.ext-row-warn {
+ font-size: var(--text-xs);
+ color: var(--text-danger);
+}
+.ext-error {
+ font-size: var(--text-sm);
+ color: var(--text-danger);
+}
+.card-border--draw {
+ border: var(--card-border-width, 0.5px) solid var(--card-border-color, var(--border-color-strong));
+}
+/* **Table 的外框只在这一层画**（表格式卡片，features/30）：
+   - 宽度 = `--table-border-width`，和表格内部每一根线（单元格上/左、标题带分隔线、标签分割线）同一个变量，
+     默认 0.5px，整张表只有一种线宽；
+   - table 的 grid 是 max-content，真实 border 会压缩卡片内容盒、让表格溢到边框外，
+     所以外框用不占布局的覆盖层（`inset: 0` + border-box，画在卡内 0.5px），四个边一次画全；
+   - 因此单元格不再各自画最右/最下外沿，标题带也不再画外框，组内不再另加内描边
+     （两套线叠在同一像素上会在 0.5px 下变深、角上也对不齐）
+   - 颜色 = `--table-border-color`，默认与 `--table-grid-color` 同档，看起来就是一张连续的网格；
+     想单独加重卡片轮廓时只调这一个变量。 */
+.card-border--table {
+ position: relative;
+}
+.card-border--table::before {
+ content: "";
+ position: absolute;
+ inset: 0;
+ border: var(--table-border-width, 0.5px) solid var(--table-border-color, var(--border-color-strong));
+ border-radius: inherit;
+ pointer-events: none;
+ z-index: 1;
+}
+
+/* ── Table 卡（features/30）────────────────────────────────────────────── */
+/* 卡面 = **透明底、无投影**；卡片本身正好 = 列宽和 × 各行高度之和，没有内边距。
+   表格用 CSS Grid：列 = 各列宽，行 = 单行 24px、每多一行 +12px；ABC/1234 是卡外
+   绝对定位标签，不占 grid 轨道。标签不在表格数据里（点击/复制/搜索都不带它们）。 */
+.table-card {
+ position: relative;
+ width: 100%;
+ height: 100%;
+ display: flex;
+ flex-direction: column;
+ background-color: var(--table-body-background-default, transparent);
+ border-radius: var(--system-radius-default);
+}
+/* Table 卡只显示内容尺寸：没有卡片视口，也没有滚动区。 */
+/* ---- 图表视图（features/31）：Table 卡内、白底绘图区 --------------------------------
+ 图表宽度跟随 Table 列宽和：卡片与表格视图同宽，主体四边内边距 16，SVG 高 240；
+ 深色画布下白底保证轴/文字可读。图例是 SVG 下方的 HTML，可换行、随 PNG 一起导出。 */
+.chart-card {
+ background: var(--surface-background);
+ padding: 0;
+}
+.chart-body {
+ @apply flex flex-col gap-2;
+ padding: 16px;
+}
+/* 图表标题：与 Table 标题带同一档（14px 加粗）；标题文案来自 `data.title`，
+   非空才渲染；长标题允许换行，不截断。 */
+.chart-title {
+ @apply text-base font-bold text-body;
+ line-height: 1.3;
+ overflow-wrap: anywhere;
+}
+.chart-svg {
+ display: block;
+ width: 100%;
+ height: auto;
+ overflow: visible;
+}
+.chart-plot {
+ position: relative;
+}
+/* 图表 hover 提示：**只负责定位**，表面（底色/内边距/字号/行高）完全由共享的
+   `.tooltip-surface` 给，与 header 图标提示逐值一致。这里不要再写 `line-height`
+   （曾有的 `line-height:1` 会把高度压掉约 6px，比 header 提示矮一截）。 */
+.chart-tooltip {
+ position: absolute;
+ z-index: 1;
+ transform: translate(-50%, -100%);
+ margin-top: -6px;
+}
+.chart-dot-hit {
+ fill: transparent;
+ pointer-events: all;
+}
+.chart-svg text {
+ font-family: inherit;
+ font-size: 10px;
+ fill: var(--icon-color-secondary);
+}
+.chart-grid {
+ stroke: var(--border-color-default);
+ stroke-width: 1;
+}
+.chart-baseline {
+ stroke: var(--graphic-line-color);
+ stroke-width: 1;
+}
+.chart-line {
+ stroke-linecap: round;
+ stroke-linejoin: round;
+}
+.chart-pie-slice {
+ stroke: var(--surface-background);
+ stroke-width: 1;
+}
+.chart-legend {
+ @apply flex flex-wrap items-center gap-x-3 gap-y-1;
+}
+.chart-legend-item {
+ @apply inline-flex items-center gap-1 text-xs text-caption min-w-0;
+}
+.chart-legend-swatch {
+ @apply w-2 h-2 shrink-0 rounded-xs border border-secondary;
+}
+.chart-legend-label {
+ @apply truncate;
+}
+.chart-empty {
+ @apply flex items-center justify-center min-h-[180px] px-4 text-sm text-placeholder text-center;
+}
+/* 面板里的小号灰提示（图表底部 / 分享面板）。 */
+.chart-hint,
+.share-hint {
+ @apply text-xs text-placeholder;
+}
+/* Chart 面板与 Cell Type/Alignment 共用 32px 菜单行，但比它们宽 16px：Stacked Column
+   在 160px 里会折行。位置（top / 箭头）走 `side_popup` 的统一规则。 */
+.chart-popup.table-tool-popup {
+ width: 176px;
+}
+/* Chart 面板复用 `.table-tool-popup` 的 32px 菜单行，宽度另定 176px（Cell Type/Alignment 是 160px）；
+   这里只保留饼图卡面顶部数值列下拉的样式。 */
+.chart-pie-head {
+ @apply flex items-center justify-end;
+}
+.chart-value-wrap {
+ @apply relative inline-flex items-center;
+}
+.chart-value-select {
+ @apply h-6 max-w-[190px] appearance-none rounded border border-default bg-surface pl-2 pr-6 text-xs text-body cursor-pointer;
+}
+.chart-value-select:hover {
+ border-color: var(--border-color-secondary);
+}
+/* 原生 select 的焦点框在"展开后取消"时会留下浏览器蓝框；去掉 UA outline，
+   键盘焦点用一条 `--border-color-strong` 边框接住（不动鼠标点击后的观感）。 */
+.chart-value-select:focus {
+ outline: none;
+}
+.chart-value-select:focus-visible {
+ border-color: var(--border-color-strong);
+}
+.chart-value-caret {
+ @apply absolute right-2 pointer-events-none flex items-center text-caption;
+}
+/* Table 标题带（features/30）：40px 白底，图标 16px + 14px 加粗标题，内边距与 group 标题带同档。
+   标题带在表格首行上方，随 `showTitle` 显隐；首行/ABC/1234 的灰仍是原来的表格灰。 */
+.table-title-bar {
+ @apply flex items-center gap-1.5 h-10;
+ flex: 0 0 auto;
+ position: relative;
+ /* **只画标题与首行之间的那条分隔线**：标题带的三个外沿（上/左/右）就是卡片外框，
+    已经由 `.card-border--table::before` 一次画全；这里再画就会在同一像素上叠两条。
+    宽度与单元格线同一个变量，所以标题带这一条和下面每一行都是同一档。 */
+ border-bottom: var(--table-border-width, 0.5px) solid var(--table-grid-color);
+ border-radius: var(--system-radius-default) var(--system-radius-default) 0 0;
+}
+.table-title-input {
+ @apply w-full min-w-0 bg-transparent outline-none text-base leading-6 font-bold text-title;
+}
+.table-title-input::placeholder {
+ color: var(--text-placeholder);
+}
+.table-title-readonly,
+.table-title-display {
+ @apply min-w-0 flex-1 truncate text-base leading-6 font-bold pr-8 text-title;
+}
+.table-card--collapsed .table-title-bar {
+ border-bottom-color: transparent;
+}
+/* 标题带占 40px 后，1234 行标签跟着首行下移；ABC 仍在卡片上方（表格列标签的既有位置）。 */
+.table-card--titled .table-row-labels {
+ top: 40px;
+}
+.table-grid {
+ display: grid;
+ width: max-content;
+}
+.table-grid.hidden {
+ display: none;
+}
+/* 行列标签在卡片**外面**：ABC 在上、1234 在左；默认隐藏，选中卡片才显示。
+   标签本身仍放在 `.table-card` 里，方便卡片命中/导出，但绝对定位不占卡宽高。 */
+.table-col-labels,
+.table-row-labels {
+ position: absolute;
+ visibility: hidden;
+ pointer-events: none;
+}
+.table-col-labels {
+ left: 0;
+ top: calc(-1 * (20px + 10px));
+ display: flex;
+ height: 20px;
+}
+.table-row-labels {
+ left: calc(-1 * (20px + 10px));
+ top: 0;
+ display: flex;
+ flex-direction: column;
+ width: 20px;
+}
+.table-card--selected .table-col-labels,
+.table-card--selected .table-row-labels {
+ visibility: visible;
+ pointer-events: auto;
+}
+/* 分享预览不显示标签（`Copy Table as Image` 只截网格，标签也不在内）。 */
+.table-card--readonly .table-col-labels,
+.table-card--readonly .table-row-labels {
+ display: none;
+}
+.table-col-label,
+.table-row-label {
+ @apply flex items-center justify-center text-xs text-caption;
+ /* 常态文字色可主题化；`text-caption` 仍是兜底（主题接口失败时不空白）。 */
+ color: var(--table-label-font-color, var(--text-caption));
+ background-color: var(--table-label-background);
+ position: relative;
+}
+.table-col-label {
+ height: 20px;
+ flex: 0 0 auto;
+}
+.table-row-label {
+ width: 20px;
+ height: 24px;
+ flex: 0 0 auto;
+}
+/* 相邻标签之间一条分割线：画在**第二个及以后**标签的左/上边，
+   与单元格的 border-left/border-top 落在同一条像素上（border-r/b 会各偏 1px）。
+   宽度与单元格线共用 `--table-border-width`，所以标签这边和网格那边同档。 */
+.table-col-label--sep {
+ border-left: var(--table-border-width, 0.5px) solid var(--table-grid-color);
+}
+/* 列头右缘 8px 热区：col-resize 光标 + 拖动改本列宽（真实宽度见 store） */
+.table-col-resize-handle {
+ position: absolute;
+ top: 0;
+ right: -4px;
+ width: 8px;
+ height: 100%;
+ cursor: col-resize;
+ z-index: 3;
+}
+.table-row-label--sep {
+ border-top: var(--table-border-width, 0.5px) solid var(--table-grid-color);
+}
+/* 单元格：100×24 由 grid 轨道给；border 用 `box-sizing: border-box`（preflight 已是），
+   不改变轨道尺寸。文本按强制换行分多行，长行横向裁剪。
+   **只画上/左两根线**：相邻格共享那条线，四边都画会在内部叠成双倍；
+   最外圈（右/下，以及整张卡的上/左）一律由卡片外框那一层画（见 `.card-border--table`）。 */
+.table-cell {
+ @apply flex items-center px-1 overflow-hidden text-sm leading-none;
+ border-top: var(--table-border-width, 0.5px) solid var(--table-grid-color);
+ border-left: var(--table-border-width, 0.5px) solid var(--table-grid-color);
+}
+/* 首行/首列的格子正好压在卡片外框上：这两根线让位，否则同一像素被画两遍
+   （0.5px 下叠色会变深、角上还会比别处粗半像素）。只撤颜色，宽度仍在，尺寸不跳。 */
+.table-card [data-table-cell^="0,"] {
+ border-top-color: transparent;
+}
+.table-card [data-table-cell$=",0"] {
+ border-left-color: transparent;
+}
+/* **卡片 2px 选中环**（没有单元格/行/列选择）时，环就是外框：这一层让位，环内不再多一条灰线。
+ 选中单元格/行列时没有卡片环，外框必须回来，否则表格会看起来没有边框。 */
+.table-card--ring::before {
+ border-color: transparent;
+}
+/* 单元格文字 / 编辑控件：textarea 只渲染在当前编辑格，块级 line-height + padding
+   与展示态逐像素对齐。`wrap=off` + `white-space:pre`；Option/Alt+Enter 换行，行高每行 +12。 */
+.table-cell-text {
+ @apply block w-full overflow-hidden text-ellipsis whitespace-pre;
+}
+.table-cell-input {
+ @apply w-full h-full bg-transparent outline-none text-sm leading-none;
+ /* 单行 24px、每多一行 +12px 时，上下留白始终相等（6px − 半条边框）。 */
+ padding: calc(6px - var(--table-border-width, 0.5px) / 2) 0 0;
+ border: 0;
+ resize: none;
+ overflow: hidden;
+ white-space: pre;
+}
+/* **首行固定是表头**：700 粗体（主题字体只有 400/700 两个字面，`--font-weight-semibold`
+   被钉到 700，避免合成中间字重）。视图规则，不写进单元格数据；编辑态的 input 由
+   preflight 的 `font: inherit` 一起变粗，进入编辑时字重不跳。用 `data-table-cell`
+   的行号前缀认首行（与上下边框同一条选择器口径），不另加 header 类。 */
+.table-card [data-table-cell^="0,"] {
+ @apply font-semibold;
+}
+/* 选择框：单独覆盖在单元格之上，2px 选中环（box-shadow，不占布局、不改变网格几何）。
+   `table-cell--sel` 仍保留为状态 class（e2e / 行列表头联动用），本身不再画边。 */
+.table-sel-ring {
+ position: relative;
+ z-index: 1;
+ box-shadow: 0 0 0 var(--table-ring-width) var(--table-ring-color);
+ pointer-events: none;
+}
+/* 行/列头选中：与整行/整列同一条视觉，文字色 / 中灰底各一个变量；**不加粗**；同时可拖动重排
+ （选中后鼠标变抓手，拖动中由 drop 线提示落点）。
+ 与首行标题行同一个 `--color-gray`（用户：首行/ABC/1234 的灰都深一档）。
+ 选中底色两套主题同值（浅灰），所以文字色必须能独立调：Dark 默认换成 `var(--text-title-on-light)`。 */
+.table-col-label--sel,
+.table-row-label--sel {
+ color: var(--table-label-selected-font-color, var(--text-body));
+ background-color: var(--table-label-selected-background);
+ cursor: grab;
+}
+/* 插入线：行 = 目标行头上沿的横线；列 = 目标列头左沿的竖线。 */
+.table-row-label--drop::before {
+ content: "";
+ position: absolute;
+ left: 0;
+ right: 0;
+ top: -1px;
+ height: 2px;
+ background: var(--fill-color-strong);
+ z-index: 1;
+}
+.table-col-label--drop::after {
+ content: "";
+ position: absolute;
+ top: 0;
+ bottom: 0;
+ left: -1px;
+ width: 2px;
+ background: var(--fill-color-strong);
+ z-index: 1;
+}
+/* 日期单元格的日历浮层：容器复用 `.menu-surface`（fixed + z-100 + 白底 + 菜单阴影）。
+   **不再额外 p-2**：那会让 Table 的日历比别的浮层宽 16px；两块共用同一个
+   `Calendar` 控件，外边距/尺寸必须完全一致。屏幕坐标由组件按单元格 rect 钳制。 */
+/* Cell Type / Alignment 面板：容器复用 `.menu-surface`（fixed z-100 + 白卡 + 浮层阴影），
+   这里只定宽；选项复用 `.menu-item`。 */
+.table-tool-popup {
+ @apply w-[160px] py-1;
+}
+/* Cell Type / Alignment 的行固定 32px：选项逐行排列，点按区域一致。 */
+.table-tool-popup .menu-item {
+ @apply py-0;
+ height: 32px;
+}
+/* Alignment 与 Cell Type 同一结构：160px 面板、32px 行、图标 + 文字 + 对号；
+   选中态只用对号，不再反色。 */
+/* Cell Type 选项前置图标：A / 123 / ABC 用 16px 文案格，Date 用 Table 的线框日历。 */
+.table-type-icon {
+ @apply flex min-w-0 flex-1 items-center gap-2;
+}
+.table-type-glyph {
+ @apply flex w-4 shrink-0 items-center justify-center text-sm font-semibold leading-none text-caption;
+ letter-spacing: -0.02em;
+ @apply font-serif;
+}
+/* 缩放手柄（用户定稿）：热区 **16×16**、**紧贴卡片右下角**（bottom/right 0，不内缩）
+ 热区与图标同尺寸、贴角；光标用**操作系统自带的缩放光标**（nwse-resize，右下角方向）。 **必须连同后代一起写**（用户实测「hover 光标不变化、拖拽时才对」）：手柄里的图标
+ `<svg>/<line>` 会被画布那条 `.canvas-view *{cursor:default}` **直接命中**，直接匹配优先于从
+ 手柄继承的 nwse-resize，只写容器等于没写（同 contenteditable 后代文本光标那个坑）。 */
+.card-resize-handle {
+ @apply absolute bottom-0 right-0 w-4 h-4 flex items-center justify-center;
+ z-index: 3;
+ cursor: nwse-resize;
+}
+/* 后代（图标 `<svg>/<line>`）必须显式再写一次 cursor：它们会被画布那条
+ `.canvas-view *{cursor:default}` **直接命中**，直接匹配优先于从手柄继承的 nwse-resize
+ 只写容器等于没写（用户实测「hover 光标不变化、拖拽时才对」）。 */
+.card-resize-handle * {
+ cursor: nwse-resize;
+}
+/* 手柄图标 **16×16**（用户要求与热区同尺寸）：viewBox 仍 0 0 24 24，故渲染比例
+ 16/24 = 2/3，IconResize 的 stroke-width 已同步改为 1.5，保证**渲染后线宽仍是 1px**。
+ `pointer-events: none`：图标纯装饰，命中目标一律落到手柄容器，光标与点击取自同一个
+ 元素（否则指针落在 `<line>` 上 vs 落在斜线缝隙里是两个不同元素，易再出光标不一致）；
+ 与上面的后代 cursor 规则互为保险。 */
+.card-resize-icon {
+ @apply w-4 h-4 text-placeholder;
+ pointer-events: none;
+}
+/* 缩放拖动期间整块画布保持缩放光标：指针拖出手柄热区不闪回箭头。
+ 必须覆盖后代，base 层的 `* { cursor: default }` 会直接命中每个元素、盖过继承值，
+ 故按 `button 星号`（同 button 后代）与 `a 星号`（同 a 后代）的同款聚合写法，
+ components 层优先级高于 base 层。
+ 注意：本注释里**不能出现星号加斜杠**（那会提前闭合 CSS 注释并吞掉紧随其后的整条规则
+ 实际踩到：本规则曾被注释里的该序列吞掉、cursor 完全不生效）。 */
+.canvas-view.is-resizing,
+.canvas-view.is-resizing * {
+ cursor: nwse-resize;
+}
+/* 卡片右上角选中工具条（只剩删除）。** 用户要求"调小一点"**：24×24 → 20×20、
+ 锚点 -12px → -10px（内层图标 14 → 12px）。
+ 盒子定的（20×20 挂在 -10px 处 → 占角外 10px，图钉从 18px 起，留 8px 间隙）。 */
+.card-delete-anchor {
+ @apply absolute -top-2.5 -right-2.5;
+}
+.card-delete-btn {
+ @apply w-5 h-5 rounded-full flex items-center justify-center;
+ background-color: var(--tooltip-background);
+ color: var(--tooltip-text-color);
+}
+
+/* 批注计数角标（features/42）：卡内右上；table 标题带用 --titlebar 左移避开收起按钮。 */
+.annotation-badge {
+ @apply absolute flex items-center justify-center z-[6] h-5 min-w-5 px-1.5 rounded-full text-[10px] font-semibold leading-none cursor-pointer;
+ top: 8px;
+ right: 8px;
+ color: var(--annotation-badge-text);
+ background: var(--annotation-badge-background);
+ box-shadow: 0 0 0 1.5px var(--annotation-badge-ring), 0 1px 3px color-mix(in oklab, black 18%, transparent);
+ font-variant-numeric: tabular-nums;
+}
+.annotation-badge:hover {
+ filter: brightness(1.06);
+}
+.annotation-badge--open {
+ box-shadow: 0 0 0 1.5px var(--annotation-badge-ring), 0 0 0 3px var(--annotation-badge-background);
+}
+.annotation-badge--titlebar {
+ top: 8px;
+ right: 44px;
+}
+.annotation-badge--row {
+ top: 8px;
+ right: 8px;
+}
+.annotation-badge.hidden {
+ display: none;
+}
+.card-shell.has-annotations .card-body-reserve,
+.group-row.has-annotations .card-body-reserve {
+ padding-right: 2.25rem;
+}
+/* note 正文左右外边距要一致；角标只占首行右端，用浮动占位让文字绕开，而不是把整块右内边距加宽。 */
+.card-shell.has-annotations .note-card .card-body-reserve,
+.group-row.has-annotations .note-card .card-body-reserve {
+ padding-right: 1rem;
+}
+.card-shell.has-annotations .note-card .note-md::before,
+.group-row.has-annotations .note-card .note-md::before {
+ content: "";
+ float: right;
+ width: 2rem;
+ height: 1.5rem;
+}
+
+/* 批注面板（features/42）：fixed 浮层，位置由 JS 的屏幕 rect 计算。 */
+.annotation-panel {
+ @apply fixed z-[105] flex flex-col w-[340px] overflow-hidden rounded-xl;
+ padding: 8px 0;
+ background: var(--popover-background, var(--surface-background));
+ box-shadow: var(--popover-shadow);
+ color: var(--text-body);
+}
+.annotation-panel.hidden {
+ display: none;
+}
+.annotation-scroll {
+ @apply flex-1 min-h-0 overflow-y-auto;
+ overscroll-behavior: contain;
+}
+.annotation-item {
+ @apply flex items-start gap-2.5 py-3;
+ padding-inline: calc(var(--spacing) * 3);
+}
+.annotation-main {
+ @apply relative flex-1 min-w-0 rounded-xl px-3 py-2 bg-fill-soft;
+}
+.annotation-main::before {
+ content: "";
+ position: absolute;
+ left: -5px;
+ top: 12px;
+ width: 0;
+ height: 0;
+ border-top: 5px solid transparent;
+ border-bottom: 5px solid transparent;
+ border-right: 6px solid var(--fill-color-soft);
+}
+.annotation-item > .contact-avatar {
+ @apply w-8 h-8 mt-0.5;
+}
+.annotation-meta {
+ @apply flex items-center gap-2 min-w-0;
+}
+.annotation-name {
+ @apply min-w-0 truncate text-sm text-body;
+}
+.annotation-ai {
+ @apply shrink-0 rounded px-1 py-0.5 text-[10px] leading-none text-caption;
+ background: var(--fill-color-soft);
+}
+.annotation-time {
+ @apply shrink-0 text-xs text-caption tabular-nums;
+}
+.annotation-body {
+ @apply mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-body;
+ overflow-wrap: anywhere;
+}
+.annotation-actions {
+ @apply ml-auto flex shrink-0 items-center gap-3 opacity-0 transition-opacity duration-150;
+}
+.annotation-main:hover .annotation-actions,
+.annotation-main:focus-within .annotation-actions {
+ opacity: 1;
+}
+@media (hover: none) {
+ .annotation-actions {
+  opacity: 1;
+ }
+}
+.annotation-linkish {
+ @apply text-xs text-caption cursor-pointer;
+}
+.annotation-linkish:hover {
+ @apply text-body underline;
+}
+.annotation-linkish--danger:hover {
+ color: var(--color-danger-fg);
+}
+.annotation-edit {
+ @apply mt-2 flex flex-col gap-2;
+}
+.annotation-edit.hidden,
+.annotation-read.hidden {
+ display: none;
+}
+.annotation-input {
+ @apply w-full resize-none rounded-md px-2.5 py-2 text-sm text-body outline-none;
+ /* Chromium 会把 border-width: 0.5px 算成 1px；用 0.5px 的 box-shadow 画真正的半像素线。 */
+ border: 0;
+ box-shadow: 0 0 0 0.5px var(--border-color-default);
+ background: var(--surface-background);
+ min-height: 56px;
+ max-height: 180px;
+}
+.annotation-input:focus {
+ box-shadow: 0 0 0 0.5px var(--border-color-strong);
+}
+.annotation-input-wrap {
+ @apply relative;
+}
+.annotation-input--composer {
+ @apply block pr-12;
+}
+.annotation-loading {
+ @apply flex justify-center px-6 py-6 text-sm text-caption;
+}
+.annotation-error {
+ @apply px-4 py-2 text-xs text-danger-fg;
+}
+.annotation-composer {
+ @apply relative flex flex-col gap-2 p-3 shrink-0;
+}
+.annotation-editor-wrap {
+ @apply relative;
+}
+.annotation-contact-pill {
+ @apply absolute z-[2] top-2 left-2 flex items-center gap-1.5 rounded-full py-0.5 pr-2 pl-0.5 text-xs text-body cursor-pointer;
+ max-width: calc(100% - 3rem);
+ background: var(--fill-color-subtle);
+}
+.annotation-contact-pill .contact-avatar {
+ @apply w-5 h-5;
+}
+.annotation-pill-name {
+ @apply min-w-0 truncate;
+}
+.annotation-input--composer.has-contact {
+ padding-top: 2.25rem;
+}
+.annotation-picker-search {
+ @apply h-9 w-full shrink-0 rounded-md px-3 text-sm text-body outline-none;
+ border: 0;
+ background: var(--surface-background);
+ box-shadow: 0 0 0 0.5px var(--border-color-default);
+}
+.annotation-picker-search:focus {
+ box-shadow: 0 0 0 0.5px var(--border-color-strong);
+}
+.annotation-picker {
+ @apply fixed z-[110] flex flex-col gap-2 overflow-hidden rounded-md;
+ padding: 8px;
+ background: var(--fill-color-subtle);
+ box-shadow: var(--menu-shadow);
+}
+.annotation-picker.hidden {
+ display: none;
+}
+.annotation-picker-list {
+ @apply flex min-h-0 max-h-56 flex-col overflow-y-auto;
+}
+.annotation-picker-row {
+ @apply flex items-center gap-2 rounded-md px-2 py-1.5 text-left cursor-pointer;
+}
+.annotation-picker-row:hover {
+ @apply bg-fill-soft;
+}
+.annotation-picker-row .contact-avatar {
+ @apply w-8 h-8;
+}
+.annotation-picker-name {
+ @apply min-w-0 flex-1 truncate text-sm text-body;
+}
+.annotation-picker-empty {
+ @apply flex flex-col items-center gap-1 py-2 text-xs text-caption;
+}
+.annotation-add {
+ position: absolute;
+ right: calc(var(--spacing) * 2);
+ bottom: calc(var(--spacing) * 2);
+}
+
+
+.menu-item {
+ @apply relative w-full px-3.5 py-1 text-left text-sm flex items-center justify-between gap-3 text-body;
+ isolation: isolate;
+}
+/* hover / 当前项的背景**不铺满整行**：左右各让 6px，露出菜单自身的白底。
+   伪元素放在 `z-index:-1` + 父级 isolation，文字与键帽始终在上面。 */
+.menu-item::before {
+ content: "";
+ @apply absolute inset-y-0 left-1.5 right-1.5 rounded-md bg-transparent;
+ z-index: -1;
+}
+.menu-item:hover::before {
+ @apply bg-sidebar-background;
+}
+.menu-item--active::before {
+ @apply bg-sidebar-background;
+}
+.menu-item--danger {
+ @apply text-danger;
+}
+/* 不可点项：置灰、无 hover 背景；仍保留在菜单里，位置不跳。 */
+.menu-item--disabled {
+ @apply text-disabled opacity-50 cursor-default;
+}
+.menu-item--disabled:hover::before {
+ background: transparent;
+}
+/* 菜单里的**分组小标题**（当前唯一使用处 = 画布菜单的「更改画板背景色」一行）：
+ 不可点的说明行，排版与 `.menu-item` 完全同档（`text-sm` 12px + `px-3.5 py-1` 4px），
+ 否则同一张菜单里标题比菜单项还大（用户：「字号调小，和其他菜单项统一」）。
+ 颜色仍用 `text-body`（与菜单项一致，不做弱化）。 */
+.menu-group-label {
+ @apply px-3.5 py-1 text-sm text-body;
+}
+.menu-sep {
+ @apply my-1 h-px bg-fill-soft;
+}
+
+.menu-item-label {
+ @apply min-w-0 flex-1 text-left;
+ white-space: nowrap;
+}
+.menu-shortcut {
+ @apply ml-auto shrink-0 flex items-center gap-0.5;
+}
+/* 菜单浮层：无边框，8px 圆角，边界由 `--menu-shadow` 定义。`no-select` 是自定义语义类，
+   不能进 `@apply`（Tailwind 会报 unknown utility），所以与 class 一起写在标记里。
+   `overflow-hidden` 让首/末项的 hover 底与色板行也服从圆角，不画出方形角。 */
+.menu-surface {
+ @apply fixed z-[100] min-w-[180px] py-1 bg-surface rounded-lg overflow-hidden;
+}
+/* Canvas Settings 二级菜单：内容宽 = 6 列 24px + 5 个 4px gap + 两侧 14px padding = 192px，
+   让色板与下方取色器（按 6×24 栅格固定尺寸）严丝合缝；超高时自身滚动。 */
+.canvas-settings-menu {
+ width: 192px;
+ max-height: calc(100vh - 16px);
+ overflow-x: hidden;
+ overflow-y: auto;
+}
+/* 色板行：6 列 × 2 行，24×18、4px 圆角；11 个固定色 + 第 12 格自定义。
+   未选中不画边框，只有「无底色 / 白」留一条淡描边。 */
+.menu-swatches {
+ @apply grid grid-cols-6 gap-1 px-3.5 py-1;
+}
+.menu-swatch {
+ @apply w-6 h-4.5 rounded cursor-pointer;
+}
+
+.swatch-checker {
+ background-color: var(--surface-background);
+ background-image:
+  linear-gradient(45deg, var(--graphic-line-color) 25%, transparent 25%, transparent 75%, var(--graphic-line-color) 75%),
+  linear-gradient(45deg, var(--graphic-line-color) 25%, transparent 25%, transparent 75%, var(--graphic-line-color) 75%);
+ background-size: 8px 8px;
+ background-position: 0 0, 4px 4px;
+}
+
+/* 「默认 / 清除」格：不是颜色，白底 + 一条斜线，避免被看成第 12 个灰。 */
+.swatch-default {
+ position: relative;
+ background-color: var(--surface-background);
+}
+.swatch-default::after {
+ content: "";
+ position: absolute;
+ left: 4px;
+ right: 4px;
+ top: 50%;
+ border-top: 1px solid var(--text-caption);
+ transform: translateY(-50%) rotate(-45deg);
+}
+/* **色块选中态：两套皮共用同一条规则**（卡片色板 `.menu-swatch` / 画布菜单色板 `.canvas-swatch`），
+ 1px **外描边环**（`box-shadow`，画在盒子外，不占布局）、深色块用白描边、白块未选中时留一条淡描边。 **别在这里按皮分叉**。 **为什么不用 `border`**：border 是画在盒子内的（border-box），白 / 透明 / 选中那几枚的**颜色面**
+ 会各小 1px，看起来 12 枚尺寸不一样（用户："顶部的12个颜色的尺寸好像不一样"）。
+ 外环让 12 枚的色面都保持 24×18，环只多出 1px 光晕。 */
+.menu-swatch--on,
+.canvas-swatch--on,
+.menu-swatch--on-dark,
+.canvas-swatch--on-dark {
+ box-shadow: 0 0 0 var(--palette-ring-width) var(--palette-ring-color);
+}
+.menu-swatch--empty,
+.canvas-swatch--empty {
+ box-shadow: 0 0 0 1px var(--border-color-medium);
+}
+
+.swatch-picker {
+ @apply col-span-6;
+}
+
+.swatch-picker--panel {
+ @apply mx-1.5;
+}
+
+.picker {
+ @apply grid gap-1;
+ grid-template-columns: repeat(6, 24px);
+}
+.picker-sv {
+ @apply relative;
+ grid-column: 1 / span 5;
+ grid-row: 1;
+}
+/* SV 方块：**两层渐变叠加、不用 canvas**（社区标准做法），下层"白 → 当前色相"横向，
+   上层"透明 → 黑"纵向。静态两层必须是**固定白/黑**（`--color-oink-white` / `--color-oink-black`）：
+   取色器画的是绝对色域，跟主题无关；早先用了 `--surface-background` / `--fill-color-dark`，
+   在 Dark 下白端变 zinc-800、黑端变 zinc-100，整个方块是反的。**动态那层走 `--picker-hue`**。 */
+.picker-area {
+ @apply relative h-[104px] w-full cursor-crosshair overflow-hidden rounded-xs;
+ background-color: var(--color-oink-white);
+ background-image: linear-gradient(to top, var(--color-oink-black), transparent),
+  linear-gradient(to right, var(--color-oink-white), var(--picker-hue, var(--color-spectrum-red)));
+}
+.picker-hue-wrap {
+ @apply relative;
+ grid-column: 6;
+ grid-row: 1;
+}
+
+.picker-hue {
+ @apply relative h-[104px] w-full cursor-pointer rounded-xs;
+ background-image: linear-gradient(
+  to bottom,
+  var(--color-spectrum-red),
+  var(--color-spectrum-yellow),
+  var(--color-spectrum-green),
+  var(--color-spectrum-cyan),
+  var(--color-spectrum-blue),
+  var(--color-spectrum-magenta),
+  var(--color-spectrum-red)
+ );
+}
+/* **取色器旋钮**（方块上那枚圈）：**只有一圈环、没有额外描边**，环色按**反色**走：
+ 深底白环 / 浅底黑环（用户："调色板左侧那个白圈选中，是不是可以用反色的逻辑来，切换白圈和黑圈，
+ 这样就不要这个圈的边框了"）。判据直接复用 `palette::prefers_light_text`，**旋钮底下的颜色就是当前选中的
+ 颜色**，所以不需要采样画布/像素，`hex` 一变就知道该白还是该黑。 */
+.picker-knob {
+ @apply pointer-events-none absolute h-3 w-3 rounded-full border-2;
+ border-color: var(--color-oink-white);
+ transform: translate(-50%, -50%);
+}
+
+/* 反色环也用固定黑，不能用主题的 `--border-color-strong`（Dark 下它是近白，会看不见）。 */
+.picker-knob--ink {
+ border-color: var(--color-oink-black);
+}
+/* **色相条的标记**：一根横线，**横穿竖条、两头都伸出一点**（用户 的三次收敛：
+ "不要用小圆球，用一个小横线，在竖条左侧" → "改成黑色的，并且在竖条外侧也伸出来一点" →
+ "调细点" → 最后："变成一个长横线，穿过竖条两头"）。`left-1/2` + 居中平移 = 两头各露 2px
+ （色相条现在 = 一颗色块的宽度 24px、线 28px；与上方第 6 列同宽），比"只往一侧探"对称。 */
+.picker-hue-mark {
+ @apply pointer-events-none absolute left-1/2 h-px w-7 bg-fill-dark;
+ transform: translate(-50%, -50%);
+}
+/* 底部一排：**输入框（`#` 在框内）** + 当前色预览（用户）。 **和上面两行同列对齐**（用户："颜色面板底部的「hex 输入」和「当前颜色」两个元素也同步
+ 进行宽度/高度/对齐的调整"）：输入框 = 前 5 列 = 136×18（与一枚色块同高），预览 = 第 6 列 = 24×18
+ （正好一枚色块的大小/圆角），中间仍是 4px 的同一档 gap。 */
+.picker-row {
+ @apply flex items-center gap-1;
+ grid-column: 1 / -1;
+ grid-row: 2;
+}
+/* `#` 与输入框**同一个盒子**（用户："`#`放在输入框内部"）：底色/圆角/内边距都长在盒子上，
+ 输入框自己是透明的，否则 `#` 会落在框外那条灰底之外，看着像两个控件。 **字号 12px**（用户："hex输入的字号改成12px"；`#` 同步，否则同一行一大一小）。 */
+.picker-hex-box {
+ @apply flex min-w-0 items-center gap-0.5 rounded-xs bg-sidebar-background px-1 text-sm leading-none;
+ width: 136px;
+ height: 18px;
+}
+.picker-hash {
+ @apply text-sm leading-none text-placeholder;
+}
+
+.picker-hex {
+ @apply w-full min-w-0 flex-1 bg-transparent text-sm leading-none text-body uppercase outline-none;
+}
+/* 预览方块：**无边框**（用户："最右下角的那个当前颜色，不要边框"），
+ 尺寸/圆角与上方第 6 枚色块完全一致（24×18、4px），于是它看起来就是第 6 列那颗"当前色"。
+ 只在"当前色明显区别于面板白底"时看得出来（自定义成接近白色时会与面板融掉，靠左边那串色值认） */
+.picker-preview {
+ @apply h-[18px] w-6 shrink-0 rounded;
+}
+/* **画布右键菜单的画布底色色板**（语义类）：与上面卡片色板**共用尺寸与形状**
+ （24×18 圆角 4px、6 列 × 2 行）与**同一条选中规则**（1px `--border-color-strong` 描边；
+ 深色块白描边；白块未选中时淡描边）。每块的颜色仍是组件里的 `bg_class(token)` 映射。
+ 画布 Canvas Settings 二级菜单用满 12 个固定色，不渲染「自定义」占位。
+ 每块的颜色仍是组件里的 `bg_class(token)` 映射。
+ 画布 Canvas Settings 二级菜单现在用满 12 个固定色；不再渲染「自定义」占位。 */
+.canvas-swatches {
+ @apply grid grid-cols-6 gap-1 px-3.5 pb-1.5;
+}
+.canvas-swatch {
+ @apply w-6 h-4.5 rounded;
+}
+
+.color-popup {
+ padding: 4px 4px 8px;
+}
+
+/* 面板内的色板行：**只收一档左右留白**，`.menu-swatches` 原本是给"没有外框的菜单"算的 `px-3.5`。 **6 列 × 2 行的分栏在基类里**（起；`grid-cols-6`，色块 24×18），所以右键菜单与这块
+ 面板的色板长得一样；面板宽度随之由 6×28 + 5×4 间距 + 左右留白决定（约 200px）。 */
+.color-popup .menu-swatches {
+ padding-inline: 6px;
+}
+
+/* ── 品牌图标面板（features/37）────────────────────────────────────────
+ 侧栏 Icon 按钮打开的图标库：搜索框 + 6 列 × 4 行网格 + 上传。几何全部走 `--brand-*`
+ 公开变量（`docs/06/visual-tokens.md`），外形与 `.color-popup` 同族（`.side-popup` 共用定位 / 白卡 / 阴影）。 */
+.brand-popup {
+ /* 面板几何 = 结构值（不进主题契约）：6 列 × 32 + 5 个 4px 间距 + 两侧 8px 内边距 = 228。 */
+ width: 228px;
+ /* 面板本身**不留左右内边距**：菜单行（上传）要像其它 sidebar 浮层一样贴着面板宽，
+   悬停底只内缩 6px；搜索框与网格的内边距交给 `.brand-body`。 */
+ padding: 0 0 4px;
+ @apply flex flex-col;
+}
+.brand-body {
+ padding: 8px;
+ @apply flex flex-col gap-2;
+}
+.brand-search {
+ @apply w-full rounded px-2 py-1 text-sm;
+ background: var(--sidebar-background);
+ color: var(--text-body);
+ border: 0.5px solid var(--border-color-default);
+ outline: none;
+}
+.brand-search:focus {
+ border-color: var(--system-input-focus-border-color);
+}
+/* 图标区**固定 4 行高**：搜索结果少于 24 个（含 0 个）时面板不跟着变矮、不跳。 */
+.brand-list {
+ position: relative;
+ min-height: calc(4 * 32px + 3 * 4px);
+}
+.brand-grid {
+ display: grid;
+ grid-template-columns: repeat(6, 32px);
+ grid-auto-rows: 32px;
+ gap: 4px;
+}
+.brand-cell {
+ @apply flex items-center justify-center rounded cursor-pointer;
+ width: 32px;
+ height: 32px;
+}
+.brand-cell:hover {
+ background: var(--sidebar-background);
+}
+.brand-cell-glyph {
+ width: 20px;
+ height: 20px;
+ background-color: var(--icon-color-primary);
+ -webkit-mask-image: var(--brand-src);
+ mask-image: var(--brand-src);
+ -webkit-mask-size: contain;
+ mask-size: contain;
+ -webkit-mask-position: center;
+ mask-position: center;
+ -webkit-mask-repeat: no-repeat;
+ mask-repeat: no-repeat;
+}
+.brand-empty {
+ @apply text-xs;
+ color: var(--text-placeholder);
+}
+/* 空态/不可用提示盖在固定的 4 行区域中间：不占额外高度，面板高度保持不变。 */
+.brand-empty--overlay {
+ position: absolute;
+ inset: 0;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ text-align: center;
+ pointer-events: none;
+ padding-inline: 8px;
+}
+/* 「上传图片」= 面板里的一行菜单项：沿用 `.menu-item` 的 hover / 文字口径，
+ 行高与 Table 的 Cell Type / Alignment 一致（32px）。 */
+.brand-upload {
+ @apply py-0;
+ height: 32px;
+}
+
+/* 画板封面上的品牌图标：单色 SVG 走 mask，颜色取封面文字色（`.text-board-cover*`）；
+ 位图封面仍走 `<img>`（`board.rs` 按 id 前缀分派）。 */
+.brand-cover {
+ display: block;
+ width: 100%;
+ height: 100%;
+ background-color: currentColor;
+ -webkit-mask-image: var(--brand-src);
+ mask-image: var(--brand-src);
+ -webkit-mask-size: 64%;
+ mask-size: 64%;
+ -webkit-mask-position: center;
+ mask-position: center;
+ -webkit-mask-repeat: no-repeat;
+ mask-repeat: no-repeat;
+}
+
+/* 侧栏 Icon 按钮**整块**就是当前画板的封面（28×24，与工具图标位同大）：
+ 底色 + 文字 / 上传图 / 品牌 mask，不再在里面套一个小方块。 */
+.board-cover-swatch {
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ width: 28px;
+ height: 28px;
+ border-radius: 4px;
+ overflow: hidden;
+}
+.board-cover-swatch img {
+ width: 100%;
+ height: 100%;
+ object-fit: cover;
+}
+.board-cover-swatch-text {
+ font-size: 12px;
+ line-height: 1;
+ white-space: nowrap;
+}
+
+/* ── 日历控件（features/26）───────────────────────────────────────────────
+ 头部（上一月 / 月份 + 年份 / 下一月）+ 星期字母行 + 网格（**7 列 × 4-6 行**：行数按当月需要，
+ 尾部整行空行不画，见 `types::due::month_grid`）。
+ **控件自己不带底色、阴影、小三角**：白底浮层由宿主给（`.menu-surface`），它只是一块内容。
+ 尺寸口径：格子 **24×24**（`w-6 h-6`）、格间距 4px（`gap-1`）→ 网格宽 = 7×24 + 6×4 = **192px**
+ （面板宽度就是它撑出来的）；字号跟浮层同档（日期 12px、星期字母 10px、月份标题 14px 加粗）。
+ **行高钉死在 `grid-auto-rows`**（= 格子高）：不钉的话空白格会塌成文字高，行与行就不齐了。 */
+.calendar-panel {
+ @apply flex flex-col;
+}
+.calendar {
+
+ @apply flex flex-col gap-1 px-2.5 pb-1.5;
+}
+/* 日历自带的底栏工具区：默认空，但保留 24px 高度；宿主可往里放操作。 */
+.calendar-footer {
+ min-height: 24px;
+ @apply flex flex-col;
+}
+.calendar-head {
+ @apply flex items-center justify-between h-8;
+}
+.calendar-nav {
+ @apply w-6 h-6 flex items-center justify-center rounded text-placeholder hover:text-body;
+}
+.calendar-title {
+ @apply flex-1 text-center text-base font-bold text-body;
+}
+.calendar-weekdays,
+.calendar-grid {
+ /* 格间距 **4px**（`gap-1`），星期字母行与网格**必须同一个 gap**（列要对齐），所以两处写在一起。 */
+ @apply grid grid-cols-7 gap-1;
+}
+.calendar-grid {
+
+ grid-auto-rows: 1.5rem;
+}
+.calendar-weekday {
+ @apply text-center text-xs font-semibold leading-6 text-caption;
+}
+.calendar-day {
+
+ @apply w-6 h-6 flex items-center justify-center rounded text-sm text-body;
+}
+/* **已过去**：文字淡 + **不可选**（用户："已经过期的日期，不允许选择点击；鼠标指针改成
+ 普通箭头，不要小手"）。`disabled` 由组件挂上（不接指针、不进 Tab 链）；光标必须在这里显式写
+ `cursor-default`，全局那条 `button { cursor: pointer }` 会把 disabled 的默认箭头盖掉，
+ 于是"点不动"的格子还伸着小手，正是用户要避免的误导。 */
+.calendar-day--past {
+ @apply text-placeholder cursor-default;
+}
+/* 今天 = **2px 深灰环**；选中 = 2px 墨色环（这条写在后面：两者是同一天时选中的环赢）。
+ 都用 `inset box-shadow` 而不是 border/outline：不占布局（border 会让格子尺寸跳），
+ 也不会碰上 WKWebView 对反复切换 outline 的重绘问题（同 `.sel-ring` 的理由）。 */
+.calendar-day--today {
+ box-shadow: inset 0 0 0 2px var(--border-color-secondary);
+}
+.calendar-day--selected {
+ box-shadow: inset 0 0 0 var(--system-ring-selected-width) var(--system-ring-selected-color);
+}
+
+.calendar-day:hover:not(:disabled) {
+ @apply bg-sidebar-background;
+}
+/* **不画焦点环**：本控件不做键盘操作（规格 features/26「非目标」），没有方向键导航、也没有
+ roving tabindex，所以不为一套不存在的键盘交互再补视觉。格子是普通 `<button>`，浏览器默认的
+ Tab/Enter 行为照旧（与旁边 `.menu-item` 同一档，这里只是不额外实现）。 */
+
+/* ── 回收站右侧抽屉（features/15）────────────────────────────────────
+ 与「发现」同族：画布区 absolute 覆盖层、无遮罩、不挤压画布。 */
+.trash-panel {
+ @apply absolute inset-y-0 right-0 z-20 flex flex-col border-l transition-transform duration-200 ease-out;
+ background-color: var(--inspector-background, var(--sidebar-background));
+}
+/* 底部 Empty trash 操作栏的上分割线：和 Inspector 其它分割线同一宽度/混色口径。 */
+.trash-footer {
+ border-top: var(--inspector-divider-width, 0.5px) solid var(--inspector-divider-color, var(--border-color-default));
+}
+.group-card {
+ /* 拖动其它卡片/划选时，经过组不能把组里的标题/成员文字选进去（组本身不是文本容器）。 */
+ user-select: none;
+ -webkit-user-select: none;
+ /* 阴影与圆角**只在这里定义**（组件上不挂 Tailwind `shadow-[…]`/`rounded-[…]`）。
+    **1px `--border-color-strong` 描边用 `::after` 覆盖层画**（`inset:0` + border）：不占布局，成员行宽度不变；
+    也不能用 inset box-shadow：它画在子元素背景之下，会被标题带/成员区的底色完全盖住。 */
+ @apply relative w-full;
+ background-color: var(--group-title-background-default, var(--surface-background));
+ border-radius: var(--group-radius, var(--system-radius-default));
+ box-shadow: var(--group-shadow);
+ /* 根节点不裁切：右上角删除 X 悬在卡外，需要 `overflow: visible`。
+    真正的内容裁圆角交给 `.group-clip`。 */
+ overflow: visible;
+}
+/* 标题带 / 成员区的内容层：保留原来的圆角裁切，不让子背景溢出。 */
+.group-clip {
+ position: relative;
+ width: 100%;
+ border-radius: inherit;
+ overflow: hidden;
+}
+.group-card > .card-delete-anchor {
+ z-index: 40;
+}
+/* 常驻 1px `--border-color-strong` 描边：覆盖在标题带/成员区之上（`::after` 是最后一个子层），
+   `pointer-events:none` 只画皮；选中时让位给外壳的 2px 选中环（见 `.group-card--selected`）。 */
+.group-card::after {
+ content: "";
+ position: absolute;
+ inset: 0;
+ border: var(--group-border-width, 0.5px) solid var(--group-border-color, var(--border-color-strong));
+ border-radius: inherit;
+ pointer-events: none;
+}
+/* 选中时：卡面这 1px 让位，只留外壳那条 2px 选中环（与其他卡片同厚）。
+   不把 1px 和 2px 叠在一起：内 1px + 外 2px 看起来就是 3px，比别的卡粗一档。 */
+.group-card--selected::after {
+ border-color: transparent;
+}
+/* 分组右下角缩放手柄：常驻但低对比，hover/选中时提亮；不抢成员区的注意力。 */
+.group-resize {
+  @apply absolute bottom-0 right-0 z-30 w-4 h-4 cursor-nwse-resize bg-transparent;
+}
+/* 组内真正的输入域仍要能选择文本（标题输入、contenteditable 等）。 */
+.group-card input,
+.group-card textarea,
+.group-card [contenteditable="true"],
+.group-card [contenteditable="true"] * {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.group-resize::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--group-border-color, var(--border-color-strong));
+  border-bottom: 2px solid var(--group-border-color, var(--border-color-strong));
+  border-bottom-right-radius: var(--group-radius, var(--system-radius-default));
+  opacity: 0.35;
+}
+.group-card:hover .group-resize::after,
+.group-card--selected .group-resize::after {
+  opacity: 0.75;
+}
+
+/* **组内画板成员行**用**画板条目**的边框变量（与回收站里的画板条目同一套，
+ 不是组的边框）：改 `--board-border-*` 时两处的画板条目一起变。 */
+.group-row .board-entry {
+ border: var(--board-border-width, 0.5px) solid var(--board-border-color, var(--border-color-strong));
+}
+/* **内容区选了「透明」时卡体也不填色、并且去掉卡片投影**（用户："所有设置为透明色的
+ 卡片，都去掉卡片 shadow 效果"）：`.group-body` 是 `.group-card` 的子里，只把 body 设透明只会露出
+ 卡的白底 → 仍是白。白底这时搬到**标题带**上（`group.rs` 里那条 `bg-surface`），所以标题
+ 照旧可读，内容区才真的透出画布。透明卡没有实体边界，投影会变成一圈浮灰边，所以一并去掉。
+ 只在**等于「透明」那一格**时加，白那格不走这里；1px 描边保留（容器边界还在）。 */
+.group-card--clear {
+ background-color: transparent;
+ box-shadow: none;
+}
+/* 选中态由 `.group-card--selected` 让位：外壳的 2px 选中环单独表示，不叠成 3px。 */
+.group-titlebar {
+ border-bottom: 0.5px solid var(--border-color-default);
+}
+.group-title {
+ @apply text-base leading-6 font-bold text-body text-left break-words min-h-6;
+}
+.group-title-input {
+ @apply w-full bg-transparent outline-none text-base leading-6 font-bold text-body text-left;
+}
+
+.group-body {
+ /* **四周统一 20px**（`p-5`）；左右**与列宽折算常量 `GROUP_BODY_PAD_X` 耦合**，改它要同步
+ 那个常量。
+ 底色 = **缺省灰**（`bg-sidebar-background`）：侧栏 Color 工具设的是**这一层**的底色（`cards.color`，
+ 起；取值由 `palette::group_body_css` 拼成 **inline `background-color`**，层叠上压过
+ 这条 `bg-sidebar-background`，所以设了色就是设了色，缺省时才轮到本类）。 */
+  @apply relative p-5;
+  background-color: var(--group-body-background-default);
+}
+/* 成员行容器：**一行 flex = 1..2 列等宽并排**（多列，features/14「组内多列」）。 **行距不在这层**（在 `.group-col` 的 `gap-y`），`.group-body` 与这一层都要放绝对定位的落点提示线 /
+新列虚线框，`gap` 只作用于 flex 项、绝对定位子节点不参与，所以这层是安全的
+（`space-y` 会给末行多出 14px，行距因此放内层）。 */
+.group-rows {
+ @apply flex items-start gap-x-5;
+}
+
+/* 空组占位：没有成员时给一句可读的提示，避免成员区是一块纯灰空盒。 */
+.group-empty {
+ @apply px-2 py-6 text-left text-xs text-placeholder;
+}
+
+.group-col {
+ @apply flex-1 min-w-0 flex flex-col gap-y-3.5;
+}
+/* **新列虚线框**（横向拖进成员区右缘那 1/4 卡片宽的窄窗时出现）：先画出那条空列的轮廓，提示"松手会新开一列"。
+宽度 = 卡片整体宽 ÷ 4（用户要求，原来占当前那一列的右半边），它只是提示，松手后的真列是正常列宽。
+绝对定位在成员区里（left/top/width/height 由 store 算好、行内写死），不占布局
+（不会把现有列挤动），`pointer-events: none`（拖拽照常命中它下面的成员区）。 */
+.group-col--ghost {
+ @apply absolute rounded-[var(--system-radius-default)] border border-dashed border-secondary pointer-events-none;
+ z-index: 1;
+}
+/* **拖拽落位的提示线**（v0.1.4 用户要求「目标落点显示一道 2px 黑色横线」）， **group 成员行排序 / 换列共用这一个类**（视觉常量只此一份）。
+ 绝对定位、不占布局；**水平几何各自给**（行内样式）：group = `left`/`width` 由 store 按**目标列**算
+ （多列时左右不再是固定边距）；**垂直**一律 = 目标边界
+（容器局部 px，已除 zoom，2px 线以边界为中心）。 */
+.drop-line {
+ @apply absolute h-0.5 bg-fill-dark pointer-events-none;
+ /* 3 > 图表成员行的 z-index:2：拖到图表行边界时落点线仍要在行之上。 */
+ z-index: 3;
+}
+/* 拖拽悬停落点高亮：2px 选中环 ring（不占布局，同选中描边语言）。 **用 inset box-shadow 而非 outline**（用户实测修复）：桌面壳里连续拖 3+ 张卡进组、
+每次松手都要加/去一次 outline，WKWebView 对「反复 class 切换的 outline」重绘不可靠 →
+组上残留**断断续续的黑框**，切到别的程序再回来（强制整层重绘）才恢复。本文件 `.ctx-tool-on`
+处早有同类实测记录（outline 作用 svg 多次切换渲染异常）。box-shadow 随元素自身绘制、重绘可靠
+（画板图标 ring-2 同为 box-shadow，从未出现残影）；成员区有 p-5（20px）内边距，ring 全部落在
+内边距里、不会被成员行盖住，故可用 inset（也避免被 .group-card 的 overflow-hidden 裁掉）。 */
+.group-body--drop {
+ box-shadow: inset 0 0 0 var(--group-drop-ring-width) var(--group-drop-ring-color);
+}
+/* 不可入组反馈（结构约束：**Group 不能嵌套**，拖 Group 本身悬停成员区时）：
+danger 环 + not-allowed 光标，与可入组的 `--group-drop-ring-color` 环明确区分，用户能立刻看出"这里放不进去"。
+同样用 inset box-shadow（不用 outline，理由同上） */
+.group-body--reject {
+ box-shadow: inset 0 0 0 2px var(--color-danger-fg);
+}
+/* 光标**必须连同后代一起写**（实测修复）：全局 `* { cursor: default }` 会直接
+命中成员行及其文字/图标，盖掉从 `.group-body--reject` 继承的 not-allowed，实测只有 body
+自己的 padding 是禁止光标、划到成员行上又变回箭头（同 `.card-resize-handle *` /
+`.focus-editor *` 的坑）。box-shadow 只留在 body 上，不给后代加环。 */
+.group-body--reject,
+.group-body--reject * {
+ cursor: not-allowed;
+}
+/* 选中描边（2px 选中环，offset 0）= **box-shadow 版**，与 `.group-body--drop` 同一套语言/同一套
+理由（见上）：`--system-radius-default` 为 0，视觉与 outline 一致，但没有 outline 的重绘/裁剪问题。用于：Group 成员行、画板图标、**卡片外壳**（`.card-shell`，外壳自己不画投影，
+直接挂本片段即可）；需要"底阴影 + 环"拼进同一条 box-shadow 的地方（拖拽幽灵的 `--system-drop-ghost-shadow`、
+回收站条目的底阴影）走 `cards::sel_ring_shadow()` 拼接本片段。 */
+.sel-ring {
+ box-shadow: 0 0 0 var(--system-ring-selected-width) var(--system-ring-selected-color);
+}
+/* **选中环是唯一的外沿**：卡面自己的 0.5px 描边让位，否则 2px 环内侧还多一条灰线，
+   选中态看起来比未选中粗一档（Group 早就按这条口径做了 `--selected` 让位，Table 的卡片环
+   也让位给 `.table-card--ring::before`；这里是 note / document / file / link / image /
+   draw / video / map 的共同规则，canvas 卡片外壳与 Group 成员行都带 `.sel-ring`）。
+   只撤颜色、不改宽度：卡片盒尺寸与描边占位都不变，选中/取消不会位移；
+   背景色仍铺到边框区（`background-clip: border-box`），环与卡面之间不会露缝。 */
+.sel-ring :is(
+  .note-card,
+  .card-border--file,
+  .card-border--link,
+  .card-border--image,
+  .card-border--draw,
+  .card-border--ext
+ ) {
+ border-color: transparent;
+}
+/* Image / Draw 的卡面默认透明：只撤颜色时，边框占位仍会露出画布，2px 环内侧看起来还有一条
+   1px 亮线。选中态把这两类的边框宽度也去掉，图片/笔迹直接顶到环；有底色的卡（note/file/
+   link/ext）继续保留边框占位，由自身背景盖住，两种情况下可见结果一致：环绕在内容上，
+   没有第二条边。只在选中态发生，取消选中恢复原边框。 */
+.sel-ring .card-border--image,
+.sel-ring .card-border--draw {
+ border-width: 0;
+}
+/* Group 卡右上角**折叠按钮**（用户要求）：24×24 正方形按钮（`rounded` 4px），
+ 图标 = `IconChevronDown`（与 header Export 旁同一个下箭头；收起后 rotate-180 变上箭头）。
+ 绝对定位在头部右上（8px），不参与标题/成员数的居中布局；hover 浅灰底 + 图标转 `--icon-color-primary`。
+ 点击只切换 `data.collapsed`（`Store::toggle_group_collapsed`），不选中/不拖动组卡
+（组件里 pointerdown/click 都 stop_propagation）。 */
+/* 成员行：白底小卡。**行内容自 起可交互**（文字类成员卡内编辑/勾选/改名/打开照常可用，
+见 features/14-card-group.md「交互」），行本身只负责选中、右键菜单与「拖拽（排序/拖出）」；
+是否启动拖拽由组件按 `Store::target_is_interactive` 白名单判定（输入域/按钮/链接/iframe 不拖），
+拖拽起点 = 行的非交互区域（卡片空白/内边距）。
+注： 曾短暂加过 hover 拖拽手柄（`.group-row-handle`），用户实测后认为不好用、
+空白处拖动已够顺手 → 已移除。 */
+.group-row {
+ @apply relative overflow-hidden bg-surface;
+}
+/* 画板成员行：与旧 group 卡的画板条目同一圆角（系统圆角）。 */
+.group-row--board {
+ border-radius: var(--system-radius-default);
+}
+/* **组内成员卡选「透明」时，行不能再垫白底**（用户："组内卡片，color 选择透明，
+ 不生效"）：`.`group-row` 的 `bg-surface` 会垫在卡片透明底后面，透出来仍是白；去掉后透出
+ `.group-body`（内容区底色）或画布。非透明卡片仍保留行白底。 */
+.group-row--clear {
+ background-color: transparent;
+}
+/* **图表成员行**：hover tooltip 会越过行上沿（tooltip 以柱子/点为中心向上展开），
+   不能按卡片圆角裁切这一行，否则顶部会被切掉几像素；z-index 保证它盖住相邻行。 */
+.group-row--chart {
+ overflow: visible;
+ z-index: 1;
+}
+/* **Table 成员行**：行仍按圆角裁切（缩窄组时表格不能画到组外）。
+ 表格外框由卡片自己的一层内覆盖层画（`.card-border--table::before`，`inset: 0`），
+ 它落在卡片矩形**里面**，所以组内/组外是同一套外框，不需要组内再加内描边，
+ 也不会有"组外 1px、组内 1px 但在另一层"这种两套口径（统一）。
+ 卡片宽度 = **单元格总宽**（网格是 `max-content`）：组比表格宽时，多出来的右侧只留
+ 成员行的白底，不会被标题带的白底/外框圈进去。 */
+.group-row--table .table-card {
+ width: max-content;
+}
+/* 组内排序中的被拖行（v0.1.4 用户要求「该卡片的原始位置保留灰色背景」）：
+原位变成**同高灰底占位块**，背景用灰阶里的 `--fill-color-soft`（#e5e7eb）：
+比成员区浅灰 `--sidebar-background`（#f3f4f6）深一档、看得见"这格空出来了"，又不抢戏
+（v0.1.4 首版用旧灰 #cbced2 偏重，用户要求"调低一档"；现色板灰是 #d4d4d4）；行内容 `visibility:hidden`
+（保留高度与布局 → 拖拽期间成员区不跳动；不用 display:none/移除节点，否则行高塌陷、
+落点下标与提示线位置都会跟着变）。落点由 `.drop-line` 提示，本行不再是 `.drag-source`。 */
+.group-row--placeholder {
+ @apply bg-fill-soft;
+}
+.group-row--placeholder > * {
+ visibility: hidden;
+}
+/* **右下角升级胶囊**（用户要求：**升级相关的提示与操作回到右下角黑色胶囊**；
+ 其他提醒，粘贴导入失败 / 分享失败 / 保存失败 / 页面比服务端旧，仍走 header 的 `.header-alert`。
+ 视觉沿用 v0.1.3 的同一套值（`bg-fill-dark` 实底 + 白字、`fixed right-3 bottom-3`；无投影）；
+ `z-[70]`：高于画布覆盖层（z-20），又低于 Settings 的捕获层 80、
+ 通用浮窗 90、大窗遮罩 120 与确认框 130，所以弹窗开着时胶囊被盖住、关掉后重新露出来。
+ 失败 / 更新未生效 / 本构建不支持就地安装
+ 换 danger 红底（`.update-pill--danger`），与保存失败同色系语义，是唯一的配色例外。 */
+.update-pill {
+ @apply fixed right-3 bottom-3 z-[70] flex items-center gap-1.5 px-3 h-8 rounded-md
+  bg-fill-dark text-on-dark text-xs font-medium cursor-pointer;
+}
+.update-pill--danger {
+ @apply bg-danger-fg;
+}
+
+/* header 提醒位：非升级类提醒放在正中，红色加粗、常驻下划线、6s 自动消失。
+   升级状态用右下角 `.update-pill`，两条通道独立。左右留 14rem 保护区并省略超长文案。 */
+.header-alert {
+ @apply absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2
+  max-w-[min(40rem,calc(100%-28rem))] min-w-0 truncate
+  text-sm font-bold underline text-body cursor-pointer;
+}
+/* 危险态（保存失败 / 导入失败 / 更新失败与未生效 / 不支持就地安装）：换 danger 红。
+   注意本仓 `danger-fg` 就是"危险文字色"，这里是**文字色**而非底色（无背景是本条设计）。 */
+.header-alert--danger {
+ @apply text-danger;
+}
+
+.agent-capsule {
+ @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-sm font-semibold whitespace-nowrap;
+ color: var(--text-title-on-light);
+ background-color: var(--agent-flash-color);
+}
+.agent-capsule-dot {
+ @apply w-2 h-2 rounded-full bg-fill-dark shrink-0;
+ animation: agent-capsule-pulse 1.2s ease-in-out infinite;
+}
+/* 输入框上方的状态行：不滚、贴底、左对齐。 */
+.agent-status {
+ @apply flex items-center gap-1.5 py-3 text-sm shrink-0;
+ min-height: 20px;
+ padding-bottom: 0;
+ padding-inline: calc(var(--spacing) * 5);
+ color: var(--agent-muted-text, var(--agent-inspector-text-color));
+}
+.agent-status-text {
+ @apply block min-w-0 truncate;
+}
+
+.agent-capsule-jump {
+ @apply underline underline-offset-2 cursor-pointer;
+}
+@keyframes agent-capsule-pulse {
+ 0%,
+ 100% {
+ opacity: 0.35;
+ }
+ 50% {
+ opacity: 1;
+ }
+}
+
+/* 选中文字的五个语义色：编辑器 mark 里存的是变量名字符串，换主题自动跟随。
+   面板用在 note / document 共用的选中文字浮条里。 */
+/* note / document 共用的选中文字浮条：Tiptap BubbleMenu 负责显示/定位；这里只做皮。
+   单行行内按钮（A/B/I/S/U/Code/Link），初始 fixed + 隐藏，避免插件第一次 show 前占布局。 */
+.oink-bubble-menu {
+ position: fixed;
+ visibility: hidden;
+ opacity: 0;
+ z-index: 95;
+ display: flex;
+ flex-direction: column;
+ align-items: stretch;
+ padding: var(--bubble-padding, 4px);
+ border-radius: var(--bubble-radius, 8px);
+ background-color: var(--bubble-background, var(--popover-background));
+ filter: drop-shadow(var(--bubble-shadow));
+}
+.oink-bubble-row {
+ display: flex;
+ align-items: center;
+ gap: var(--bubble-gap, 2px);
+}
+/* 按钮的 hover 提示：复用全仓 `.tooltip-surface` / `.icon-tip`，但挂在浮条**上方**。
+   浮条本身已在选区上方，提示再放到浮条下方会盖住选中的文字；wrapper 保持 static，
+   tooltip 的定位参照就是 `.oink-bubble-menu`（position: fixed），所以提示始终落在整条浮条上方；
+   水平位置按按钮在行内序号居中，首/末贴浮条边缘。 */
+.oink-bubble-tip-wrap {
+ display: flex;
+}
+.oink-bubble-tip {
+ top: auto;
+ bottom: calc(100% + 6px);
+ left: var(--bubble-padding, 4px);
+ margin: 0;
+ translate: none;
+ transform: translateX(-50%);
+}
+.oink-bubble-tip-wrap:nth-child(2) .oink-bubble-tip {
+ left: var(--bubble-padding, 4px);
+ transform: none;
+}
+.oink-bubble-tip-wrap:nth-child(3) .oink-bubble-tip {
+ left: calc(var(--bubble-padding, 4px) + 2 * (var(--bubble-button-size, 28px) + var(--bubble-gap, 2px)) + var(--bubble-button-size, 28px) / 2);
+}
+.oink-bubble-tip-wrap:nth-child(4) .oink-bubble-tip {
+ left: calc(var(--bubble-padding, 4px) + 3 * (var(--bubble-button-size, 28px) + var(--bubble-gap, 2px)) + var(--bubble-button-size, 28px) / 2);
+}
+.oink-bubble-tip-wrap:nth-child(5) .oink-bubble-tip {
+ left: calc(var(--bubble-padding, 4px) + 4 * (var(--bubble-button-size, 28px) + var(--bubble-gap, 2px)) + var(--bubble-button-size, 28px) / 2);
+}
+.oink-bubble-tip-wrap:nth-child(6) .oink-bubble-tip {
+ left: auto;
+ right: var(--bubble-padding, 4px);
+ transform: none;
+}
+.oink-bubble-tip-wrap:nth-child(7) .oink-bubble-tip {
+ left: calc(var(--bubble-padding, 4px) + 6 * (var(--bubble-button-size, 28px) + var(--bubble-gap, 2px)) + var(--bubble-button-size, 28px) / 2);
+}
+.oink-bubble-tip-wrap:first-child .oink-bubble-tip {
+ left: var(--bubble-padding, 4px);
+ transform: none;
+}
+.oink-bubble-tip-wrap:last-child .oink-bubble-tip {
+ left: auto;
+ right: var(--bubble-padding, 4px);
+ transform: none;
+}
+.oink-bubble-tip-wrap:hover .oink-bubble-tip,
+.oink-bubble-tip-wrap:has(:focus-visible) .oink-bubble-tip {
+ opacity: 1;
+}
+/* `/` 块菜单：Suggestion 的 mount 负责 append 到 body / 定位 / 翻边；
+   三行按钮（文本类型 / 列表 / 代码+引用），每枚按钮 hover 出 header 同款提示。 */
+.slash-menu {
+ position: fixed;
+ display: none;
+ visibility: hidden;
+ width: fit-content;
+ box-sizing: border-box;
+ padding: var(--bubble-padding, 4px);
+ z-index: 96;
+ border-radius: var(--popover-radius, 8px);
+ background-color: var(--popover-background, var(--surface-background));
+ filter: drop-shadow(var(--popover-shadow));
+}
+.slash-row {
+ display: flex;
+ align-items: center;
+ justify-content: flex-start;
+ gap: var(--bubble-gap, 2px);
+}
+.slash-group + .slash-group {
+ margin-top: 2px;
+ padding-top: 2px;
+ border-top: 0.5px solid var(--border-color-default);
+}
+.slash-group-label {
+ padding: 2px 4px 1px;
+ font-size: var(--text-xs, 10px);
+ line-height: 1.3;
+ color: var(--text-caption);
+}
+.slash-btn {
+ width: var(--bubble-button-size, 28px);
+ height: var(--bubble-button-size, 28px);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ border-radius: var(--bubble-button-radius, 5px);
+ color: var(--popover-item-text-color, var(--text-body));
+ cursor: pointer;
+}
+.slash-btn:hover {
+ background-color: var(--popover-item-hover-background, var(--fill-color-subtle));
+}
+.slash-btn[data-slash-item="h1"],
+.slash-btn[data-slash-item="h2"],
+.slash-btn[data-slash-item="h3"],
+.slash-btn[data-slash-item="h4"],
+.slash-btn[data-slash-item="paragraph"] {
+ font-family: var(--font-serif);
+ font-size: 14px;
+ font-weight: 700;
+ line-height: 1;
+}
+.slash-btn[data-slash-item="codeBlock"] {
+ font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+ font-size: 12px;
+ letter-spacing: -0.06em;
+}
+.slash-btn[data-slash-item="blockquote"] {
+ font-size: 18px;
+ line-height: 1;
+}
+.slash-tip-wrap {
+ display: flex;
+}
+/* 提示以菜单为定位参照（wrapper static），所有按钮共用同一位置；只有
+   hover/focus 的那一枚显示。Light/Dark 走 header 的 `--tooltip-*`。 */
+.slash-tip {
+ top: calc(100% + 6px);
+ bottom: auto;
+ left: 50%;
+ margin: 0;
+ translate: none;
+ transform: translateX(-50%);
+}
+.slash-tip-wrap:hover .slash-tip,
+.slash-tip-wrap:has(:focus-visible) .slash-tip {
+ opacity: 1;
+}
+.slash-empty {
+ padding: 8px 4px;
+ color: var(--text-caption);
+ font-size: 12px;
+ text-align: center;
+}
+/* 字形按钮统一 UI 衬线；H1-H3 的字形按钮已移入 slash 菜单，这里只剩行内字形。 */
+.oink-bubble-btn {
+ width: var(--bubble-button-size, 28px);
+ height: var(--bubble-button-size, 28px);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ border-radius: var(--bubble-button-radius, 5px);
+ color: var(--bubble-button-color, var(--text-body));
+ outline: var(--bubble-button-ring-width, 2px) solid var(--bubble-button-ring-color);
+ outline-offset: -2px;
+ font-family: var(--font-serif, "Times New Roman", Times, serif);
+ font-size: 14px;
+ font-weight: 700;
+ line-height: 1;
+ cursor: pointer;
+}
+.oink-bubble-btn:hover {
+ background-color: var(--bubble-button-hover-background, var(--fill-color-subtle));
+}
+/* B/I/S/U 仍是字形按钮：斜体/删除线/下划线必须自己标出来，Tiptap 不会替按钮画。 */
+.oink-bubble-btn[data-bubble-tool="italic"] {
+ font-style: italic;
+}
+.oink-bubble-btn[data-bubble-tool="strike"] {
+ text-decoration: line-through;
+}
+.oink-bubble-btn[data-bubble-tool="underline"] {
+ text-decoration: underline;
+}
+.oink-bubble-btn[data-bubble-tool="code"] {
+ font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+ font-size: 12px;
+ letter-spacing: -0.04em;
+}
+.oink-bubble-btn[data-bubble-tool="codeBlock"] {
+ font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+ font-size: 12px;
+ letter-spacing: -0.06em;
+}
+.oink-bubble-btn[data-bubble-tool="paragraph"] {
+ font-size: 14px;
+}
+.oink-bubble-btn[data-bubble-tool="blockquote"] {
+ font-size: 16px;
+ line-height: 1;
+}
+.oink-bubble-btn--active,
+.oink-bubble-btn--active:hover {
+ background-color: transparent;
+ color: var(--text-color-accent);
+ outline-color: var(--bubble-button-ring-active-color, var(--text-color-accent));
+}
+/* A/Link 的面板从浮条下方展开；宽度按内容/按钮行宽走，不挂侧边。 */
+.oink-bubble-color {
+ position: absolute;
+ top: calc(100% + 6px);
+ left: 0;
+ z-index: 1;
+ width: max-content;
+ border-radius: var(--bubble-radius, 8px);
+ background-color: var(--bubble-color-background, var(--bubble-background));
+ filter: drop-shadow(var(--bubble-shadow));
+}
+.editor-color-panel {
+ width: 176px;
+ padding: 2px 0;
+}
+.editor-color-row {
+ display: flex;
+ flex-direction: column;
+ gap: 4px;
+ padding: 6px 8px 8px;
+}
+.editor-color-label {
+ font-size: 10px;
+ line-height: 1.3;
+ color: var(--text-caption);
+}
+.editor-color-swatches {
+ display: flex;
+ gap: 4px;
+}
+.editor-color-swatch {
+ outline: var(--bubble-swatch-ring-width, 2px) solid var(--bubble-swatch-ring-color);
+ outline-offset: -2px;
+ width: 22px;
+ height: 22px;
+ border-radius: 4px;
+ border: 0.5px solid var(--border-color-default);
+ background-color: var(--surface-background);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ font-family: ui-serif, Georgia, serif;
+ font-size: 12px;
+ font-weight: 700;
+ cursor: pointer;
+}
+.editor-color-swatch--default {
+ color: var(--text-body);
+}
+.editor-color-swatch--selected {
+ outline-color: var(--bubble-swatch-ring-active-color, var(--text-color-accent));
+}
+.tc-accent { color: var(--text-color-accent); }
+.tc-success { color: var(--text-color-success); }
+.tc-warning { color: var(--text-color-warning); }
+.tc-danger { color: var(--text-color-danger); }
+.tc-info { color: var(--text-color-info); }
+.hl-accent { background-color: var(--highlight-accent); }
+.hl-success { background-color: var(--highlight-success); }
+.hl-warning { background-color: var(--highlight-warning); }
+.hl-danger { background-color: var(--highlight-danger); }
+.hl-info { background-color: var(--highlight-info); }
+.note-md mark,
+.oink-editor-host .ProseMirror mark {
+ border-radius: 2px;
+ color: inherit;
+}
+
+.oink-bubble-link {
+ position: absolute;
+ top: calc(100% + 6px);
+ left: 0;
+ z-index: 1;
+ width: calc(7 * var(--bubble-button-size, 28px) + 6 * var(--bubble-gap, 2px) + 2 * var(--bubble-padding, 4px));
+ max-width: calc(100vw - 24px);
+ display: flex;
+ align-items: center;
+ gap: 2px;
+ padding: 4px;
+ box-sizing: border-box;
+ border-radius: var(--bubble-radius, 8px);
+ background-color: var(--bubble-color-background, var(--bubble-background));
+ filter: drop-shadow(var(--bubble-shadow));
+}
+.oink-bubble-link-input {
+ flex: 1;
+ width: auto;
+ min-width: 0;
+ background: transparent;
+ color: var(--bubble-button-color, var(--text-body));
+ font-size: 12px;
+ line-height: 20px;
+ outline: none;
+ padding: 4px 6px;
+}
+.oink-bubble-link-input::placeholder {
+ color: var(--text-placeholder);
+}
+.oink-bubble-link-apply {
+ width: var(--bubble-button-size, 28px);
+ height: var(--bubble-button-size, 28px);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ border-radius: var(--bubble-button-radius, 5px);
+ color: var(--bubble-button-color, var(--text-body));
+ cursor: pointer;
+}
+.oink-bubble-link-apply:hover {
+ background-color: var(--bubble-button-hover-background, var(--fill-color-subtle));
+}
+
+.share-header {
+ @apply px-5 h-12 shrink-0 flex items-center gap-3;
+ border-bottom: 0.5px solid var(--border-color-default);
+}
+.share-title {
+ @apply text-lg font-semibold text-body truncate;
+}
+
+.share-info {
+ @apply px-5 py-2.5 shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-caption bg-sidebar-background;
+ border-bottom: 0.5px solid var(--border-color-default);
+}
+.share-info--warn {
+ @apply bg-danger-surface text-danger font-semibold;
+}
+.share-info-danger {
+ @apply text-danger font-semibold;
+}
+.share-body {
+ @apply relative flex-1 min-h-0 overflow-hidden;
+}
+
+.share-canvas {
+ @apply absolute inset-0 overflow-hidden;
+ background-color: var(--canvas-background);
+}
+.share-canvas-empty {
+ @apply absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-sm text-placeholder pointer-events-none;
+}
+/* 缩放百分比提示（与画布同款：实底 `--fill-color-dark` + 白字，1.2s 自动隐藏）。
+   注意 `no-select` 是本项目的**语义类**、不是 Tailwind 工具类，不能进 `@apply`
+   （Tailwind v4 会报 `Cannot apply unknown utility class`，整份 CSS 构建失败、dist 里留下旧 CSS）。 */
+.share-zoom-hint {
+ @apply absolute bottom-6 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded bg-fill-dark text-on-dark text-base font-medium pointer-events-none;
+}
+/* 只读查看器（分享链接页，features/32）：整页只有一块画布 + 一行到期提示。
+   `ShareCanvas` 自己是 `absolute inset-0`，所以根必须是一个定位容器。 */
+.viewer-root {
+ @apply fixed inset-0;
+ background-color: var(--canvas-background);
+}
+.viewer-status {
+ @apply fixed inset-0 flex items-center justify-center px-6 text-center text-sm text-placeholder;
+}
+.viewer-expiry {
+ @apply fixed bottom-2 right-3 text-[11px] text-body pointer-events-none;
+}
+/* 只有「Open in Oink」这一小段接指针（整行不挡画布拖动）。 */
+.viewer-expiry-link {
+ @apply text-body underline underline-offset-2 pointer-events-auto;
+}
+.share-link-url {
+ @apply text-xs text-body font-mono truncate;
+}
+/* 预览区里不叠任何画布没有的东西：含拍摄位置的图片改为在**顶部信息条**里汇总告知
+（`share.exifWarning`）。 */
+.share-footer {
+ @apply px-5 h-16 shrink-0 flex items-center justify-between gap-3;
+ border-top: 0.5px solid var(--border-color-default);
+}
+/* 上传中的状态字比普通提示深一档（`--text-placeholder` → `--icon-color-secondary`），否则进度提示看起来像禁用态。 */
+.share-hint--strong {
+ @apply text-caption;
+}
+.focus-editor small,
+.md-body small {
+ @apply text-sm;
+}
+
+/* 用户要求：两个 .sidebar-divider 统一（都用同一样式）。垂直（上下）margin **8px**
+ （用户给定：收紧工具列节奏后，分隔线原来那 12px 显得比按钮之间还松）。 **写在 @layer 之外**（优先级高于 utilities），它要压住的可能覆盖源以后可能再变
+ （起工具列已不带 `space-y`，见 `docs/06`「间距与 padding」），
+ 这条规则只保证"分隔线两侧恒为 8px"这一件事本身不被 utilities 改写。 */
+.sidebar-divider {
+  margin-block: 8px;
+}
+
+/* 设置里的一行字段（标签 + 控件）：这是"一个配置组里有好几个字段"时的通用间距。
+ 为什么要有它：字段若各套一层 `.settings-section`（自带 px-5 py-4），字段之间会同时吃
+ `space-y-*` 和上下 padding，看起来比别的配置组松一倍（用户："外间距调小，
+ 和其他配置组的条目一样的样式"）。口径与 `AgentSection`（MCP 接入那一栏）一致。 */
+.settings-field + .settings-field {
+  @apply mt-4;
+}
+
+/* 设置里的**动作行**（保存 / 测试连接…）：贴着可滚动内容区的底边（`sticky`）。
+ 为什么必须：设置窗口高 560px、表单更高时，不吸底的动作行会被推到**白窗外面**，
+ 它的命中区也跟着在窗外，点它等于点后面的深色遮罩（**窗口直接关掉**）。 实测的真 bug。 */
+.settings-actions {
+  @apply sticky bottom-0 flex items-center gap-2 py-3 -mb-1;
+  background: var(--surface-background);
+}
+
+/* 设置 → Agent：「测试连接」的结果**要看得见**（用户："点了没反应"，原来那一行
+ 12px 淡灰字几乎看不见）。成功 = 一行带勾的绿字；失败 = 浅底框里的服务端原话（可换行、可复制）。 */
+.settings-test-ok {
+  @apply text-sm;
+  color: var(--color-success);
+}
+.settings-test-fail {
+  @apply text-sm text-caption rounded-md px-3 py-2 whitespace-pre-wrap break-words;
+  background: var(--sidebar-background);
+  border: 1px solid var(--border-color-default);
+}
+/* Agent 右侧覆盖层：默认 400px，可拖到 800px；与「发现」互斥，开合状态机与它共用。 */
+.agent-inspector {
+ @apply absolute inset-y-0 right-0 z-20 flex flex-col border-l transition-transform duration-200 ease-out;
+ background-color: var(--agent-inspector-background);
+ border-left-color: var(--agent-inspector-border-color);
+ color: var(--agent-inspector-text-color);
+ /* 面板里的弱化文字（状态行 / 空态 / 时间戳）共用一个推导值，不各写一遍 65%。 */
+ --agent-muted-text: color-mix(in oklab, var(--agent-inspector-text-color) 65%, var(--agent-inspector-background));
+ /* 动态底是面板内的一层装饰（`.agent-inspector-veil`）；`isolation` 让柔光与内容的层叠
+    只在这块面板内结算，`overflow: hidden` 裁掉放大后的柔光边缘。 */
+ isolation: isolate;
+ overflow: hidden;
+}
+
+/* **Agent 面板专用动态底「Sea Glass」**：三团很浅的柔光（mint / sky / sand）缓慢漂移。
+   只服务 `.agent-inspector`，不是全局背景、也不是可配置主题；`aria-hidden` 的装饰层，
+   不参与布局、不接收指针。颜色全部走 @theme token；只动 transform，16s 一轮；
+   `prefers-reduced-motion` 下静止。 */
+.agent-inspector-veil {
+ position: absolute;
+ inset: -25%;
+ z-index: 0;
+ pointer-events: none;
+ background:
+   radial-gradient(50% 45% at 15% 25%, color-mix(in oklab, var(--color-oink-teal-200) 75%, transparent) 0%, transparent 72%),
+   radial-gradient(55% 50% at 85% 30%, color-mix(in oklab, var(--color-oink-blue-200) 75%, transparent) 0%, transparent 74%),
+   radial-gradient(52% 46% at 55% 88%, color-mix(in oklab, var(--color-oink-amber-200) 40%, transparent) 0%, transparent 76%);
+ filter: blur(60px) saturate(1.12);
+ opacity: 0.65;
+ animation: agent-veil-drift 16s ease-in-out infinite alternate;
+}
+/* 内容抬到柔光之上；装饰层自己保持 absolute，不参与 flex 尺寸。 */
+.agent-inspector > :not(.agent-inspector-veil) {
+ position: relative;
+ z-index: 1;
+}
+@keyframes agent-veil-drift {
+ from {
+   transform: translate3d(-3%, -2%, 0) rotate(-2deg) scale(1.06);
+ }
+ 50% {
+   transform: translate3d(3%, 2%, 0) rotate(2deg) scale(1.12);
+ }
+ to {
+   transform: translate3d(-1%, 4%, 0) rotate(-1deg) scale(1.08);
+ }
+}
+@media (prefers-reduced-motion: reduce) {
+ .agent-inspector-veil {
+   animation: none;
+ }
+}
+/* 信息区（面板上半）：**自己滚**，底部那台聊天窗固定不动。
+ `flex-1 min-h-0` 是"能滚而不是把父级撑高"的关键（`min-h-0` 不能省）。 */
+.agent-body {
+  /* **必须是 flex 列 + `items-start`**（连着踩了三次，一条都不能少）：
+ - `flex flex-col`：每条记录是一行，`align-self` 才有作用对象；
+ - `items-start`：flex 默认 `stretch` 会把每行拉满整行，`self-end` 就推不动（看着"气泡靠左"）；
+ - `flex-1 min-h-0`：让信息区**自己滚**，而不是把面板撑高（`min-h-0` 不能省）。
+ 少任何一条，"用户气泡靠右"都会静默失效，**按 class 找元素的断言看不出来**，
+ 必须量 `align-self` / 实际左右位置（`agent-dialog` 里已按位置断言）。 */
+  @apply flex-1 min-h-0 overflow-y-auto p-3 flex flex-col items-start;
+}
+.chat-empty {
+  @apply text-sm text-center py-6;
+  color: var(--agent-muted-text, var(--agent-inspector-text-color));
+}
+.chat-msg {
+
+  @apply inline-block text-sm leading-relaxed break-words align-top;
+  max-width: 100%;
+}
+/* 保留正文换行，但不让 `view!` 的节点间空白占行。 */
+.chat-msg .md-body {
+  white-space: pre-wrap;
+}
+/* 用户气泡：右对齐，右下角收尖，最大宽度为聊天区的 3/4。 */
+.chat-msg--user {
+  @apply px-3 py-2 rounded-2xl rounded-br-md;
+  color: var(--agent-chat-user-text-color);
+  background: var(--agent-chat-user-background);
+  /* 短气泡在时间行更宽时仍贴右缘：自身收窄 + 左外边距自动。
+     **不要用外层 `text-align: right`**，那会把气泡内的换行文本也右对齐。 */
+  display: block;
+  width: fit-content;
+  margin-left: auto;
+}
+/* Agent 回复：无底色无边框，占满信息区。 */
+.chat-msg--agent {
+  color: var(--agent-inspector-text-color);
+}
+/* 每条消息统一 4px 上间距（与 `.chat-tools` 同一个 `--spacing * 1`）。 */
+.chat-entry {
+  margin-top: calc(var(--spacing) * 1);
+}
+
+.chat-msg .md-body > :first-child {
+  margin-top: 0;
+}
+.chat-msg .md-body > :last-child {
+  margin-bottom: 0;
+}
+/* Agent 窗口内容统一 12px（用户："agent 窗口内容字号都是 12px"）：
+ Markdown 的标题在全局是 16/14/12，这里压到同一档，粗细仍保留层级。 */
+.agent-inspector .md-body h1,
+.agent-inspector .md-body h2,
+.agent-inspector .md-body h3 {
+  font-size: var(--text-sm);
+}
+/* 行内 code 全局是 10px（--text-xs）；Agent 窗口里也统一到 12。 */
+.agent-inspector .md-body code {
+  font-size: var(--text-sm);
+}
+
+.chat-time {
+  @apply text-sm;
+  margin-top: 2px;
+  color: var(--agent-muted-text, var(--agent-inspector-text-color));
+}
+.chat-time--end {
+
+  @apply text-right;
+}
+.chat-time--center {
+  @apply self-center;
+}
+/* 用户气泡的时间行：时间在左、复制按钮在右（按钮的提示用全仓 `.icon-tip`）。 */
+.chat-time-row {
+  @apply flex items-center justify-end gap-2;
+  margin-top: 2px;
+}
+/* Agent 回覆靠左：时间在左，复制按钮紧挨在它右侧。 */
+.chat-time-row--start {
+  @apply justify-start;
+}
+.chat-time-row .chat-time {
+  margin-top: 0;
+}
+.chat-copy-wrap {
+  @apply relative flex;
+}
+.chat-copy {
+  @apply flex items-center justify-center w-5 h-5 rounded text-placeholder;
+}
+.chat-copy:hover,
+.chat-copy:focus-visible {
+  @apply text-body bg-fill-subtle;
+}
+.chat-copy--done,
+.chat-copy--done:hover {
+  color: var(--color-success);
+}
+/* 提示放在按钮**下方**并贴住（2px），右对齐，避免被面板右缘裁掉。 */
+.chat-copy-tip {
+  @apply top-full bottom-auto right-0 left-auto mt-0.5 mb-0;
+  /* 同时清掉 Tailwind 的 `-translate-x-1/2`（它落在独立的 `translate` 属性上，
+     只写 `transform: none` 清不掉），否则提示会整体左移半个自身宽度。 */
+  transform: none;
+  translate: none;
+}
+
+.chat-note {
+  @apply self-center text-sm text-placeholder text-center px-3 py-1;
+}
+.chat-error {
+  @apply self-stretch text-sm text-caption bg-sidebar-background border border-medium rounded-md px-3 py-2 whitespace-pre-wrap break-words;
+}
+/* 失败信息（`role: "error"`）：**左对齐、整宽、可换行**。
+ 与 `.chat-note`（居中浅色一行）刻意不同，那一条是"上下文被裁过"这类环境提示，
+ 而失败信息是给人读的一整段话（用户："不是左对齐的"）。 */
+.chat-failure {
+  @apply self-stretch text-sm text-caption text-left whitespace-pre-wrap break-words;
+}
+/* 工具时间线：**直接显示内容**（用户："不需要展开按钮，直接显示内容就行"），
+ 一行 = 一个动作分组 + 具体是哪张卡/哪块板（服务端算好的名字，见 `chat::loop::tool_detail`）。
+ 从前的 `.chat-tool`（展开后的每一步）与 `.chat-tool--error` 随展开按钮一起去掉了：一次调用的
+ 成败已经由上面那条 agent 回复/失败气泡说清，时间线只回答"它碰了哪些东西"。 */
+.chat-tools {
+  /* **没有 `border-top`**（用户："`.chat-tools` 不需要 border-top"）：那一条分隔线是
+ "一行摘要 + 可展开的步骤"那套旧结构的残留（摘要是标题、要跟下面的步骤分开）；现在是 **直接显示内容**、一行就是一行，上面那层 4px 的留白已经够用，再画一条线反而像
+ 把工具行从这条回复里切出去。 */
+  @apply text-sm text-caption break-words;
+  margin-top: calc(var(--spacing) * 1);
+  /* 每组独占一行，行与行之间留 6px：同一段步骤里的两组、相邻步骤之间都用这同一个间距。 */
+  display: flex;
+  flex-direction: column;
+  row-gap: 6px;
+  /* 消息正文的 `pre-wrap` 不带到工具行：每组下面用 flex 行自己换行，组内长名单正常折行。 */
+  white-space: normal;
+}
+/* 工具时间线的一个动作分组：12px 图标 + 文字。图标对齐**第一行**（不是整组垂直居中）：
+   内容折行时，图标仍贴在第一行左侧、与第一行行盒同轴。 */
+.chat-tool-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.chat-tool-group > span {
+  min-width: 0;
+}
+/* 纯工具步骤之间留 6px，与 `.chat-tools` 的 row-gap 相同：组内/组间等距。 */
+.chat-entry--tools-only + .chat-entry--tools-only {
+  margin-top: 6px;
+}
+.chat-entry--tools-only .chat-tools {
+  margin-top: 0;
+}
+/* 纯工具记录不需要 inline-block 的收缩宽度（外层已占满），block 还能去掉 inline-block
+   自带的行盒 strut：否则只有一组时容器比组本身高约 7px，组内/组间就差这一截。 */
+.chat-entry--tools-only .chat-msg {
+  display: block;
+}
+.chat-tool-icon {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: currentColor;
+  /* 第一行行盒居中：默认 text-sm 行高 20px → 4px；`1lh` 让行高变化时仍自动跟。
+     先写静态 fallback，`1lh` 不支持的旧 WebView 也不会把图标顶到行外。 */
+  margin-top: 4px;
+  align-self: flex-start;
+  margin-top: calc((1lh - 12px) / 2);
+}
+
+.agent-foot {
+  @apply shrink-0 p-3;
+}
+
+.agent-approval {
+  @apply mb-4 overflow-hidden rounded-2xl bg-surface text-sm;
+  color: var(--agent-inspector-text-color);
+  border: 0.5px solid var(--agent-card-border-color, var(--border-color-default));
+  box-shadow: var(--agent-chat-shadow);
+}
+.agent-approval-head {
+  @apply flex items-center gap-2 px-3 py-2 text-sm text-body;
+  background: var(--agent-approval-head-background, var(--fill-color-soft));
+}
+.agent-approval-dot {
+  @apply w-1.5 h-1.5 shrink-0 rounded-full;
+  background: var(--button-primary-background);
+}
+.agent-approval-body {
+  @apply px-3 py-2;
+}
+.agent-approval-text {
+  @apply leading-snug;
+}
+.agent-approval-actions {
+  @apply flex justify-end gap-2 mt-2;
+}
+.chat-access-wrap {
+  @apply relative mr-auto;
+}
+.chat-access {
+  @apply flex items-center gap-1 rounded-md px-2 py-1 text-sm;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: var(--agent-muted-text, var(--agent-inspector-text-color));
+}
+.chat-access:hover:not(:disabled),
+.chat-access[aria-expanded="true"] {
+  background: var(--agent-plus-background, var(--fill-color-subtle));
+}
+.chat-access:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.chat-access:focus {
+  outline: none;
+}
+.chat-access-menu.menu-surface {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  min-width: 150px;
+  width: max-content;
+}
+
+.agent-composer {
+  @apply flex flex-col rounded-2xl bg-surface px-3 py-2 -mt-2;
+  border: 0.5px solid var(--agent-card-border-color, var(--border-color-default));
+  box-shadow: var(--agent-chat-shadow);
+}
+
+.agent-composer-row {
+  @apply flex items-center justify-end gap-2 mt-3;
+}
+.chat-input {
+  @apply w-full resize-none text-sm text-body bg-transparent outline-none;
+  max-height: 120px;
+}
+.chat-input::placeholder {
+  color: var(--text-placeholder);
+}
+
+.chat-send {
+  @apply w-8 h-8 shrink-0 flex items-center justify-center rounded-full;
+  background: var(--agent-send-background);
+  color: var(--agent-send-text-color);
+}
+.chat-send:disabled {
+  opacity: 0.4;
+}
+.chat-send--stop {
+  background: var(--button-danger-background);
+  color: var(--button-danger-text-color);
+}
+.chat-send--stop:disabled {
+  opacity: 0.4;
+}
+.chat-send-wrap {
+  @apply relative flex;
+}
+/* 提示在按钮上方，右缘对齐按钮；清掉 `.icon-tip` 的居中 translate。 */
+.chat-send-tip {
+  @apply left-auto right-0;
+  transform: none;
+  translate: none;
+}
+/* 空输入时发送按钮是 disabled：不显示发送提示（悬停 wrapper 也不显示）。 */
+.chat-send:disabled + .chat-send-tip {
+  display: none;
+}
+
+/* 回收站里的 group 条目选中时：外层已经有 2px 选中环（`sel_ring_shadow`），
+   卡面常驻的 1px 描边让位，否则内 1 + 外 2 叠成 3px（与画布上 `.group-card--selected` 同一条口径）。
+   **写在 @layer 之外**：`.group-card::after` 本身在层外，层内的规则压不过它（与文件末尾同类覆盖同一口径）。 */
+.trash-entry.trash-entry--sel .group-card::after {
+  border-color: transparent;
+}
+
+/* 侧栏浮层菜单项的 hover 底色。**必须写在 @layer 之外**：`.menu-item:hover::before`
+   是层外的后置规则，层内同主题规则即使特异性更高也压不过。
+   目标 = 菜单行（包括 active）、`…` 里的可 hover 工具项。 */
+.side-popup .menu-item:hover::before,
+.side-popup .menu-item--active::before {
+  background-color: var(--popover-item-hover-background, var(--sidebar-background));
+}
+.side-popup .menu-item--disabled:hover::before {
+  background: transparent;
+}
+
+/* 右键菜单 / 日期浮层 / 画布菜单（`.menu-surface`，不含 `.side-popup` 的侧栏浮层）。
+   **同样必须在 @layer 之外**：`.menu-surface` / `.menu-item:hover::before` 都是层外规则。
+   popover 浮层有自己的 `--popover-*`，这里的 `:not(.side-popup)` 保证两套变量不串。 */
+.menu-surface:not(.side-popup) {
+  background-color: var(--menu-background, var(--surface-background));
+  border-radius: var(--menu-radius, var(--radius-lg));
+  border-style: solid;
+  border-width: var(--menu-border-width, 0px);
+  border-color: var(--menu-border-color, transparent);
+  box-shadow: var(--menu-shadow);
+}
+.menu-surface:not(.side-popup) .menu-item:not(.menu-item--disabled):not(.menu-item--danger),
+.menu-surface:not(.side-popup) .menu-group-label {
+  color: var(--menu-text-color, var(--text-body));
+}
+.menu-surface:not(.side-popup) .menu-item:hover::before,
+.menu-surface:not(.side-popup) .menu-item--active::before {
+  background-color: var(--menu-item-hover-background, var(--sidebar-background));
+}
+.menu-surface:not(.side-popup) .menu-item--disabled:hover::before {
+  background: transparent;
+}
+.menu-surface:not(.side-popup) .menu-sep {
+  height: 0.5px;
+  background-color: var(--menu-divider-color, var(--border-color-default));
+}
+/* 底部头像/日期组前也是 `.menu-sep`；只收掉下边距，下面的 `py-2` 接住留白。 */
+.menu-surface:not(.side-popup) .menu-sep--meta {
+  margin-bottom: 0;
+}
+
+/* ── 统一文字按钮（share / draw / settings / confirm / 冲突条）──────────────
+   几何按 share 面板两枚按钮：32px 高、左右 16px、6px 圆角、12px/400；
+   颜色只走 --button-* token，旧组件类保留为 e2e 锚点，不再决定颜色/几何。 */
+.btn {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ height: 32px;
+ padding: 0 16px;
+ border: 1px solid transparent;
+ border-radius: 8px;
+ font-size: var(--text-sm);
+ font-weight: 400;
+ line-height: 1;
+ cursor: pointer;
+}
+.btn:disabled {
+ opacity: 0.5;
+ cursor: default;
+}
+.btn--primary {
+ background-color: var(--button-primary-background);
+ border-color: var(--button-primary-border-color);
+ color: var(--button-primary-text-color);
+}
+.btn--secondary {
+ background-color: var(--button-secondary-background);
+ border-color: var(--button-secondary-border-color);
+ color: var(--button-secondary-text-color);
+}
+.btn--danger {
+ background-color: var(--button-danger-background);
+ border-color: var(--button-danger-border-color);
+ color: var(--button-danger-text-color);
+}
+/* 回收站底部 Empty trash：保持原来的通栏 40px 形态；颜色继续走 `.btn--primary`。
+ 定义在 `.btn` 之后，避免 32px 高度把底部操作栏压矮。 */
+.trash-empty-btn {
+ width: 100%;
+ height: 40px;
+}
+
+/* Inspector token 的最终覆盖：四个 Inspector 的宽度/左侧线宽由 JSON 驱动；
+   Agent 自己的可主题化左边色保留。 */
+.discovery-panel,
+.agent-inspector,
+.ext-inspector,
+.trash-panel {
+ width: var(--inspector-width);
+ max-width: calc(100vw - 32px);
+ border-left-width: var(--inspector-divider-width);
+}
+.agent-inspector {
+ border-left-color: var(--agent-inspector-border-color);
+}
+
+.skill-toolbar {
+  @apply flex items-start justify-between gap-3;
+}
+.skill-path-block {
+  @apply min-w-0 flex-1;
+}
+.skill-path {
+  @apply block break-all text-xs text-caption;
+}
+.skill-refresh {
+  @apply shrink-0;
+}
+.skill-row {
+  @apply flex items-start gap-3 py-3 border-t border-default;
+}
+.skill-main {
+  @apply min-w-0 flex-1;
+}
+.skill-name {
+  @apply flex items-center gap-2 text-sm text-body;
+}
+.skill-description {
+  @apply mt-1 text-sm text-caption;
+}
+
+.agent-plus-wrap {
+  @apply relative shrink-0;
+}
+.agent-plus {
+  @apply w-6 h-6 flex items-center justify-center rounded-full;
+  background: var(--agent-plus-background, var(--fill-color-soft));
+  color: var(--text-caption);
+}
+.agent-plus:hover,
+.agent-plus:active {
+  background: var(--agent-plus-hover-background, var(--fill-color-soft));
+}
+.agent-skills-menu.menu-surface {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  min-width: 100px;
+  width: max-content;
+}
+.agent-skills-parent-label,
+.agent-skill-option-label {
+  @apply flex items-center gap-1.5;
+}
+.agent-skills-sub.menu-surface {
+  min-width: 200px;
+  width: max-content;
+  max-height: 256px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.agent-skill-note {
+  @apply text-xs text-placeholder;
+}
+.agent-skill-chip {
+  @apply mb-2 flex items-center gap-1.5 self-start cursor-default;
+}
+.agent-skill-chip-remove {
+  @apply flex items-center justify-center opacity-60;
+}
+.agent-skill-chip-remove:hover {
+  @apply opacity-100;
+}
+.agent-inspector > .agent-resize-handle {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 10;
+}
+
+/* 标题栏左右内边距的唯一来源；各卡不再写 pl-4/pr-4/px-3 造成重复或漂移。 */
+.card-title-bar {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.title-name-hit {
+  cursor: text;
+}
+/* 所有标题栏共用的收起/展开按钮：group 是参考实现；未选中 hover 标题栏也显示。 */
+.card-title-collapse {
+  @apply absolute top-2 right-2 w-6 h-6 flex items-center justify-center rounded
+   text-caption hover:bg-sidebar-background hover:text-body;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms;
+}
+.card-title-bar:hover .card-title-collapse,
+.card-title-collapse:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.card-title-collapse--collapsed svg {
+  transform: rotate(180deg);
+}
