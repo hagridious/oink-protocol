@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Docs gate: markdown links resolve and protocol docs do not use monorepo paths.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 
 const root = process.cwd();
 const docs = [join(root, "AGENTS.md"), join(root, "README.md")];
@@ -14,6 +14,11 @@ const walk = (dir) => {
 };
 walk(join(root, "docs"));
 const failures = [];
+for (const file of docs) {
+  if (!file.includes("/docs/")) continue;
+  if (!/^[a-z0-9][a-z0-9-]*\.md$/.test(basename(file))) failures.push(`${relative(root, file)}: doc filename must be lowercase kebab-case`);
+}
+
 for (const file of docs) {
   if (!existsSync(file)) continue;
   const text = readFileSync(file, "utf8");
