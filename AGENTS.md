@@ -23,7 +23,7 @@ cargo clippy --all-targets -- -D warnings
 ## 文档
 
 - `docs/index.md`：模块范围、消费者、版本策略。
-- `docs/contract.md`：wire 兼容规则。
+- `docs/wire-contract.md`：wire 兼容规则。
 - `README.md`：仓库定位与命令。
 
 ## 纪律
@@ -43,6 +43,13 @@ cargo clippy --all-targets -- -D warnings
 
 - 搜索：`oink-memory search "<query>" --scope oink-protocol`。
 - scope 用 `oink-protocol/src/<path>`；决定/坑/被否方案写 memory，当前契约写本仓 docs。
+
+## 闸门
+
+```bash
+node scripts/check-docs.mjs
+node scripts/check-boundaries.mjs
+```
 
 ## 边界闸门
 
