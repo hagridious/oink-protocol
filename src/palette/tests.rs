@@ -275,7 +275,10 @@ fn dark_swatches_are_black_and_the_two_zincs() {
 /// `@theme` 里定义（token 改名而表没跟上 = 色块变空；`transparent` 是 Tailwind 内建，跳过）。
 #[test]
 fn every_color_token_exists_in_theme() {
-    let css = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../style/tailwind.css"));
+    let css = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../oink-canvas/ui/style/tailwind.css"
+    ));
     for sw in &SWATCHES {
         if sw.is_default() {
             for class in [sw.card_class, sw.menu_class, sw.canvas_menu_class] {

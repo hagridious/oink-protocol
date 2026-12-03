@@ -35,7 +35,10 @@ fn theme_value(css: &str, token: &str) -> Option<String> {
 /// 只会静默产出偏色的导出图，所以由这条用例盯着。
 #[test]
 fn color_hex_matches_theme_tokens_verbatim() {
-    let css = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../style/tailwind.css"));
+    let css = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../oink-canvas/ui/style/tailwind.css"
+    ));
     for token in STROKE_COLORS {
         // 色板里的「白 / 浅灰」没有同名 --color-*，分别落在 surface / 原色 token。
         let token_name = match token {
