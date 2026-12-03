@@ -13,6 +13,7 @@ pub mod bilibili;
 pub mod card_exchange;
 pub mod color;
 pub mod draw;
+pub mod ext;
 pub mod map_embed;
 pub mod mime;
 pub mod ops;
