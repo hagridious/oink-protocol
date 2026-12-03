@@ -53,4 +53,4 @@ node scripts/check-boundaries.mjs
 
 ## 边界闸门
 
-`scripts/check-boundaries` 检查无 I/O/DB/HTTP/Leptos/Tauri 依赖；CI 必跑。
+`scripts/check-boundaries` 检查无 I/O/DB/HTTP/Leptos/Tauri 依赖；本地必跑，CI 后置（私有仓配额）。
