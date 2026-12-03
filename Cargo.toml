@@ -1,0 +1,12 @@
+[package]
+name = "oink-protocol"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Wire types, limits, events and pure helpers shared by Oink clients and daemon"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 主题签名（theme::signature）与扩展 payload 的 canonical hash 共用；纯 Rust、wasm 可编译。
+sha2 = "0.10"

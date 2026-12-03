@@ -1,0 +1,24 @@
+//! Oink 的 wire 契约与纯函数层。
+//!
+//! **边界**：本 crate 不依赖 I/O、数据库、HTTP 框架、Leptos/Tauri；wasm 与 native
+//! 都必须能编译。它只放"客户端与服务端必须逐字一致"的东西：DTO、常量、错误码、
+//! 事件名，以及两侧都要用的纯几何/文本/颜色函数。
+//!
+//! 第一步只搬运现有实现，不改 wire 形状；`oink` 根 crate 通过 `pub use` 保持旧路径。
+
+#![allow(clippy::clone_on_copy, clippy::redundant_locals)]
+
+pub mod base64;
+pub mod bilibili;
+pub mod card_exchange;
+pub mod color;
+pub mod draw;
+pub mod map_embed;
+pub mod mime;
+pub mod ops;
+pub mod palette;
+pub mod text_span;
+pub mod theme;
+pub mod theme_color;
+pub mod types;
+pub mod url_encoding;
