@@ -31,3 +31,19 @@ cargo clippy --all-targets -- -D warnings
 - 单文件 ≤2000 行；同一件事只留一份实现。
 - 测试 fixtures 放在 `tests/fixtures/`，不依赖其他仓库。
 - 发布用 semver；消费者锁 tag（当前 `protocol-v0.1.0`）。
+
+## 仓库地图
+
+- 上游：无。
+- 下游：`oink-core`、`oink-cli`、`oink-canvas`。
+- 契约：wire DTO/事件/错误码/op 类型；owner 是本仓。
+- 总览：[oink/docs/ecosystem.md](https://github.com/hagridious/oink/blob/main/docs/ecosystem.md)。
+
+## 记忆
+
+- 搜索：`oink-memory search "<query>" --scope oink-protocol`。
+- scope 用 `oink-protocol/src/<path>`；决定/坑/被否方案写 memory，当前契约写本仓 docs。
+
+## 边界闸门
+
+`scripts/check-boundaries` 检查无 I/O/DB/HTTP/Leptos/Tauri 依赖；CI 必跑。
