@@ -8,7 +8,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 
 | 模块 | 内容 |
 |---|---|
-| `types` | Board / Card / Group / Asset / Contact / Annotation / Search / Settings / 事件等 DTO |
+| `types` | Board / Card / Group / Collection / Item / Placement / Asset / Contact / Annotation / Search / Settings / 事件等 DTO |
 | `ops` | 客户端保存用的 op 类型、`GRID`、`MAX_OPS`、幂等指纹 |
 | `theme` / `theme_color` | 主题文件形状、内置种子、颜色数学 |
 | `ext` | `oink.ext/1` 的共享模型：abi、action、limits、model、poster |

@@ -1776,6 +1776,9 @@ pub use plugins::*;
 // 设置页 Skills 的 wire 形状（features/29）：文件是技能权威，这里只描述列表/开关。
 pub mod skills;
 pub use skills::*;
+// 通用数据面（collections / items / placements / views / events）：画布之外的 REST 主契约。
+pub mod store;
+pub use store::*;
 
 #[cfg(test)]
 mod tests;
