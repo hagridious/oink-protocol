@@ -1,6 +1,6 @@
 [package]
 name = "oink-protocol"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "Wire types, limits, events and pure helpers shared by Oink clients and daemon"

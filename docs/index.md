@@ -23,4 +23,4 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 
 ## 版本
 
-当前 `0.1.0`。消费者用 git tag `protocol-v0.1.0`；新增字段按 semver minor，破坏性变更走 major。
+当前 `0.1.1`。core / canvas 暂时用本地 path 依赖；最终整改后锁 git tag `protocol-v0.1.1`。新增字段按 semver minor，破坏性变更走 major。
