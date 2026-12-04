@@ -1,12 +1,10 @@
 //! Host-owned `auto` poster: what an extension card shows when no plugin is running.
-//! `model` and `svg` are pure; the poster cache key is built from their inputs.
-
-use std::collections::HashSet;
+//! `svg` is pure; the poster cache key is built from its inputs. `model(&Card, …)` needs the
+//! canvas view model and lives in `oink-canvas` (`ui/src/ext/poster.rs`).
 
 use serde_json::Value;
 
 use crate::ext::model::Ui;
-use crate::types::{Card, ext_kind_parts};
 
 /// One poster body (the PUT contract) is at most 1 MiB.
 pub const MAX_POSTER_BYTES: usize = 1024 * 1024;
@@ -160,133 +158,6 @@ impl PosterTheme {
             font_family: String::new(),
         }
     }
-}
-
-/// Build the poster model from the card and its card type (`None` = extension gone).
-pub fn model(card: &Card, source: Option<PosterSource<'_>>) -> PosterModel {
-    let Some(source) = source else {
-        // Uninstalled: no schema, no title path. Show the type id and whatever scalar values the
-        // payload still has, so the card stays readable until the extension is installed again.
-        let label = kind_fallback(card);
-        return PosterModel {
-            title: label.clone(),
-            kind_label: label,
-            lines: generic_lines(card.data.get("payload").unwrap_or(&Value::Null)),
-            accent: card.color.clone(),
-        };
-    };
-    let payload = card.data.get("payload").unwrap_or(&Value::Null);
-    let title = payload_at(payload, source.title_path)
-        .filter(|text| !text.trim().is_empty())
-        .map(|text| text.trim().to_string())
-        .unwrap_or_else(|| source.type_name.to_string());
-    PosterModel {
-        title: truncate(&title, MAX_TITLE_CHARS),
-        kind_label: source.type_name.to_string(),
-        lines: lines_for(payload, &source),
-        accent: card.color.clone(),
-    }
-}
-
-/// Schema-less fallback: the first scalars in canonical (key-sorted) payload order.
-fn generic_lines(payload: &Value) -> Vec<String> {
-    let Some(map) = payload.as_object() else {
-        return Vec::new();
-    };
-    let mut lines = Vec::new();
-    for value in map.values() {
-        if lines.len() == MAX_LINES {
-            break;
-        }
-        if let Some(line) = scalar_line(value) {
-            lines.push(line);
-        }
-    }
-    lines
-}
-
-/// Read a `payload.a.b` path; only the title path uses it.
-fn payload_at(payload: &Value, path: Option<&str>) -> Option<String> {
-    let node = crate::ext::abi::payload_path(payload, path?)?;
-    Some(node.as_str().unwrap_or_default().to_string())
-}
-
-fn kind_fallback(card: &Card) -> String {
-    let raw = card.kind.as_str();
-    ext_kind_parts(raw)
-        .map(|(_, card_type)| card_type.to_string())
-        .unwrap_or_else(|| raw.to_string())
-}
-
-/// `ui.order` first (the author's reading order), then the remaining schema properties.
-fn lines_for(payload: &Value, source: &PosterSource<'_>) -> Vec<String> {
-    let Some(properties) = source
-        .schema
-        .and_then(|schema| schema.get("properties"))
-        .and_then(Value::as_object)
-    else {
-        return Vec::new();
-    };
-    let title_key = source
-        .title_path
-        .and_then(|path| path.strip_prefix("payload."))
-        .and_then(|rest| rest.split('.').next());
-    let hidden: HashSet<&str> = source
-        .ui
-        .map(|ui| ui.hidden.iter().map(String::as_str).collect())
-        .unwrap_or_default();
-    let mut keys: Vec<&str> = Vec::new();
-    if let Some(ui) = source.ui {
-        for key in &ui.order {
-            if properties.contains_key(key) && !keys.contains(&key.as_str()) {
-                keys.push(key);
-            }
-        }
-    }
-    for key in properties.keys() {
-        if !keys.contains(&key.as_str()) {
-            keys.push(key);
-        }
-    }
-    let mut lines = Vec::new();
-    for key in keys {
-        if lines.len() == MAX_LINES {
-            break;
-        }
-        if Some(key) == title_key || hidden.contains(key) {
-            continue;
-        }
-        let Some(line) = payload.get(key).and_then(scalar_line) else {
-            continue;
-        };
-        lines.push(line);
-    }
-    lines
-}
-
-/// One display line per scalar value; booleans stay out because they read as noise without their key.
-fn scalar_line(value: &Value) -> Option<String> {
-    let text = match value {
-        Value::String(text) => text.trim().to_string(),
-        Value::Number(number) => number
-            .to_string()
-            .strip_suffix(".0")
-            .map(str::to_string)
-            .unwrap_or_else(|| number.to_string()),
-        _ => return None,
-    };
-    if text.is_empty() {
-        return None;
-    }
-    Some(truncate(&text, MAX_LINE_CHARS))
-}
-
-fn truncate(text: &str, max: usize) -> String {
-    let mut out: String = text.chars().take(max).collect();
-    if text.chars().count() > max {
-        out.push('…');
-    }
-    out
 }
 
 /// Deterministic for identical inputs; the cache key depends on it.

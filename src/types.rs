@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 /// **画布参考线样式**：三态（关 / 点阵 / 方格纸），三者互斥；方格纸细线 0.5px、粗线 1px。
 ///
-/// **唯一权威是 `boards.grid_style`**；布尔列 `show_dot_grid` 只是派生镜像（老客户端与还没升级的 `.oink` 仍读它，见 [`CanvasGrid::legacy_flag`]）。读侧一律走 [`Board::grid`]。
+/// **唯一权威是 `boards.grid_style`**；布尔列 `show_dot_grid` 只是派生镜像（老客户端与还没升级的 `.oink` 仍读它，见 [`CanvasGrid::legacy_flag`]）。读侧一律走画布仓的 `Board::grid`。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CanvasGrid {
     /// 关（不画任何参考线）
@@ -46,7 +46,7 @@ impl CanvasGrid {
 
     /// **"权威列 + 布尔回退"这条读规则的唯一实现**：非空 `grid_style` 认它（认不出 → 关，不猜）；缺失/空 → 回退布尔列（还没回填的行、没有 `grid_style` 的 `.oink`）。
     ///
-    /// **两处共用**：[`Board::grid`] 与分享导入预览的 `share::ImportBoardMeta::grid`（那块板还没落库，只有一份 JSON），别在任一处手抄这条 if-else。
+    /// **两处共用**：画布仓的 `Board::grid` 与分享导入预览的 `share::ImportBoardMeta::grid`（那块板还没落库，只有一份 JSON），别在任一处手抄这条 if-else。
     pub fn resolve(style: Option<&str>, show_dot_grid: bool) -> Self {
         match style {
             Some(s) if !s.is_empty() => Self::from_name(s),
@@ -62,248 +62,9 @@ impl CanvasGrid {
     }
 }
 
-/// **header dock 最多放几枚**（含 Spotlight 入口）：服务端重排上限、store 的 pin 封顶、header 渲染共用。
-pub const MAX_DOCK_BOARDS: usize = 12;
-
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct Board {
-    pub id: String,
-    pub name: String,
-    /// 父画板 id；None = 根画板（home）。
-    #[serde(default)]
-    pub parent_id: Option<String>,
-    /// 画板图标在父画布上的逻辑坐标（根画板为 None）。
-    #[serde(default)]
-    pub x: Option<f64>,
-    #[serde(default)]
-    pub y: Option<f64>,
-    #[serde(default)]
-    pub w: Option<f64>,
-    /// 软删除时间戳；非 None 表示在回收站。
-    #[serde(default)]
-    pub deleted_at: Option<i64>,
-    pub sort_order: i64,
-    pub created_at: i64,
-    pub updated_at: i64,
-    /// 画板图标背景色（右键菜单设置；None=默认封面底色）。
-    #[serde(default)]
-    pub color: Option<String>,
-    /// 画板图标位置锁定（锁定时不可拖拽）。
-    #[serde(default)]
-    pub locked: bool,
-    /// 是否固定到 header 右缘的 dock（右键菜单「Pin to Dock」）。
-    ///
-    /// 纯展示偏好，**不影响树的顺序、也不影响 Spotlight 列表**（固定项仍会被搜索到）；
-    /// 回收站里的板不进 `store.boards`，恢复后自然回到 dock。
-    #[serde(default)]
-    pub pinned: bool,
-    /// **dock 的追加顺序**：第一次固定时写 `now`，之后保持不变；取消固定清空。
-    ///
-    /// dock 的排列 = **Spotlight 固定第一**，固定板按这个时间升序（后固定的排右边）。
-    /// 没有它就只能靠树顺序/板表顺序，那和"pin 过来的顺序"是两件事。
-    #[serde(default)]
-    pub pinned_at: Option<i64>,
-    /// **dock 的显式顺序**（只在 `pinned = true` 时有值；Home 固定后也参与）。
-    ///
-    /// 第一次固定时取当前最大值 + 1，之后由拖动重排改写；`null` = 旧数据，
-    /// header 回退到 `pinned_at`。它取代了"只能按固定时间追加"的旧口径。
-    #[serde(default)]
-    pub dock_order: Option<i64>,
-    /// 画板图标叠放顺序（右键 Bring to Front / Send to Back）。
-    #[serde(default)]
-    pub z: f64,
-    /// 画板图标内容（icon 系统）：None=灰块；"text:xxx"=文字 icon（**≤5 字符**，
-    /// 见 [`TEXT_ICON_MAX_CHARS`]）；"asset:<id>"=用户上传图片（存 assets/icons/）。
-    #[serde(default)]
-    pub icon: Option<String>,
-    /// 画布背景色 token（画布右键菜单设置；None=默认浅底）。
-    #[serde(default)]
-    pub canvas_bg: Option<String>,
-    /// 是否显示画布点阵（画布右键菜单设置；默认 true=显示）。
-    ///
-    /// **它只是派生镜像**：画布参考线的**权威**是 [`Board::grid_style`]，
-    /// 本字段只为"老客户端读到的仍是'有网格/没网格'"与还没升级的 `.oink` 保留（写入口自动同步）。
-    /// 读侧判据一律走 [`Board::grid`]。
-    #[serde(default = "default_true")]
-    pub show_dot_grid: bool,
-    /// **画布参考线样式**：`None`/`""` = 关、`"dots"` = 点阵、`"graph"` = 方格纸（细 0.5px + 粗 1px）。
-    /// **这是唯一权威**（见 [`CanvasGrid`]）；`show_dot_grid` 由它派生。
-    #[serde(default)]
-    pub grid_style: Option<String>,
-    /// **上次离开这块板时的画布缩放**（0.5..2.0；`None` = 没记录，打开用 1.0）。
-    /// 与 `canvas_pan_x/y` 一起构成视口持久化，刷新/切回这块板时恢复。
-    #[serde(default)]
-    pub canvas_zoom: Option<f64>,
-    /// 上次视口平移 x（CSS px；`None` = 没记录，回落 0）。
-    #[serde(default)]
-    pub canvas_pan_x: Option<f64>,
-    /// 上次视口平移 y（CSS px；`None` = 没记录，回落 0）。
-    #[serde(default)]
-    pub canvas_pan_y: Option<f64>,
-    /// **该画板自身的卡片数**（不含子画板），**只在列表类接口里有值**：
-    /// `GET /api/boards`（活卡数）与 `GET /api/trash`（回收站板 → 已删卡数，口径与画板软删态一致）。
-    /// 其它接口（`PATCH` 返回、容器预览合成行）不计算 → `None`，前端据此不显示那一行
-    /// （不要用 0 冒充"未知"）。见 `docs/features/02-boards.md` / `15-trash.md`。
-    #[serde(default)]
-    pub card_count: Option<i64>,
-}
-
-impl Board {
-    /// **画布参考线样式的唯一读入口**：权威是 `grid_style`；该字段**缺失或空**时回退布尔列
-    /// （还没回填的行、没有 `grid_style` 的 `.oink`）；**给了值但认不出** → 当"关"（不猜）。
-    pub fn grid(&self) -> CanvasGrid {
-        CanvasGrid::resolve(self.grid_style.as_deref(), self.show_dot_grid)
-    }
-}
-
-/// **方格纸小格边长**（世界单位）：细线每 20px、粗线每 5 格 = 100px。
-/// 只决定参考线纹理的密度；卡片/列宽吸附仍统一 `GRID` = 10px。
-pub const GRAPH_CELL: f64 = 20.0;
-
 /// **子画板图标的占位尺寸**（图标 64×64 + 名字区按 96 高估算），画布包围盒/世界大小的口径。
 pub const BOARD_ICON_W: f64 = 64.0;
 pub const BOARD_ICON_H: f64 = 96.0;
-
-/// **卡片集合的世界包围盒**（`(min_x, min_y, max_x, max_y)`；空集合 → `(MAX, MAX, MIN, MIN)`）。
-///
-/// **为什么放在 `types`**：`canvas` 模块整体是 `#[cfg(target_arch = "wasm32")]`，纯几何在里面原生 target 上跑不了单测，而这条规则最需要守卫（先例：`export_canvas_size`）。
-///
-/// `fallback_h`：没实测到高度的卡用它（调用方传 `store::UNMEASURED_CARD_H`；`types` 不能依赖 `store`，会成环，所以从参数进来）。
-pub fn cards_bounds(
-    cards: &[Card],
-    heights: &std::collections::HashMap<String, f64>,
-    fallback_h: f64,
-) -> (f64, f64, f64, f64) {
-    let mut min_x = f64::MAX;
-    let mut min_y = f64::MAX;
-    let mut max_x = f64::MIN;
-    let mut max_y = f64::MIN;
-    for c in cards {
-        let w = c.w.unwrap_or(DEFAULT_CARD_W);
-        let h = heights.get(&c.id).copied().unwrap_or(fallback_h);
-        min_x = min_x.min(c.x);
-        min_y = min_y.min(c.y);
-        max_x = max_x.max(c.x + w);
-        max_y = max_y.max(c.y + h);
-    }
-    (min_x, min_y, max_x, max_y)
-}
-
-/// 画布面外扩边距（世界单位）。
-pub const CANVAS_MARGIN: f64 = 16.0;
-
-/// **画布面边界**（世界坐标）：最小 = 可见区，内容超出时按 [`CANVAS_MARGIN`] 外扩。
-///
-/// `current_board` 为空 = 预览：不按父板过滤子画板图标。
-pub fn canvas_bounds_for(
-    cards: &[Card],
-    heights: &std::collections::HashMap<String, f64>,
-    boards: &[Board],
-    current_board: &str,
-    viewport: (f64, f64),
-    zoom: f64,
-    fallback_h: f64,
-) -> (f64, f64, f64, f64) {
-    let (vw, vh) = viewport;
-    let view_w = vw / zoom;
-    let view_h = vh / zoom;
-    let mut min_x = 0.0f64;
-    let mut min_y = 0.0f64;
-    let mut max_x = view_w;
-    let mut max_y = view_h;
-    let (cmin_x, cmin_y, cmax_x, cmax_y) = cards_bounds(cards, heights, fallback_h);
-    if cmin_x != f64::MAX {
-        min_x = min_x.min(cmin_x);
-        min_y = min_y.min(cmin_y);
-        max_x = max_x.max(cmax_x);
-        max_y = max_y.max(cmax_y);
-    }
-    let (bmin_x, bmin_y, bmax_x, bmax_y) = if current_board.is_empty() {
-        boards_bbox(boards.iter())
-    } else {
-        boards_bbox(boards.iter().filter(|b| b.parent_id.as_deref() == Some(current_board)))
-    };
-    if bmin_x != f64::MAX {
-        min_x = min_x.min(bmin_x);
-        min_y = min_y.min(bmin_y);
-        max_x = max_x.max(bmax_x);
-        max_y = max_y.max(bmax_y);
-    }
-    (
-        min_x - if min_x < 0.0 { CANVAS_MARGIN } else { 0.0 },
-        min_y - if min_y < 0.0 { CANVAS_MARGIN } else { 0.0 },
-        max_x + if max_x > view_w { CANVAS_MARGIN } else { 0.0 },
-        max_y + if max_y > view_h { CANVAS_MARGIN } else { 0.0 },
-    )
-}
-
-/// **任意一批画板图标的包围盒**（含"只算当前画板的孩子"这类过滤场景；空 → `(MAX, MAX, MIN, MIN)`）。
-pub fn boards_bbox<'a>(boards: impl Iterator<Item = &'a Board>) -> (f64, f64, f64, f64) {
-    let (mut min_x, mut min_y, mut max_x, mut max_y) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
-    for b in boards {
-        let x = b.x.unwrap_or(0.0);
-        let y = b.y.unwrap_or(0.0);
-        min_x = min_x.min(x);
-        min_y = min_y.min(y);
-        max_x = max_x.max(x + BOARD_ICON_W);
-        max_y = max_y.max(y + BOARD_ICON_H);
-    }
-    (min_x, min_y, max_x, max_y)
-}
-
-/// **这张卡挂着附件吗？**
-///
-/// 判据**只有这一处**，同一个名单不能在别处再抄一份，更不能写进 SQL（`cards WHERE kind IN ('image','file')`）：硬删画板时若只认 image，**`file` 卡的附件会泄漏**（`db.rs` 里留着那条注释）。
-///
-/// 依据是 `CardKind` 变体上的契约注释（`docs/contract/data/storage.md` 同源）：`Image` / `File` 的 `data = {"assetId", …}`（字节存 `assets/`）；`Draw` **不算**（`strokes` 矢量 JSON 就在 `cards.data` 里）；其余 kind 没有附件。
-pub fn card_asset_id(card: &Card) -> Option<&str> {
-    if !card.kind.carries_asset() {
-        return None;
-    }
-    card.data.get("assetId").and_then(|v| v.as_str())
-}
-
-/// 卡片引用的全部真实附件（目前每种卡最多一个 `assetId`）。
-/// 引用计数/清理必须用这一份，避免附件在删卡后泄漏。
-pub fn card_asset_ids(card: &Card) -> Vec<&str> {
-    card_asset_id(card).into_iter().collect()
-}
-
-/// URL 卡的展示变体（`kind=link` 的 `data.view`）。
-///
-/// `media` 是变体专属字段的容器（`provider` / `embedUrl`，未来可加），
-/// 顶层只放所有 URL 卡共用的字段。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LinkView {
-    Link,
-    Video,
-    Map,
-}
-
-impl LinkView {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            LinkView::Link => "link",
-            LinkView::Video => "video",
-            LinkView::Map => "map",
-        }
-    }
-
-    /// 缺失或未知的 `view` 一律回落 link（前向兼容）。
-    pub fn from_data(data: &serde_json::Value) -> Self {
-        match data.get("view").and_then(|v| v.as_str()) {
-            Some("video") => LinkView::Video,
-            Some("map") => LinkView::Map,
-            _ => LinkView::Link,
-        }
-    }
-}
-
-/// 一个 URL 卡应有的展示变体：只看 `data.view`。
-pub fn link_view_of(card: &Card) -> LinkView {
-    LinkView::from_data(&card.data)
-}
 
 impl CardKind {
     /// **URL 类卡**：只有 `link`，`data.url` 就是"这张卡指向哪里"。
@@ -311,7 +72,7 @@ impl CardKind {
         self == CardKind::Link
     }
 
-    /// 见 [`card_asset_id`]：只有这两种 kind 的 `data.assetId` 指向 `assets/` 里的真实文件。
+    /// 只有这两种 kind 的 `data.assetId` 指向 `assets/` 里的真实文件（读它的是画布的 `card_asset_id`）。
     ///
     /// **刻意写成 `match` 而不是 `matches!` 通配套子**：加新 kind 时编译器会因不穷尽而提醒你
     /// 想一遍"它有附件吗"（与同文件的 `as_str` / `from_name` 同一手法）。
@@ -321,37 +82,6 @@ impl CardKind {
             CardKind::Note | CardKind::Link | CardKind::Draw | CardKind::Table | CardKind::Ext(_) => false,
         }
     }
-}
-
-/// **叠放阶梯的"当前顶层"**。
-///
-/// 卡片与画板图标**共用同一把阶梯**（两边各算各的 max 会让板与卡互相重叠）；这里只留算术，**作用域由调用方给**（谁在这张画布上，就只算谁）。
-pub fn top_z(cards_z: impl Iterator<Item = f64>, boards_z: impl Iterator<Item = f64>) -> f64 {
-    let c = cards_z.fold(0.0, f64::max);
-    let b = boards_z.fold(0.0, f64::max);
-    c.max(b)
-}
-
-/// 共用阶梯的**下一个**置顶值（= 顶层 + 1；前端新建/复制卡片、服务端建板都用它）。
-pub fn next_z(cards_z: impl Iterator<Item = f64>, boards_z: impl Iterator<Item = f64>) -> f64 {
-    top_z(cards_z, boards_z) + 1.0
-}
-
-/// 共用阶梯的**最底层**（置底：落到本画布现有实体之下；两个方向口径一致，与 [`top_z`] 对称）。
-///
-/// **作用域由调用方给**（见 `store::stack::canvas_scope`）。**取全库画板的 z 是错的**：它与置顶/新建不是同一个作用域，会把东西顶到不该去的位置。**空画布 → `0.0`**。
-pub fn bottom_z(cards_z: impl Iterator<Item = f64>, boards_z: impl Iterator<Item = f64>) -> f64 {
-    let c = cards_z.fold(f64::MAX, f64::min);
-    let b = boards_z.fold(f64::MAX, f64::min);
-    let m = c.min(b);
-    if m == f64::MAX { 0.0 } else { m }
-}
-
-/// **拖拽落点的插入下标**：每行 `(top, bottom)`（客户端坐标，**顺序 = 视觉顺序**）+ 指针 y → "插到第几行之前"（= 行数 = 落到末尾）。
-///
-/// **规则只有这一条**：拿每行中线比指针 y：中线在指针之上就插到该行之前，全在下面 → 末尾。组内成员行（`store/group.rs`）必须走这一份：落点线已共用 `.drop-line`，算法也不该分家。
-pub fn insertion_index(rows: impl Iterator<Item = (f64, f64)>, y: f64) -> usize {
-    rows.filter(|(top, bottom)| y > top + (bottom - top) / 2.0).count()
 }
 
 fn default_true() -> bool {
@@ -837,40 +567,6 @@ pub const DEFAULT_CARD_W: f64 = 300.0;
 /// group 容器默认宽（比普通卡宽 20px：成员区要容下 300 的成员卡而不显得局促）。
 pub const GROUP_DEFAULT_W: f64 = 340.0;
 
-/// 卡片**通用缩放手柄**的最小宽度（单一来源）：其余卡 180 / image 30 / draw 30 / group 220；move/up 都按类型算，避免两处漂移。
-/// Table 也走通用手柄，但宽高上限 = 内容总宽/总高。
-pub fn card_min_w(kind: CardKind) -> f64 {
-    match kind {
-        CardKind::Image => 30.0,
-        // Draw 画笔卡最小宽 30（10 的倍数，随画布网格；高度随比例自适应）
-        CardKind::Draw => 30.0,
-        _ => 180.0, // note / link / file
-    }
-}
-
-/// 各 kind 的**默认卡宽**（新建 / 粘贴 URL / 导入共用一份口径）：
-/// group 340、table 300，其余带盒子的卡 300；draw 的实际宽由笔迹包围盒决定。
-pub fn card_default_w(kind: CardKind) -> f64 {
-    match kind {
-        CardKind::Table => table::DEFAULT_TABLE_W,
-        _ => DEFAULT_CARD_W,
-    }
-}
-
-/// 画板图标（子画板在父画布上那块）的默认宽，`POST /api/boards` 与 MCP 的 `create_board` 同用：glyph 固定 64×64（`src/board.rs`），这个宽度是它在父画布上占的**落点范围**，也是"新板放在现有内容右侧"的计算依据。
-pub const DEFAULT_BOARD_W: f64 = 160.0;
-
-/// 画布缩放上下限（前端滚轮/键盘、服务端视口校验共用这一份）。
-pub const CANVAS_ZOOM_MIN: f64 = 0.5;
-pub const CANVAS_ZOOM_MAX: f64 = 2.0;
-
-/// 画布缩放**落库精度**：一位小数（1 / 1.1 / 1.2 / 2.1 …）。
-/// 实时滚轮/捏合仍可连续缩放；只在保存到 `boards.canvas_zoom` 与重新载入时量化，
-/// 避免库里出现 1.0020516323065198 这种噪声值。
-pub fn zoom_to_tenth(zoom: f64) -> f64 {
-    (zoom * 10.0).round() / 10.0
-}
-
 // ───────────── 本地文件类型白名单与判定（唯一来源） ─────────────
 //
 // 这张白名单只能有一份：sidebar 的处理器判定与 `<input accept>` 串、undo 的粘贴判定、`cards/file.rs` 的
@@ -1021,33 +717,6 @@ pub fn upload_kind(ext: &str, mime: &str) -> UploadKind {
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct Card {
-    pub id: String,
-    pub board_id: String,
-    pub kind: CardKind,
-    pub x: f64,
-    pub y: f64,
-    pub w: Option<f64>,
-    pub h: Option<f64>,
-    pub color: Option<String>,
-    pub z_index: i64,
-    pub data: serde_json::Value,
-    /// 软删除时间戳；非 None 表示在回收站中。
-    #[serde(default)]
-    pub deleted_at: Option<i64>,
-    pub created_at: i64,
-    pub updated_at: i64,
-}
-
-impl Card {
-    /// 从 data JSON 读取 note 文本（其他类型返回空串）。
-    pub fn text(&self) -> String {
-        self.data.get("text").and_then(|v| v.as_str()).unwrap_or("").to_string()
-    }
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
 pub struct Asset {
     pub id: String,
     pub filename: String,
@@ -1098,16 +767,6 @@ pub struct RecentBrand {
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct RecentBrands {
     pub items: Vec<RecentBrand>,
-}
-
-/// 回收站内容：软删除的画板（含子树）与卡片。
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct TrashPayloads {
-    pub boards: Vec<Board>,
-    pub cards: Vec<Card>,
-    #[serde(default)]
-    pub groups: Vec<Group>,
 }
 
 /// 全局搜索**一条卡片命中**（`GET /api/search`，features/24-search.md）。
@@ -1232,29 +891,6 @@ fn default_agent_inspector_width() -> f64 {
     400.0
 }
 
-// ---------------------------------------------------------------- 图片栅格化的画布尺寸上限
-
-/// canvas 的**面积上限**（Chrome 约 268M 像素，取 250M 留余量）。
-pub const EXPORT_MAX_PIXELS: f64 = 250_000_000.0;
-/// canvas 的**单边上限**（Chrome 是 65535；取 32768 留足余量，仍远大于任何正常板）。
-pub const EXPORT_MAX_EDGE: f64 = 32_768.0;
-
-/// **图片栅格化的画布尺寸**（纯函数 → 原生单测）：世界包围盒 + 请求倍率 → `(有效倍率, 宽, 高)`。
-///
-/// - 倍率只会**往下**收（没触到上限时原样返回）；上限取面积 [`EXPORT_MAX_PIXELS`] 与单边 [`EXPORT_MAX_EDGE`] 更紧的那条（只守面积的话，"又长又窄"的板照样建不出 canvas）。
-/// - **允许收到 1.0 以下**：大而分散的板导成一张小图，也比按超限尺寸建 canvas（`toBlob` 失败或挂到 20s 超时）强。**别把倍率钳回 ≥1.0**：那等于对"世界包围盒本身超限"的板（卡片离原点约 1.6 万 px 以上就会）没有保护。
-pub fn export_canvas_size(world_w: f64, world_h: f64, scale: f64) -> (f64, u32, u32) {
-    let world_w = world_w.max(1.0);
-    let world_h = world_h.max(1.0);
-    let cap = (EXPORT_MAX_PIXELS / (world_w * world_h))
-        .sqrt()
-        .min(EXPORT_MAX_EDGE / world_w.max(world_h));
-    // 请求倍率异常（NaN / 0 / 负数）时按 1x 处理，宁可小，也不建一张荒唐的 canvas
-    let requested = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
-    let eff = requested.min(cap);
-    (eff, (world_w * eff).ceil() as u32, (world_h * eff).ceil() as u32)
-}
-
 // ---------------------------------------------------------------- 事件流（SSE）的 wire 形状
 
 /// **MCP 端点的公开路径**（挂在 `/api` 下），**唯一来源**：HTTP 配置片段（`routes::mcp`）、stdio 桥拼的地址、凭据判定（`auth::requires_token` 用 [`MCP_SUB_PATH`]）都从它来（各写一遍字面量时，路由一改就会有两条路悄悄指向 404）。
@@ -1266,7 +902,7 @@ pub const MCP_SUB_PATH: &str = "/mcp";
 
 // **为什么这三个类型和三个事件名住在这里**：它们是**两端共用的契约**，服务端 `server::events` 发、客户端 `store::events` 收。
 // 两边各写一份时，服务端改个字段名**编译期毫无反应**，客户端只会静默退化（"正在读"或"文档刷新变 no-op"）。
-// 与 `Card` / `AgentSettings` / `McpClientConfig` 同一口径：**跨端 wire 形状放 `types.rs`**。
+// 与 `AgentSettings` / `McpClientConfig` 同一口径：**跨端 wire 形状放 `types.rs`**（画布的 `Card` 是不跨端的视图模型，住画布仓）。
 
 /// `cards-changed`：某块板的卡片变了（可补发，带全局 `id:`）。
 pub const EVENT_CARDS_CHANGED: &str = "cards-changed";
@@ -1677,86 +1313,6 @@ fn default_max_output_tokens() -> u32 {
 /// 见 [`LlmConfig::context_window`]。**1M = 1 000 000**（十进制）：设置页那个框写的就是 `1M`（`tokens::format_token_count`），若按 1024² 存成 1 048 576，界面显示成 `1048576`，与用户写的不一致。
 fn default_context_window() -> u32 {
     1_000_000
-}
-
-/// **侧栏上下文工具的边框口径**：边框 = 这个按钮指的东西现在在卡面上看得见。
-///
-/// | 工具 | 亮（有边框） | 灭（没有边框） |
-/// |---|---|---|
-/// | [`CardTool::Description`]（link） | Description 文本（data 键 **`description`**）非空**且**没被 `hideDescription` 隐藏 | 没有简介 / 被关掉 |
-/// | [`CardTool::Description`]（image） | Description 区域展开（`hideDescription` 为 false；文字可空） | 默认隐藏 / 被关掉 |
-/// | [`CardTool::Cover`]（link） | `coverUrl` 非空**且**没被 `hideCover` 隐藏 | 没抓到封面 / 被关掉 |
-///
-/// 纯逻辑住这里（不依赖 wasm）→ 原生单测 `types/tests.rs::card_tool_border_follows_visibility`。
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum CardTool {
-    Description,
-    Cover,
-}
-
-impl CardTool {
-    /// 见上表：`true` = 这个按钮该带边框。
-    pub fn shown_on(self, card: &Card) -> bool {
-        // 空串与只有空白都算"没有"（卡面渲染出来是一片空白，亮着只会骗人）
-        let has_text = |key: &str| {
-            card.data
-                .get(key)
-                .and_then(|v| v.as_str())
-                .is_some_and(|s| !s.trim().is_empty())
-        };
-        let hidden = |key: &str| card.data.get(key).and_then(|v| v.as_bool()).unwrap_or(false);
-        // URL 卡的 Description / Cover 只属于 link face；video/map 没有这两件工具。
-        if card.kind == CardKind::Link && link_view_of(card) != LinkView::Link {
-            return false;
-        }
-        match self {
-            // Image 的 Description 是"区域展开"开关（默认隐藏），有文字不是前提；
-            // Link 仍保持"有简介且没隐藏才亮"。
-            CardTool::Description if card.kind == CardKind::Image => !card
-                .data
-                .get("hideDescription")
-                .and_then(|v| v.as_bool())
-                .unwrap_or(true),
-            CardTool::Description => has_text("description") && !hidden("hideDescription"),
-            CardTool::Cover => has_text("coverUrl") && !hidden("hideCover"),
-        }
-    }
-}
-
-/// **色板（"卡面底色"）对哪些 kind 有意义**，侧栏 Color 工具怎么显隐就读这一条判据（约束 18③：同一件事只有一份实现；纯逻辑住这里 → 原生单测 `types::tests` 钉住）。**右键菜单不给色板**，判据只服务侧栏 Color 的显隐。
-///
-/// **两个 kind 不给卡面底色**（产品决定）：`video` / `map` 内容区固定白底展示媒体，着色破坏可读性；`group` 固定白底壳 + 灰底成员区，着色破坏层级，**内容区底色**走 Color 工具那条独立通道。其余 kind（note / link / image / file / draw）有。
-/// **哪些卡有"从网页重取原始内容"这件事**（link/video/map 的 url 类卡，侧栏有一枚重试按钮，点后重新获取 fav/封面图/title/description 这些原始内容）。
-///
-/// 判据只看 kind，这三种卡存的都是**一个外链**，而 `title` / `description` / `faviconUrl` / `coverUrl` 四个字段都是从那个页面抓来的（`POST /api/fetch-meta`，服务端实现 `fetch_meta`）。**`image` / `file` 不算**：它们的字节在本地 `assets/` 里，没有"外面那份"可重取。
-///
-/// 前端（侧栏 Refresh 按钮）与服务端（`create_cards` 建完卡顺手抓一次）**共用这一份判据**，别再各写一个 `matches!`。
-pub fn card_refetchable(kind: CardKind) -> bool {
-    kind == CardKind::Link
-}
-
-/// 这三种卡里**从页面抓来的那四个字段**（顺序 = 界面上从上到下的顺序）。
-///
-/// 与 `server::share::url_fields` 的关系：那个是**协议白名单**（容器进出时哪些键必须 https，还包含 `embedUrl`）；这个只列**抓取会覆盖的键**。
-pub const CARD_FETCHED_FIELDS: [&str; 4] = ["title", "description", "faviconUrl", "coverUrl"];
-
-pub fn card_color_applies(kind: CardKind) -> bool {
-    kind != CardKind::Table
-}
-
-/// 侧栏 Color 的判据（带 data）：URL 卡只有 `view=link` 可以换底色；video/map 固定白底。
-pub fn card_color_applies_to(card: &Card) -> bool {
-    if card.kind == CardKind::Link {
-        link_view_of(card) == LinkView::Link
-    } else {
-        card_color_applies(card.kind)
-    }
-}
-
-/// **没设 `color` 时，这张卡是不是真透明**（draw 的 SVG 笔迹、image 图片）。
-/// 其余可上色卡片缺省是白卡。侧栏色板的“默认圈哪一枚 / 白块写什么”按它分流。
-pub fn card_color_defaults_transparent(kind: CardKind) -> bool {
-    matches!(kind, CardKind::Draw | CardKind::Image)
 }
 
 // 日期/日历的纯逻辑（校验、历法、分桶）：日历控件与 Table Date 单元格共用，
