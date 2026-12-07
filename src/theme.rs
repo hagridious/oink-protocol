@@ -1364,10 +1364,7 @@ mod tests {
             ),
             (
                 "nord",
-                include_str!(concat!(
-                    env!("CARGO_MANIFEST_DIR"),
-                    "/tests/fixtures/theme-nord.json"
-                )),
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/theme-nord.json")),
             ),
             (
                 "github-dark",

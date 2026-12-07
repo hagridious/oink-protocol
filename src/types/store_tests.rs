@@ -57,8 +57,5 @@ fn store_event_renames_type() {
     }))
     .unwrap();
     assert_eq!(event.event_type, "item.created");
-    assert_eq!(
-        serde_json::to_value(&event).unwrap()["type"],
-        "item.created"
-    );
+    assert_eq!(serde_json::to_value(&event).unwrap()["type"], "item.created");
 }
