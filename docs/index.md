@@ -9,14 +9,14 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | 模块 | 内容 |
 |---|---|
 | `types` | 通用 wire：`Collection` / `Item` / `Placement` / `StoreEvent`、`CardKind` / `GroupMemberKind`（冻结格式字段）、`Asset` / `Contact` / `Annotation` / `Search` / `Settings` / 事件等 DTO，以及 `tidy` 的共享参数与列数算术 |
-| `ops` | 客户端与服务端共用的算术：`GRID`、`MAX_OPS`、`COPY_OFFSET`、FNV-1a 指纹 |
+| `ops` | `Op` / `CardPatch` / `GroupPatch` / `GroupMember` 的 wire DTO，以及 `GRID`、`MAX_OPS`、`COPY_OFFSET`、FNV-1a 指纹 |
 | `theme` / `theme_color` | 主题文件形状、内置种子、颜色数学 |
 | `ext` | `oink.ext/1` 的共享模型：abi、action、limits、model、poster（`poster::svg` / 主题 / 字节判别；`poster::model(&Card)` 在画布仓） |
 | `mime` / `base64` / `url_encoding` / `text_span` | 跨端唯一实现的小工具 |
 | `bilibili` / `map_embed` / `draw` / `palette` | 纯识别、几何、色板 |
 
-**不在本仓**：画布视图模型（`Board` / `Card` / `Group` / `GroupMember`）与依赖它们的 UI helper
-（`ops` 差异、`types::tidy` 放置算法、`card_exchange::plain_url_of`、`ext::poster::model`）住
+**不在本仓**：画布视图模型（`Board` / `Card` / `Group`）与依赖它们的 UI helper
+（`diff_ops` 差异、`types::tidy` 放置算法、`card_exchange::plain_url_of`、`ext::poster::model`）住
 `oink-canvas`；见 `oink-core/docs/design/view-boundary.md`。
 
 ## 消费者

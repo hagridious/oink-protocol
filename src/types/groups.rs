@@ -15,6 +15,26 @@ pub enum GroupMemberKind {
     Group,
 }
 
+/// 一条成员引用：`kind` + 裸 id + 列号。顺序由数组位置决定。
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupMember {
+    pub kind: GroupMemberKind,
+    pub id: String,
+    #[serde(default)]
+    pub col: usize,
+}
+
+impl GroupMember {
+    /// 成员放置行的 id 约定（画板成员 `placement_board_<集合 id>`，条目成员 `placement_<条目 id>`）。
+    pub fn placement_id(&self) -> String {
+        match self.kind {
+            GroupMemberKind::Board => format!("placement_board_{}", self.id),
+            GroupMemberKind::Card | GroupMemberKind::Group => format!("placement_{}", self.id),
+        }
+    }
+}
+
 impl GroupMemberKind {
     pub const ALL: [Self; 3] = [Self::Card, Self::Board, Self::Group];
 
