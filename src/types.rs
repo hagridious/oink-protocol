@@ -949,6 +949,9 @@ pub struct Event {
     /// 变化的分组 id（新建/修改/软删/硬删）。与卡片分开，客户端据此刷新 `/canvas` 的 groups。
     #[serde(default)]
     pub changed_group_ids: Vec<String>,
+    /// 发起写的客户端标识（`X-Oink-Client`）；空 = 没有标识（MCP/脚本）。客户端据此忽略自己的回声。
+    #[serde(default)]
+    pub client_id: String,
 }
 
 /// **一次 agent 工具调用的"开始/结束"**（header 上的「agent 正在操作」胶囊）。
