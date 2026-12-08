@@ -15,4 +15,4 @@ cargo check --target wasm32-unknown-unknown
 
 ## 版本
 
-Semver；wire 兼容性由 `oinkd` 与客户端各自协商。当前 `0.1.1`。
+Semver；wire 兼容性由 `oinkd` 与客户端各自协商。开发阶段固定 `0.1.0`，不推 tag。

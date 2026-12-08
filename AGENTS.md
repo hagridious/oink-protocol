@@ -30,7 +30,7 @@ cargo clippy --all-targets -- -D warnings
 
 - 单文件 ≤2000 行；同一件事只留一份实现。
 - 测试 fixtures 放在 `tests/fixtures/`，不依赖其他仓库。
-- 发布用 semver；最终锁 tag `protocol-v0.1.1`（core / canvas 当前是本地 path 依赖）。
+- 开发阶段固定 `0.1.0`，不加版本、不推 tag；发布窗口再统一抬版本（core / canvas 当前是本地 path 依赖）。
 
 ## 仓库地图
 
