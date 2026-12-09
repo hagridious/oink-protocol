@@ -65,6 +65,10 @@ pub enum BatchOp {
     DeleteCollection {
         id: String,
     },
+    /// 硬删集合子树及其放置、条目、批注目标（不可恢复）。
+    PurgeCollection {
+        id: String,
+    },
 }
 
 /// 条目局部改；`data` 与当前 `items.data` 做顶层 Merge Patch。

@@ -110,13 +110,15 @@ fn upsert_and_purge_ops_round_trip() {
                 "op": "upsert_placement",
                 "value": { "id": "p1", "collectionId": "c1", "subjectKind": "item", "subjectId": "i1" }
             },
-            { "op": "purge_item", "value": { "id": "i1" } }
+            { "op": "purge_item", "value": { "id": "i1" } },
+            { "op": "purge_collection", "value": { "id": "c1" } }
         ]
     });
     let batch: StoreBatch = serde_json::from_value(value.clone()).unwrap();
     assert!(matches!(batch.ops[0], BatchOp::UpsertItem(_)));
     assert!(matches!(batch.ops[1], BatchOp::UpsertPlacement(_)));
     assert!(matches!(batch.ops[2], BatchOp::PurgeItem { .. }));
+    assert!(matches!(batch.ops[3], BatchOp::PurgeCollection { .. }));
 }
 
 #[test]
