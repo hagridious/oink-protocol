@@ -1338,6 +1338,9 @@ pub use skills::*;
 // 通用数据面（collections / items / placements / views / events）：画布之外的 REST 主契约。
 pub mod store;
 pub use store::*;
+// 通用 batch/patch：对 Item / Placement / Collection 的有序局部改，单事务落库。
+pub mod batch;
+pub use batch::*;
 
 #[cfg(test)]
 mod tests;

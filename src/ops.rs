@@ -227,7 +227,7 @@ pub struct GroupPatch {
 }
 
 /// 有值 → `Some(Some(v))`；显式 `null` → `Some(None)`；缺字段 → `None`。
-fn double_option<'de, D, T>(d: D) -> Result<Option<Option<T>>, D::Error>
+pub(crate) fn double_option<'de, D, T>(d: D) -> Result<Option<Option<T>>, D::Error>
 where
     D: Deserializer<'de>,
     T: Deserialize<'de>,
