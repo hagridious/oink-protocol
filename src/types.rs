@@ -1340,7 +1340,10 @@ pub mod store;
 pub use store::*;
 // 通用 batch/patch：对 Item / Placement / Collection 的有序局部改，单事务落库。
 pub mod batch;
+// `oink.view/1` 只读快照的 wire 记录（share 导出/查看器共用）。
+pub mod view;
 pub use batch::*;
+pub use view::*;
 
 #[cfg(test)]
 mod tests;

@@ -10,6 +10,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 |---|---|
 | `types` | 通用 wire：`Collection` / `Item` / `Placement` / `StoreEvent`、`CardKind` / `GroupMemberKind`（冻结格式字段）、`Asset` / `Contact` / `Annotation` / `Search` / `Settings` / 事件等 DTO，以及 `tidy` 的共享参数与列数算术 |
 | `ops` | `Op` / `CardPatch` / `GroupPatch` / `GroupMember` 的 wire DTO，以及 `GRID`、`MAX_OPS`、`COPY_OFFSET`、FNV-1a 指纹 |
+| `view` | `oink.view/1` 只读快照的 `View*` / `MemberRecord` wire 记录 |
 | `theme` / `theme_color` | 主题文件形状、内置种子、颜色数学 |
 | `ext` | `oink.ext/1` 的共享模型：abi、action、limits、model、poster（`poster::svg` / 主题 / 字节判别；`poster::model(&Card)` 在画布仓） |
 | `mime` / `base64` / `url_encoding` / `text_span` | 跨端唯一实现的小工具 |
