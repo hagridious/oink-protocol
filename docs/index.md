@@ -13,6 +13,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | `theme` / `theme_color` | 主题文件形状、内置种子、颜色数学 |
 | `ext` | `oink.ext/1` 的共享模型：abi、action、limits、model、poster（`poster::svg` / 主题 / 字节判别；`poster::model(&Card)` 在画布仓） |
 | `mime` / `base64` / `url_encoding` / `text_span` | 跨端唯一实现的小工具 |
+| `rich` | Markdown ↔ canonical content 的纯编解码（note 的 `text`/`content` 互转） |
 | `bilibili` / `map_embed` / `draw` / `palette` | 纯识别、几何、色板 |
 
 **不在本仓**：画布视图模型（`Board` / `Card` / `Group`）与依赖它们的 UI helper

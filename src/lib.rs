@@ -22,6 +22,7 @@ pub mod map_embed;
 pub mod mime;
 pub mod ops;
 pub mod palette;
+pub mod rich;
 pub mod text_span;
 pub mod theme;
 pub mod theme_color;
