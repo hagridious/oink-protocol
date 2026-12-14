@@ -1,6 +1,6 @@
 //! 地图 URL → 预览转换层：**Map 卡体里唯一按 provider 分叉的地方**。
 //!
-//! Map 卡的其余部分（地址栏、标题、预览区、编辑态、拖拽）在 `cards/map.rs` 只有一套共用实现；
+//! Map 卡的其余部分（地址栏、标题、预览区、编辑态、拖拽）在 `oink-canvas/ui/src/cards/map.rs` 只有一套共用实现；
 //! 新增 provider 只在这里加一个匹配分支，不要把分叉漏进卡体。
 
 /// 短链（需服务端解析最终地址）：goo.gl / maps.app.goo.gl / surl.amap.com。

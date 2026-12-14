@@ -1,7 +1,7 @@
 //! Bilibili 视频 URL 的识别（`docs/features/05-card-link.md` 的 `view=video`）。
 //!
 //! **前后端共用的唯一实现**：前端用它把 Bilibili URL 的 link 卡标成 `view=video`
-//! 并拼出官方播放器地址（`cards/video.rs`）；服务端用它决定 `/api/fetch-meta` 是否走
+//! 并拼出官方播放器地址（`oink-canvas/ui/src/cards/video.rs`）；服务端用它决定 `/api/fetch-meta` 是否走
 //! 「B 站两步取标题」的特判路径（`oink-core/src/server/capabilities/fetch_meta.rs`）。
 //!
 //! **为什么单独成模块**：这段判定只在这里实现一次，前后端共用同一份。

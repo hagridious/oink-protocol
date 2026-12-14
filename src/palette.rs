@@ -581,7 +581,7 @@ pub fn board_cover_fill(color: Option<&str>) -> String {
     }
 }
 
-/// **group 内容区底色的 CSS 值**（`src/groups.rs`（GroupView）用它写 inline `background-color`；
+/// **group 内容区底色的 CSS 值**（`oink-canvas/ui/src/groups.rs`（GroupView）用它写 inline `background-color`；
 /// `None` = **不动**，即 `.group-body` 自己的 `--sidebar-background` 缺省；「白」= `var(--surface-background)`
 /// = **白底**（body 是 `.group-card` 的子里，白就是干净的白，不是"透出画布"）。
 ///

@@ -185,7 +185,7 @@ fn ext_predicates_match_their_lists() {
 }
 
 /// **图标族群 = 白名单**：四族按顺序拼起来必须恰好等于 `OFFICE_EXTS`，于是
-/// `cards/file.rs` 的图标选择与 Upload / 粘贴 / 分享导入的白名单不会各走各的。
+/// `oink-canvas/ui/src/cards/file.rs` 的图标选择与 Upload / 粘贴 / 分享导入的白名单不会各走各的。
 #[test]
 fn office_exts_is_the_four_icon_families_in_order() {
     let families: Vec<&str> = WORD_EXTS

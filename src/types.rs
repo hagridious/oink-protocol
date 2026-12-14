@@ -569,14 +569,14 @@ pub const GROUP_DEFAULT_W: f64 = 340.0;
 
 // ───────────── 本地文件类型白名单与判定（唯一来源） ─────────────
 //
-// 这张白名单只能有一份：sidebar 的处理器判定与 `<input accept>` 串、undo 的粘贴判定、`cards/file.rs` 的
+// 这张白名单只能有一份：sidebar 的处理器判定与 `<input accept>` 串、undo 的粘贴判定、`oink-canvas/ui/src/cards/file.rs` 的
 // 「双击外部打开」、分享容器导入都从它派生（抄多份的代价是真的：`.bmp`/`.avif` 只在一边认得，见 `src/mime.rs` 的模块注释）。
 // `src/types/tests.rs` 把 `accept` 串**逐字节**钉住：顺序与 `.avif` 的缺席都是行为的一部分。
 
 /// Office / PDF → `file` 卡（`docs/features/09-card-file.md`）。顺序 = `accept` 串顺序，
 /// 且**恰好**是下面四个图标族群按顺序拼接（`src/types/tests.rs` 有断言钉住）。
 pub const OFFICE_EXTS: [&str; 7] = ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "pdf"];
-/// `file` 卡的图标族群（`cards/file.rs` 据此选 Word 图标）。四族之和 = [`OFFICE_EXTS`]。
+/// `file` 卡的图标族群（`oink-canvas/ui/src/cards/file.rs` 据此选 Word 图标）。四族之和 = [`OFFICE_EXTS`]。
 pub const WORD_EXTS: [&str; 2] = ["doc", "docx"];
 /// 见 [`WORD_EXTS`]（Excel 图标）。
 pub const EXCEL_EXTS: [&str; 2] = ["xls", "xlsx"];
@@ -827,7 +827,7 @@ pub struct SearchBoardGroup {
 
 /// 搜索关键词的长度上限（**按字符**）。
 ///
-/// **单一来源**：服务端按它截断后**原样回显** `query`，前端拿回显跟输入框比对，才知道"这包结果是不是当前这次搜索的"（`src/search.rs` 的 `fresh`）；两边口径不一致时超长查询的 `query` 永远对不上 → 面板一片空白。放在 `types.rs` 因为前端 wasm 也够得着。
+/// **单一来源**：服务端按它截断后**原样回显** `query`，前端拿回显跟输入框比对，才知道"这包结果是不是当前这次搜索的"（`oink-canvas/ui/src/search.rs` 的 `fresh`）；两边口径不一致时超长查询的 `query` 永远对不上 → 面板一片空白。放在 `types.rs` 因为前端 wasm 也够得着。
 pub const SEARCH_QUERY_MAX: usize = 200;
 
 /// 关键词按**字符**截到 [`SEARCH_QUERY_MAX`]，**服务端与前端共用的唯一实现**（byte 截断会把 UTF-8 切坏）。
