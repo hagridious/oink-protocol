@@ -1,9 +1,8 @@
 //! **自动整理（Tidy up）的共享参数与列数算术**：`TidyOptions`、列数选择与页面宽度。
 //!
-//! 完整的放置算法（页头 + 跨列瀑布流 + 宽度吸附）依赖画布视图模型 `Card` / `Board`，住画布仓
-//! （`ui/src/types/tidy.rs`）；core 的 MCP `tidy_board` 没有视图模型，但**必须与 app 用同一套
-//! 页宽/列数口径**，只用这里的服务端分支（`TidyOptions::server` / `choose_columns` / `page_width`）
-//! 在本模块重算位置（规格 `docs/features/36-auto-layout.md`）。
+//! 完整的放置算法（页头 + 跨列瀑布流 + 宽度吸附）在画布仓
+//! `oink-canvas/domain/src/tidy.rs`，由 UI 与 core 的 MCP `tidy_board` 共用；本模块只放两端
+//! 必须逐字一致的参数与列数/页宽算术（规格 `docs/features/36-auto-layout.md`）。
 
 /// 默认列宽（前端；服务端会按卡片宽度选 320/340/360）。
 pub const COLUMN_W: f64 = 320.0;
