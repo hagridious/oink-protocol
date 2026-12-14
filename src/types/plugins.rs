@@ -1,4 +1,4 @@
-//! **插件那一栏的界面视图类型**（wire 形状见 `src/server/plugins/view.rs`，契约 `docs/contract/api/`）。
+//! **插件那一栏的界面视图类型**（wire 形状见 `oink-core/src/server/capabilities/plugins/view.rs`，契约 `docs/contract/api/`）。
 //!
 //! 与 `types/chat.rs` 同一个口径：从 `types.rs` 拆出来（约束 18），`pub use` 保持旧路径可用。
 //!

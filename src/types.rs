@@ -895,7 +895,7 @@ fn default_agent_inspector_width() -> f64 {
 
 /// **MCP 端点的公开路径**（挂在 `/api` 下），**唯一来源**：HTTP 配置片段（`routes::mcp`）、stdio 桥拼的地址、凭据判定（`auth::requires_token` 用 [`MCP_SUB_PATH`]）都从它来（各写一遍字面量时，路由一改就会有两条路悄悄指向 404）。
 ///
-/// **路由表那行仍写 `/mcp` 字面量**（`server/mod.rs`）：`docs/contract/api/` 的端点表由 `check_docs` 从 `.route("…")` 的**字面量**里解析；换成常量闸门就看不到这条路由，改路径时两处要一起改。
+/// **路由表那行仍写 `/mcp` 字面量**（`oink-core/src/server/daemon/router.rs`）：`docs/contract/api/` 的端点表由 `check_docs` 从 `.route("…")` 的**字面量**里解析；换成常量闸门就看不到这条路由，改路径时两处要一起改。
 pub const MCP_PATH: &str = "/api/mcp";
 /// `MCP_PATH` 去掉 `nest("/api")` 前缀之后的形态，`auth::requires_token` 拿到的路径长这样。
 pub const MCP_SUB_PATH: &str = "/mcp";
@@ -1061,7 +1061,7 @@ pub struct TokenInfo {
 /// **agent 设置**（`GET/PUT /api/agent/settings`）：Settings → MCP access 那一栏的全部设置。
 ///
 /// 三类字段，服务端角色不同：
-/// - **总开关**（`enabled`）：`/api/mcp` 的第一道门，关着 → **403 `AGENT_DISABLED`**。**默认关**（[ADR-0001](../docs/decisions/0001-mcp-access-switch-split.md)）：它是用户的**同意动作**，访问令牌只是**凭据**（惰性生成、此后永续；**关闭不删令牌**）。
+/// - **总开关**（`enabled`）：`/api/mcp` 的第一道门，关着 → **403 `AGENT_DISABLED`**。**默认关**（[ADR-0001](https://github.com/hagridious/oink/blob/main/docs/decisions/0001-mcp-access-switch-split.md)）：它是用户的**同意动作**，访问令牌只是**凭据**（惰性生成、此后永续；**关闭不删令牌**）。
 /// - **网关策略**（`read`/`write`/`delete`/`maxCards`/`act`/`sensitiveOk`）：服务端**强制**，关掉的组与动作工具不出现、硬调回 `DISABLED`。
 /// - **兼容占位**（`followView`）：设置页已无开关，服务端归一到 true 且不参与放行判断。
 ///

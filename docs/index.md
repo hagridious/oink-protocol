@@ -9,15 +9,16 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | 模块 | 内容 |
 |---|---|
 | `types` | 通用 wire：`Collection` / `Item` / `Placement` / `StoreEvent`、`CardKind` / `GroupMemberKind`（冻结格式字段）、`Asset` / `Contact` / `Annotation` / `Search` / `Settings` / 事件等 DTO，以及 `tidy` 的共享参数与列数算术 |
+| `types::view` | `oink.view/1` 只读快照的 `View*` / `MemberRecord` wire 记录 |
 | `ops` | `Op` / `CardPatch` / `GroupPatch` / `GroupMember` 的 wire DTO，以及 `GRID`、`MAX_OPS`、`COPY_OFFSET`、FNV-1a 指纹 |
-| `view` | `oink.view/1` 只读快照的 `View*` / `MemberRecord` wire 记录 |
+| `card_exchange` | `.oink` 内容层白名单：按 `CardKind` 决定搬运哪些 `data` 键（URL 直出判据在画布仓） |
 | `theme` / `theme_color` | 主题文件形状、内置种子、颜色数学 |
 | `ext` | `oink.ext/1` 的共享模型：abi、action、limits、model、poster（`poster::svg` / 主题 / 字节判别；`poster::model(&Card)` 在画布仓） |
 | `mcp` | MCP 协议版本与 `_meta` 键、头值 `=?base64?…?=` 编解码 |
 | `token` / `state` | 本地访问令牌形状、数据目录契约文件名（`token` / `agent.json` / `server.json`）与端点端口解析 |
 | `mime` / `base64` / `url_encoding` / `text_span` | 跨端唯一实现的小工具 |
 | `rich` | Markdown ↔ canonical content 的纯编解码（note 的 `text`/`content` 互转） |
-| `bilibili` / `map_embed` / `draw` / `palette` | 纯识别、几何、色板 |
+| `bilibili` / `map_embed` / `draw` / `palette` / `color` | 纯识别、几何、色板与 HSV↔RGB 换算 |
 
 **不在本仓**：画布视图模型（`Board` / `Card` / `Group`）与依赖它们的 UI helper
 （`diff_ops` 差异、`types::tidy` 放置算法、`card_exchange::plain_url_of`、`ext::poster::model`）住
