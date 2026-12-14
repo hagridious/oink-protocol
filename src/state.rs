@@ -7,6 +7,30 @@ pub const AGENT_SETTINGS_FILE: &str = "agent.json";
 /// 运行中的 daemon 端点文件。
 pub const ENDPOINT_FILE: &str = "server.json";
 
+/// 平台默认数据目录（绝对路径、不随进程 cwd 变化）：
+/// macOS `~/Library/Application Support/Oink`、Windows `%LOCALAPPDATA%\Oink`、其它 `~/oink-data`。
+pub fn default_data_dir() -> std::path::PathBuf {
+    if cfg!(target_os = "macos") {
+        if let Ok(home) = std::env::var("HOME") {
+            return std::path::PathBuf::from(home).join("Library/Application Support/Oink");
+        }
+        return std::path::PathBuf::from("oink-data");
+    }
+    if cfg!(target_os = "windows") {
+        if let Ok(local) = std::env::var("LOCALAPPDATA") {
+            return std::path::PathBuf::from(local).join("Oink");
+        }
+        if let Ok(profile) = std::env::var("USERPROFILE") {
+            return std::path::PathBuf::from(profile).join("AppData/Local/Oink");
+        }
+        return std::path::PathBuf::from("oink-data");
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        return std::path::PathBuf::from(home).join("oink-data");
+    }
+    std::path::PathBuf::from("oink-data")
+}
+
 /// 从端点文件 JSON 里取可用端口；坏 JSON / 缺字段 / 0 / 越界一律 `None`
 /// （消费方把它当"没有端点文件"，避免去连一个陌生端口）。
 pub fn endpoint_port(json: &str) -> Option<u16> {

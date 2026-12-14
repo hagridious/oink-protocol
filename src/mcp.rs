@@ -22,6 +22,17 @@ pub const B64_SENTINEL_PREFIX: &str = "=?base64?";
 /// 见 [`B64_SENTINEL_PREFIX`]。
 pub const B64_SENTINEL_SUFFIX: &str = "?=";
 
+/// `Mcp-Name` 的源字段：`tools/call` → `params.name`，`resources/read` → `params.uri`；
+/// 其余方法不要求、也不校验（服务端与 stdio 桥共用这一份）。
+pub fn name_source(params: &serde_json::Value, method: &str) -> Option<String> {
+    let key = match method {
+        "tools/call" => "name",
+        "resources/read" => "uri",
+        _ => return None,
+    };
+    Some(params.get(key).and_then(|v| v.as_str()).unwrap_or_default().to_string())
+}
+
 /// 头值编码：可打印 ASCII 且不撞哨兵 → 原样；否则 `=?base64?…?=`。
 pub fn encode_header_value(value: &str) -> String {
     let plain_safe = !value.is_empty()
