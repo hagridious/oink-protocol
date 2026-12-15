@@ -39,6 +39,10 @@ cargo clippy --all-targets -- -D warnings
 - 契约：wire DTO/事件/错误码/op 类型、MCP 协议常量与头值编码、令牌形状、数据目录与端点名；owner 是本仓。
 - 总览：[oink/docs/ecosystem.md](https://github.com/hagridious/oink/blob/main/docs/ecosystem.md)。
 
+## 跨仓入口
+
+本文件只写本仓边界；跨仓事实不复述。需要产品规格、原则、契约归属、跨仓闸门或历史时，按 [`oink/AGENTS.md`](https://github.com/hagridious/oink/blob/main/AGENTS.md) 的「从子仓开工」与「去哪找什么」回查（本地 `../oink/AGENTS.md`）。
+
 ## 记忆
 
 - 搜索：`oink-memory search "<query>" --scope oink-protocol`。
