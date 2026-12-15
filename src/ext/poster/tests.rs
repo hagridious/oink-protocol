@@ -1,4 +1,4 @@
-//! `svg` / 主题 / poster 字节判别的单测（`model(&Card, …)` 的测试在画布仓 `ui/src/ext/poster/tests.rs`）。
+//! `svg` / 主题 / poster 字节判别的单测（`model(&Card, …)` 的测试在画布仓 `oink-canvas/ui/src/ext/poster/tests.rs`）。
 
 use super::*;
 use serde_json::json;

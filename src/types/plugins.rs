@@ -7,7 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// 「联网搜索」的能力 id（**wire 契约**：与后端的 `plugins::WEB_SEARCH_ID`、`llm.json` 的档位同源）。
+/// 「联网搜索」的能力 id（**wire 契约**：与后端的 `oink-core/src/server/capabilities/plugins/types.rs` 的 `WEB_SEARCH_ID`、`llm.json` 的档位同源）。
 ///
 /// 前端需要它一次：Plugins 那一栏要认出"哪张卡有可调参数"（`docs/notes/web-search.md §3` 的透传档）。
 /// 常量只住在这里，别处写字符串字面量就会漂。

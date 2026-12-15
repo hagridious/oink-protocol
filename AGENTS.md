@@ -36,7 +36,7 @@ cargo clippy --all-targets -- -D warnings
 
 - 上游：无。
 - 下游：`oink-core`、`oink-cli`、`oink-canvas`。
-- 契约：wire DTO/事件/错误码/op 类型；owner 是本仓。
+- 契约：wire DTO/事件/错误码/op 类型、MCP 协议常量与头值编码、令牌形状、数据目录与端点名；owner 是本仓。
 - 总览：[oink/docs/ecosystem.md](https://github.com/hagridious/oink/blob/main/docs/ecosystem.md)。
 
 ## 记忆

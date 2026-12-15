@@ -1,6 +1,6 @@
 //! `data_keys`（跨机器内容层白名单）的单测：只认 kind、不需要画布 `Card`。
 //!
-//! 「URL 直出」判据（`plain_url_of`）的测试在画布仓 `ui/src/card_exchange/tests.rs`。
+//! 「URL 直出」判据（`plain_url_of`）的测试在画布仓 `oink-canvas/ui/src/card_exchange/tests.rs`。
 
 use super::*;
 
@@ -17,7 +17,7 @@ fn content_keys_cover_the_container_kinds() {
     assert!(data_keys(CardKind::Draw).is_empty(), "笔迹字节不进容器");
 }
 
-/// todo 已退役：线上名字不再被任何 kind 认领，容器也不会再搬 `items`。
+/// `todo` 不在任何 kind 的线上名字里，容器也不再搬 `items`。
 #[test]
 fn retired_todo_kind_is_gone() {
     assert_eq!(CardKind::from_name("todo"), None);

@@ -1,7 +1,7 @@
 //! `CardKind` 的**名字一致性**闸门（原生 target 跑）。
 //!
 //! kind 的"线上名字"共有四份来源：serde 的小写变体名、`as_str()`、`from_name()`、
-//! 以及各处的 kind 列表（`db::global_stats`、统计 JSON、设置页统计行）。抄多份的代价是
+//! 以及各处的 kind 列表（`oink-canvas/domain/src/stats.rs` 的 `global_stats`、统计 JSON、设置页统计行）。抄多份的代价是
 //! 加一个 kind 可能只改一半，于是这里把**能机器判的那部分**钉成断言。
 
 use super::*;
@@ -266,7 +266,7 @@ fn reference_prefixes_are_single_sourced() {
 #[test]
 fn the_mcp_path_and_its_sub_path_agree() {
     // 这两个常量分别给"完整路径"（路由派生、客户端配置片段）与"`nest("/api")` 里那一层的局部路径"
-    // （`auth::requires_token`）。它们必须描述同一个端点，写岔了就会出现"路由在 /mcp、判定在 /mcp2"
+    // （`oink-core/src/server/transport/auth.rs` 的 `requires_token`）。它们必须描述同一个端点，写岔了就会出现"路由在 /mcp、判定在 /mcp2"
     // 这种自相矛盾（令牌该拦的不拦）。
     assert_eq!(MCP_PATH, format!("/api{MCP_SUB_PATH}"));
 }

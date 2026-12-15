@@ -1,4 +1,4 @@
-//! Pure `oink.ext/1` model shared by server and wasm; validation stays in `manifest.rs`.
+//! Pure `oink.ext/1` model shared by server and wasm; validation stays in `oink-core/src/ext/manifest.rs`.
 
 use std::collections::BTreeMap;
 

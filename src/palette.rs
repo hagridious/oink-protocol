@@ -17,7 +17,7 @@ pub struct Swatch {
     /// （`ink` / `transparent` 是开发者标识，读屏会照念；`docs/contract/ui/wording.md §9`）。黑的两个 token
     /// 共用一个可访问名（人读的是「黑色」，不是内部口径）。
     pub a11y_key: &'static str,
-    /// 卡片背景 class（`cards::card_color_class`）。
+    /// 卡片背景 class（`oink-canvas/ui/src/cards/mod.rs` 的 `card_color_class`）。
     pub card_class: &'static str,
     /// 侧栏 Color 面板色块 class（`.menu-swatch` 的颜色部分；白块**不描边**）。
     /// 卡片 / 画板右键菜单不用它（颜色入口唯一在左侧工具栏）。
@@ -258,7 +258,7 @@ pub fn draw_swatches() -> Vec<&'static Swatch> {
     .collect()
 }
 
-/// `cyan` / `pink` 不在色板里（**仍能读回来**：`cards::card_color_class` 的存量兜底里留着它们，
+/// `cyan` / `pink` 不在色板里（**仍能读回来**：`oink-canvas/ui/src/cards/mod.rs` 的 `card_color_class` 存量兜底里留着它们，
 /// 老数据照旧渲染）。
 pub const TRANSPARENT_TOKEN: &str = "transparent";
 
@@ -357,7 +357,7 @@ pub fn prefers_light_text(hex: &str) -> bool {
 }
 
 /// **底色要不要内联覆盖**：自定义色 → `Some("#rrggbb")`；token / 存量值 / 未知值 → `None`
-/// （底色由 class 给，见 `cards::card_color_class`）。调用点写法：
+/// （底色由 class 给，见 `oink-canvas/ui/src/cards/mod.rs` 的 `card_color_class`）。调用点写法：
 /// `style:background-color=move || palette::custom_bg(&card.color)`。
 pub fn custom_bg(color: &Option<String>) -> Option<String> {
     color.as_deref().filter(|c| is_custom_hex(c)).map(str::to_string)
@@ -370,7 +370,7 @@ pub fn custom_bg(color: &Option<String>) -> Option<String> {
 /// 若在 **10 个卡面 + 画板图标 + group 两处**各抄一份（12 份），色板一改口径
 /// （例如"自定义色也要走 token"）就得改 12 处、且必然漂移。**卡面只会给 `Some(自定义色)` 或 token/None**，
 /// 所以这里只认自定义色，别拿它当"任意色 → CSS"用（那条是 [`swatch_fill`] / [`group_body_css`] /
-/// `store::board::canvas_bg_css`）。
+/// `oink-canvas/ui/src/store/board.rs` 的 `canvas_bg_css`）。
 pub fn custom_bg_style(color: &Option<String>) -> String {
     custom_bg(color).map(|c| inline_bg(&c)).unwrap_or_default()
 }
@@ -392,7 +392,7 @@ pub fn by_canvas_token(token: &str) -> Option<&'static Swatch> {
 /// **颜色目标的口径**（不含 id 的那一半）：决定"没设过颜色时默认亮哪一枚"与"「白」块按下写什么"。
 ///
 /// **唯一出处**，侧栏面板与工具栏按钮那枚色块都从这里取（同一件事不写第二份实现；
-/// 颜色入口唯一在左侧工具栏，右键菜单没有颜色入口）。带 id 的那一半在 `store::ColorTarget`，它委托到这里。
+/// 颜色入口唯一在左侧工具栏，右键菜单没有颜色入口）。带 id 的那一半在 `oink-canvas/ui/src/store/color.rs` 的 `ColorTarget`，它委托到这里。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ColorKind {
     /// 画板封面底色（`boards.color`）
@@ -533,7 +533,7 @@ pub fn canvas_line_mix(canvas_css: &str, dark: bool, other_percent: u8) -> Strin
 ///
 /// 合法 = 色板里的 token（卡片列或画布列都算：黑在两边分别是 `black` / `ink`）**或**自定义 `#rrggbb`。
 /// **不在色板里的值（`"cyan"` / `"pink"` 与画笔的鲜艳色名）不在其列**：它们只是"读得回来"的老数据
-/// （渲染见 `cards::card_color_class` 的存量兜底），新写入一律走色板或自定义色
+/// （渲染见 `oink-canvas/ui/src/cards/mod.rs` 的 `card_color_class` 存量兜底），新写入一律走色板或自定义色
 /// （与 MCP 那条 `checked_color` 的口径一致）。`"white"` **是**色板 token。
 ///
 /// **导入 `.oink` / 单卡交换不走这里**：那是"恢复既有数据"，遇到没见过的值按默认色渲染即可，
@@ -586,9 +586,8 @@ pub fn board_cover_fill(color: Option<&str>) -> String {
 /// = **白底**（body 是 `.group-card` 的子里，白就是干净的白，不是"透出画布"）。
 ///
 /// **为什么走 inline style 而不是给一个 `bg-*` class**：`.group-body` 自己的
-/// `bg-sidebar-background` 写在语义类里，色板那几个 `bg-red` 之类的 utility **压不过它**（实测 class 挂上了、
-/// 计算值还是缺省灰），inline 的 `background-color` 才稳。取值仍是**主题 token**
-/// （`var(--color-*)`，约束 8），只有自定义色是字面值。
+/// `bg-sidebar-background` 写在语义类里，色板那几个 `bg-red` 之类的 utility **压不过它**，
+/// inline 的 `background-color` 才稳。取值仍是**主题 token**（`var(--color-*)`，约束 8），只有自定义色是字面值。
 ///
 /// 与 [`swatch_fill`] 同一套取值口径 → **工具按钮那枚小色块与内容区看到的颜色必然一致**。
 pub fn group_body_css(color: &Option<String>) -> Option<String> {

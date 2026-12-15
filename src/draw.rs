@@ -134,7 +134,7 @@ pub fn color_css(token: &str) -> String {
 
 /// token → **具体色值**，只给「没有 CSS 变量环境」的场合用：board 分享导出 `draw` 卡的
 /// SVG 文件（别人双击 zip / 网页打开时 `var(--color-…)` 不会解析）。**色值与
-/// `style/tailwind.css` 的 `@theme` 逐字一致（唯一来源）**，docs/contract/tokens/ 记录；未知 token 回退正文深色。
+/// `oink-canvas/ui/style/tailwind.css` 的 `@theme` 逐字一致（唯一来源）**，docs/contract/tokens/ 记录；未知 token 回退正文深色。
 pub fn color_hex(token: &str) -> String {
     if crate::palette::is_custom_hex(token) {
         return token.to_ascii_lowercase();

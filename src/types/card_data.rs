@@ -1,14 +1,14 @@
 //! **每种 kind 的 `data` 认哪些键**（契约 = `docs/contract/data/storage.md` 的 kind·data 表）。
 //!
 //! 这张表只回答"这个 kind 的 `data` 长什么样"，不是"模型该写哪几个键"：创建、更新、
-//! 以及容器/分享的宽严判断都从这一份取。`create_cards` 用它把"猜键名"变成不可能；
-//! 更新（`update_card` / `PATCH /api/cards/{id}` / `/ops` 的 update）在**合并层**用它挡住
+//! 以及容器/分享的宽严判断都从这一份取。`create_items` 用它把"猜键名"变成不可能；
+//! 更新（`update_item` / `PATCH /api/items/{id}` / `/ops` 的 update）在**合并层**用它挡住
 //! "写一个没人读的键"：`data` 合并会把键原样落库，而前端只认表里的键，写错了不会报错、
 //! 只会静默少画一块。
 //!
-//! **只挡键名，不挡值的类型**：值的形状校验（URL 只收 https、组成员 id 必须存在、
-//! 表格结构）各自有更近的判据，见 `mcp::tools::common` 与 `mcp::schema`。
-//! `source` / `runId` 是落库时由 `agent::ops::stamped` 补的框架键，`discoverId` 是「发现」拖入时
+//! **只挡键名，不挡值的类型**：值的形状校验（URL 只收 https、组成员 id 必须存在、表格结构）
+//! 各自有更近的判据，见 `oink-core/src/server/capabilities/tools/` 的 `mcp_tools/common.rs` 与 `schema.rs`。
+//! `source` / `runId` 是落库时由 `oink-canvas/domain/src/lib.rs` 的 `stamp` 补的框架键，`discoverId` 是「发现」拖入时
 //! 客户端补的来源键：都不算模型输入，也不该因为一次更新被拒。
 
 use serde_json::Value;
@@ -37,7 +37,7 @@ pub fn allowed_keys(kind: CardKind) -> &'static [&'static str] {
         K::File => &["assetId", "fileName", "ext"],
         // Table 的结构写入走独立的 `create_table` / `write_table`，但写核心仍会看到整份
         // `table` 载荷（`version` 与 `extras` 一起落库）；这里认的是"库里 data 的形状"，
-        // 不是"模型能通过 create_cards 传什么"。
+        // 不是"模型能通过 create_items 传什么"。
         K::Table => &["version", "columns", "rows", "title", "showTitle", "collapsed", "chart"],
         // Draw 的笔迹是几何数据，创建入口不收；但画笔画完保存时走的是 update/`/ops`。
         K::Draw => &["w", "h", "strokes"],

@@ -1,12 +1,12 @@
 //! 日期 / 日历的纯逻辑：校验、历法与月历。
 //!
-//! 使用处：日历控件（`features/26`）与 Table 的 Date 单元格；todo 退役后不再有“待办到期日”。
+//! 使用处：日历控件（`features/26`）与 Table 的 Date 单元格。
 //!
 //! - `"YYYY-MM-DD"` 没有"UTC 午夜还是本地午夜"的歧义，跨时区搬运不会漂成前一天；
 //! - **日期比较退化成字符串比较**，服务端因此不需要认识时区，
 //!   也不必为一个日期引入 chrono 之类的依赖（长度固定 10 位，字典序 = 时间序）；
 //! - 日历运算（星期几 / 月历：加减月、月长、当月网格）在**纯 Rust** 里做，原生 target 可单测；
-//!   `js_sys::Date` 只在"取本机今天"这一处用（`src/i18n.rs`），不渗进逻辑。
+//!   本机"今天"由画布 `oink-canvas/ui/src/i18n.rs` 取（`js_sys::Date`），不渗进本模块逻辑。
 //!
 //! 读取一律**宽容**：脏数据里认不出的日期就当"没有日期"，绝不 panic、也不拦截保存
 //! （`is_iso_date` 是唯一的判据）。
@@ -61,8 +61,9 @@ fn days_in_month(y: i64, m: i64) -> i64 {
 /// 日期 → **距 1970-01-01 的天数**（Howard Hinnant 的 `days_from_civil`；本仓不引日期库，
 /// 这段就是标准算法，逐字可对）。
 ///
-/// `pub` 是为了与服务端共用同一份历法：`server::log` / `server::db` 的 UTC 时间戳
-/// （日志与备份文件名）经 [`civil_from_days`] 走这条逆变换，**历法实现只有本模块一份**。
+/// `pub` 是为了与服务端共用同一份历法：`oink-core/crates/oink-shared/src/log.rs` 与
+/// `oink-core/crates/oink-store/src/data/db.rs` 的 UTC 时间戳（日志与备份文件名）经
+/// [`civil_from_days`] 走这条逆变换，**历法实现只有本模块一份**。
 pub fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     let y = y - i64::from(m <= 2);
     let era = y.div_euclid(400);
@@ -75,9 +76,10 @@ pub fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
 
 /// 天数 → 日期（`civil_from_days`，[`days_from_civil`] 的逆）。
 ///
-/// `pub` 的理由同 [`days_from_civil`]：服务端的 UTC 时间戳（`server::log::stamp_from_unix`、
-/// `server::db::utc_stamp`）委托到这里，**不各自内联一套 floored 除法**，两份拷贝的缺陷
-/// 不会同步（`AGENTS.md` 约束 18③）。负天数 / 闰年 / 2038 边界由调用侧的单测钉住。
+/// `pub` 的理由同 [`days_from_civil`]：服务端的 UTC 时间戳（`oink-core/crates/oink-shared/src/log.rs`
+/// 的 `stamp_from_unix`、`oink-core/crates/oink-store/src/data/db.rs` 的 `utc_stamp`）委托到这里，
+/// **不各自内联一套 floored 除法**，两份拷贝的缺陷不会同步（`AGENTS.md` 约束 18③）。负天数 /
+/// 闰年 / 2038 边界由调用侧的单测钉住。
 pub fn civil_from_days(z: i64) -> (i64, i64, i64) {
     let z = z + 719468;
     let era = z.div_euclid(146097);

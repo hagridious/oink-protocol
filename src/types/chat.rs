@@ -190,10 +190,10 @@ pub struct ChatEntry {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ChatToolNote {
-    /// 工具分组：`read` / `write` / `delete`。
+    /// 工具分组：`read` / `write` / `delete` / `annotate`。
     pub action: String,
     /// **这次调用碰的是谁**，卡片/画板的**名字**（服务端在声明调用时就算好，见
-    /// `chat::loop::tool_detail`；取不到名字时是数量兜底，如「3 张卡片」）。
+    /// `oink-core/src/server/agent/loop.rs` 的 `tool_detail`；取不到名字时是数量兜底，如「3 张卡片」）。
     ///
     /// 为什么要它：光有分组与计数，用户看完不知道 agent 到底动了什么，那正是"可见性是本体"
     /// 要回答的问题。**空串 = 老会话没有这个字段**：前端退回"动作 + 计数"的兜底口径。
@@ -400,7 +400,7 @@ pub struct SessionSendBody {
 /// `POST /api/agent/model/test` 的请求体（**可选**）：带上表单里还没保存的那一套去测。
 ///
 /// 字段与 `llm.json` 同名同形；**省略的字段用已保存的值**，`apiKey` 留空 = 用已保存的那把
-/// （界面拿不到明文，空只能这么解释）。见 `server::chat::config::merge_for_test`。
+/// （界面拿不到明文，空只能这么解释）。见 `oink-core/src/server/llm/config.rs` 的 `merge_for_test`。
 #[derive(Debug, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TestConfigBody {

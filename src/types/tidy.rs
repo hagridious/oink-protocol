@@ -14,7 +14,7 @@ pub const MARGIN: f64 = 20.0;
 pub const H_MAX: f64 = 200.0;
 /// 列数上限（规格：2-4）。
 pub const MAX_COLS: usize = 4;
-/// 高度兜底；与 `store::UNMEASURED_CARD_H` 同值，但 protocol 不能依赖画布 store。
+/// 高度兜底；与 `oink-canvas/ui/src/store/geom.rs` 的 `UNMEASURED_CARD_H` 同值，但 protocol 不能依赖画布 store。
 pub const UNMEASURED_H: f64 = 320.0;
 
 /// 一次整理的参数。

@@ -1,8 +1,8 @@
 //! **跨机器内容层白名单**（`docs/features/22-card-exchange.md`）：`.oink` 板级容器按 kind
-//! 搬运 `data` 的哪些键。单卡 `oink://` 文本封装随 todo 卡一起退役（ADR-0008）。
+//! 搬运 `data` 的哪些键。单卡 `oink://` 文本封装不在本模块（ADR-0008）。
 //!
 //! 这里只留**不依赖画布形状**的 `data_keys`（core 的 `.oink` 导入/分享也在用）；
-//! 「URL 直出」判据要读画布的 `Card`，已搬到 `oink-canvas`（`ui/src/card_exchange.rs`）。
+//! 「URL 直出」判据要读画布的 `Card`，已搬到 `oink-canvas`（`oink-canvas/ui/src/card_exchange.rs`）。
 //!
 //! **显式不带**：`id` / `boardId` / `x` / `y` / `zIndex` / `createdAt` / `updatedAt` / `deletedAt` /
 //! `assetId`，用**结构**保证「导入永远新增」，而不是靠代码自觉。

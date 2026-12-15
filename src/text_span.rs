@@ -4,7 +4,7 @@
 //! （见 [`find_lower_span`]）。返回的下标按**字节**给，但两端一定落在字符边界上，可直接切片。
 //!
 //! 还有 [`fingerprint`]：给一段文字算个短指纹，前端用它判断"包裹高亮时留下的那半段
-//! 还是不是原来那段"（见 `text_highlight.rs`）。
+//! 还是不是原来那段"（见 `oink-canvas/ui/src/text_highlight.rs`）。
 //!
 //! 纯逻辑、零依赖（不碰 wasm）→ 原生 target 有单测（`cargo test --lib text_span`）。
 

@@ -1,7 +1,7 @@
 //! Table 的**图表视图配置**（`table.data.chart`，规格 `docs/features/31-table-chart-view.md`）。
 //!
 //! 图表不是独立 kind：它只是 Table 卡的一种视图。这里只放**纯数据**（无 DOM / 无 leptos），
-//! 渲染与布局在 `crate::chart`。
+//! 渲染与布局在 `oink-canvas/ui/src/chart.rs`。
 //!
 //! **可扩展**：公共字段在顶层（`visible/type/decimals`），每种图表自己的规则放
 //! `options.<type>`（例如 `options.pie.valueCol`、未来的 `options.column.stacked`）。
@@ -11,8 +11,7 @@ use serde_json::{Map, Value, json};
 
 /// 图表类型。未知值读取时回落柱状图（Column）。
 ///
-/// **垂直柱统一叫 Column**；v0.2.2 开发中，数据键只有规范名
-/// `column` / `stackedColumn`，不保留旧名兼容。
+/// **垂直柱统一叫 Column**；数据键只有规范名 `column` / `stackedColumn`，不保留旧名兼容。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ChartType {
     #[default]
@@ -102,8 +101,8 @@ pub const CHART_DECIMALS: Decimals = Decimals::Two;
 
 /// 一张表的图表视图配置。默认 = 表格视图、柱状、最多 2 位小数。
 ///
-/// **首行永远是表头**，不是配置项：Oink 的 Table 就是这种表；图表不再提供
-/// "First row is header" 开关。旧的 `headerRow` 键读入时丢弃（v0.2.2 未发布，无兼容负担）。
+/// **首行永远是表头**，不是配置项：Oink 的 Table 就是这种表；图表不提供
+/// "First row is header" 开关。旧的 `headerRow` 键读入时丢弃。
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChartView {
     pub visible: bool,

@@ -13,7 +13,7 @@
 use serde_json::{Map, Value, json};
 
 /// 图表视图配置（`table.data.chart`，规格 `docs/features/31-table-chart-view.md`）。
-/// 纯数据、无 DOM；渲染在 `crate::chart`。**不 `pub use`**，调用点写 `table::chart::…`。
+/// 纯数据、无 DOM；渲染在 `oink-canvas/ui/src/chart.rs`。**不 `pub use`**，调用点写 `table::chart::…`。
 pub mod chart;
 /// CSV 导入（RFC 4180 的宽容解析）；导出函数 [`to_csv`] 仍在父模块。
 pub mod csv;

@@ -7,9 +7,9 @@ use serde::{Deserialize, Serialize};
 pub enum CanvasGrid {
     /// 关（不画任何参考线）
     Off,
-    /// 点阵（现状：10px 一颗灰点；`docs/contract/tokens/` 的 `.canvas-dots`）
+    /// 点阵（10px 一颗灰点；`oink-canvas/ui/style/tailwind.css` 的 `.canvas-dots`）
     Dots,
-    /// 方格纸（细 0.5px @10px + 粗 1px @50px；照 `references/3.webp` 的 5mm 口径）
+    /// 方格纸（细 0.5px @20px + 粗 1px @100px；见 `oink-canvas/ui/src/types/board.rs` 的 `GRAPH_CELL`）
     Graph,
 }
 
@@ -46,7 +46,7 @@ impl CanvasGrid {
 
     /// **"权威列 + 布尔回退"这条读规则的唯一实现**：非空 `grid_style` 认它（认不出 → 关，不猜）；缺失/空 → 回退布尔列（还没回填的行、没有 `grid_style` 的 `.oink`）。
     ///
-    /// **两处共用**：画布仓的 `Board::grid` 与分享导入预览的 `share::ImportBoardMeta::grid`（那块板还没落库，只有一份 JSON），别在任一处手抄这条 if-else。
+    /// **两处共用**：`oink-canvas/ui/src/types/board.rs` 的 `Board::grid` 与 `oink-canvas/ui/src/share.rs` 的 `ImportBoardMeta::grid`（那块板还没落库，只有一份 JSON），别在任一处手抄这条 if-else。
     pub fn resolve(style: Option<&str>, show_dot_grid: bool) -> Self {
         match style {
             Some(s) if !s.is_empty() => Self::from_name(s),
@@ -159,7 +159,7 @@ impl CardKind {
     /// **可作 Group 成员的 kind 白名单**（见 `docs/features/14-card-group.md`「组内成员」）。
     ///
     /// **Table 可以入组，但在组内是只读的**：单元格选择、编辑、行列拖动、列宽拖动与图表配置都
-    /// 关掉（hover 仍生效，由 `cards::GroupMemberScope` 传给 `TableCard`；侧栏 Table 工具也随
+    /// 关掉（hover 仍生效，由 `oink-canvas/ui/src/cards/mod.rs` 的 `GroupMemberScope` 传给 `TableCard`；侧栏 Table 工具也随
     /// 组内选中态隐藏）。扩展卡可以入组：M1 用占位行，M2 由 manifest 的 `groupRow` 决定形态。
     ///
     /// **刻意写成白名单而非"排除几个 kind"**：加新 kind 时"能不能入组"必须是明确决定，
@@ -362,7 +362,7 @@ pub fn card_ref(card_id: &str) -> String {
     format!("{CARD_REF_PREFIX}{card_id}")
 }
 
-/// **本机附件 id 前缀**（`asset:<附件 id>`）：画板封面串带它，图片卡的 `data.assetId` 是裸 id。写入（`sidebar` / 服务端封面搬运）与读取（`board.rs` 渲染、服务端封面解析 / 深复制）必须用同一份，否则封面静默退回灰块。
+/// **本机附件 id 前缀**（`asset:<附件 id>`）：画板封面串带它，图片卡的 `data.assetId` 是裸 id。写入（`sidebar` / 服务端封面搬运）与读取（`oink-canvas/ui/src/board.rs` 渲染、服务端封面解析 / 深复制）必须用同一份，否则封面静默退回灰块。
 pub const ASSET_ID_PREFIX: &str = "asset:";
 
 /// `asset:<附件 id>`（画板封面串）。
@@ -375,7 +375,7 @@ pub fn asset_ref_id(icon: &str) -> Option<&str> {
     icon.strip_prefix(ASSET_ID_PREFIX)
 }
 
-/// **品牌图标 asset 的 id 前缀**（`features/37`）：封面渲染据此区分单色 SVG（mask + currentColor）与位图；只有两处消费（建 asset 时加前缀、`board.rs` 判前缀）。
+/// **品牌图标 asset 的 id 前缀**（`features/37`）：封面渲染据此区分单色 SVG（mask + currentColor）与位图；只有两处消费（`oink-core/src/server/transport/routes/brand.rs` 建 asset 时加前缀、`oink-canvas/ui/src/board.rs` 判前缀）。
 ///
 /// 不用 payload 的 `mime`：id 随 `.oink` 导出/导入、分享快照、复制画板一起走，派生字段每条路径都要补一遍，漏一条就是深色底上看不见图标。
 pub const BRAND_ASSET_PREFIX: &str = "brand-";
@@ -389,7 +389,7 @@ pub fn is_brand_asset(asset_id: &str) -> bool {
 /// 别在两边各写一遍字面量。
 pub const RECENT_SCOPE_BOARD_ICON: &str = "board.icon";
 
-/// **画板文字封面前缀**（`text:<内容>`）：封面串的两种形态（文字 / 图片）都由这里定义。写入（画布图标编辑、`board.rs` 两个编辑入口、侧栏封面工具、store 的默认封面）与读取（画布渲染、侧栏激活态、服务端封面搬运 / 深复制 / 导入预览）一律走下面三个函数，**不要在别处再写 `"text:"` 字面量**。
+/// **画板文字封面前缀**（`text:<内容>`）：封面串的两种形态（文字 / 图片）都由这里定义。写入（画布图标编辑、`oink-canvas/ui/src/board.rs` 两个编辑入口、侧栏封面工具、store 的默认封面）与读取（画布渲染、侧栏激活态、服务端封面搬运 / 深复制 / 导入预览）一律走下面三个函数，**不要在别处再写 `"text:"` 字面量**。
 pub const TEXT_ICON_PREFIX: &str = "text:";
 
 /// 是不是文字封面（`text:...`）。
@@ -417,8 +417,8 @@ pub fn text_icon(text: &str) -> String {
     format!("{TEXT_ICON_PREFIX}{text}")
 }
 
-/// **导入预览的伪附件 id 前缀**：`share-preview:<token>/<容器内文件名>`。服务端造（`server::share`）、前端
-/// `client::asset_url` 特判成 `GET /api/import/<token>/<名>`，**唯一来源**（改一处会让预览里的图片/文件全成空盒子）。
+/// **导入预览的伪附件 id 前缀**：`share-preview:<token>/<容器内文件名>`。服务端造（`oink-core/src/server/capabilities/share.rs`）、前端
+/// `oink-canvas/ui/src/client.rs` 的 `asset_url` 特判成 `GET /api/import/<token>/<名>`，**唯一来源**（改一处会让预览里的图片/文件全成空盒子）。
 pub const SHARE_PREVIEW_ASSET_PREFIX: &str = "share-preview:";
 
 /// 导入预览的伪附件 id（见 [`SHARE_PREVIEW_ASSET_PREFIX`]）。
@@ -426,7 +426,7 @@ pub fn preview_asset_id(token: &str, name: &str) -> String {
     format!("{SHARE_PREVIEW_ASSET_PREFIX}{token}/{name}")
 }
 
-/// **预览里的合成画板 id 前缀**：`share-board-<容器内的板 ref>`。两条预览路径（`server::share::plan` / `server::share`）都用它当"画布上那个板图标"的 id，而组内画板成员引用也指向同一个串，**两处必须逐字一致**（不一致时同一块板会同时出现在组里和画布上）。
+/// **预览里的合成画板 id 前缀**：`share-board-<容器内的板 ref>`。两条预览路径（`oink-core/src/server/capabilities/share/plan.rs` 与 `oink-core/src/server/capabilities/share/import.rs`）都用它当"画布上那个板图标"的 id，而组内画板成员引用也指向同一个串，**两处必须逐字一致**（不一致时同一块板会同时出现在组里和画布上）。
 ///
 /// 与 [`SHARE_PREVIEW_ASSET_PREFIX`] 同族：都是**只存在于预览载荷里**的伪 id，进不了库。
 pub const PREVIEW_BOARD_ID_PREFIX: &str = "share-board-";
@@ -534,7 +534,7 @@ pub mod tool_error {
     ];
 }
 
-/// **`/ops` 端点层**的错误码（写核心自己的码在 `agent::ops::ApplyError::code()`）。
+/// **`/ops` 端点层**的错误码（写核心自己的码在 `oink-core/src/server/canvas_adapter.rs` 的 `ApplyError::code()`）。
 ///
 /// 与 [`share_error`] / [`tool_error`] 同理：这些串前端/模型会读到，**只能在这里写一次**。
 pub mod ops_error {
@@ -556,12 +556,12 @@ pub use groups::*;
 
 /// 服务端默认监听端口（本地工具，只绑 127.0.0.1；见 `docs/product/scope.md`「平台范围」）。
 ///
-/// **前后端共用**：服务端 `--port` 的默认值，前端在拿不到 `location.origin()` 时用它兜底（`client::origin`）。两处各写一次字面量时，改一处会出现"页面去打没人监听的端口"。
+/// **前后端共用**：服务端 `--port` 的默认值，前端在拿不到 `location.origin()` 时用它兜底（`oink-canvas/ui/src/client.rs` 的 `origin`）。两处各写一次字面量时，改一处会出现"页面去打没人监听的端口"。
 pub const DEFAULT_PORT: u16 = 8077;
 
 /// 卡片默认宽（除 group 外所有带盒子的卡：note / image / link / file / draw / table）。
 ///
-/// **统一 300**（用户："group 默认宽度为 340，其他为 300"）。group 走 [`GROUP_DEFAULT_W`]；draw 的宽 = 笔迹裁剪包围盒。侧栏创建工具、服务端 agent 落点、导入/粘贴与渲染兜底都引这些常量，另写数值会让同一类卡出现两种宽度。
+/// **统一 300**。group 走 [`GROUP_DEFAULT_W`]；draw 的宽 = 笔迹裁剪包围盒。侧栏创建工具、服务端 agent 落点、导入/粘贴与渲染兜底都引这些常量，另写数值会让同一类卡出现两种宽度。
 pub const DEFAULT_CARD_W: f64 = 300.0;
 
 /// group 容器默认宽（比普通卡宽 20px：成员区要容下 300 的成员卡而不显得局促）。
@@ -837,7 +837,7 @@ pub fn truncate_query(query: &str) -> String {
 
 /// 把卡片的 `data` 当**对象**可变借用：不是对象就先换成空对象（`data` 契约恒为对象）。
 ///
-/// `store::note::save_note_content` 与 `store::card::save_card_fields` 共用这一份，别在别处再写 `is_object()` 兜底 + `unwrap()`；这里的 `expect` 紧跟刚做的归一，逻辑上不可达。
+/// `oink-canvas/ui/src/store/note.rs` 的 `save_note_content` 与 `oink-canvas/ui/src/store/card.rs` 的 `save_card_fields` 共用这一份，别在别处再写 `is_object()` 兜底 + `unwrap()`；这里的 `expect` 紧跟刚做的归一，逻辑上不可达。
 pub fn ensure_object(data: &mut serde_json::Value) -> &mut serde_json::Map<String, serde_json::Value> {
     if !data.is_object() {
         *data = serde_json::Value::Object(serde_json::Map::new());
@@ -893,14 +893,14 @@ fn default_agent_inspector_width() -> f64 {
 
 // ---------------------------------------------------------------- 事件流（SSE）的 wire 形状
 
-/// **MCP 端点的公开路径**（挂在 `/api` 下），**唯一来源**：HTTP 配置片段（`routes::mcp`）、stdio 桥拼的地址、凭据判定（`auth::requires_token` 用 [`MCP_SUB_PATH`]）都从它来（各写一遍字面量时，路由一改就会有两条路悄悄指向 404）。
+/// **MCP 端点的公开路径**（挂在 `/api` 下），**唯一来源**：HTTP 配置片段（`oink-core/src/server/transport/routes/mcp.rs`）、stdio 桥拼的地址、凭据判定（`oink-core/src/server/transport/auth.rs` 的 `requires_token` 用 [`MCP_SUB_PATH`]）都从它来（各写一遍字面量时，路由一改就会有两条路悄悄指向 404）。
 ///
 /// **路由表那行仍写 `/mcp` 字面量**（`oink-core/src/server/daemon/router.rs`）：`docs/contract/api/` 的端点表由 `check_docs` 从 `.route("…")` 的**字面量**里解析；换成常量闸门就看不到这条路由，改路径时两处要一起改。
 pub const MCP_PATH: &str = "/api/mcp";
-/// `MCP_PATH` 去掉 `nest("/api")` 前缀之后的形态，`auth::requires_token` 拿到的路径长这样。
+/// `MCP_PATH` 去掉 `nest("/api")` 前缀之后的形态，`oink-core/src/server/transport/auth.rs` 的 `requires_token` 拿到的路径长这样。
 pub const MCP_SUB_PATH: &str = "/mcp";
 
-// **为什么这三个类型和三个事件名住在这里**：它们是**两端共用的契约**，服务端 `server::events` 发、客户端 `store::events` 收。
+// **为什么这三个类型和三个事件名住在这里**：它们是**两端共用的契约**，服务端 `oink-core/crates/oink-store/src/data/events.rs` 发、客户端 `oink-canvas/ui/src/store/events.rs` 收。
 // 两边各写一份时，服务端改个字段名**编译期毫无反应**，客户端只会静默退化（"正在读"或"文档刷新变 no-op"）。
 // 与 `AgentSettings` / `McpClientConfig` 同一口径：**跨端 wire 形状放 `types.rs`**（画布的 `Card` 是不跨端的视图模型，住画布仓）。
 
@@ -956,18 +956,18 @@ pub struct Event {
 
 /// **一次 agent 工具调用的"开始/结束"**（header 上的「agent 正在操作」胶囊）。
 ///
-/// - `action` = **工具分组**（`read`/`write`/`delete`，来自 `mcp::tools` 里那份唯一映射），胶囊按它取词、**不把工具名给用户看**（`docs/contract/ui/wording.md`）；工具名仍进日志（`tool`）。
+/// - `action` = **工具分组**（`read`/`write`/`delete`/`annotate`，来自 `oink-core/src/server/capabilities/tools/registry.rs` 的 `group_of`），胶囊按它取词、**不把工具名给用户看**（`docs/contract/ui/wording.md`）；工具名仍进日志（`tool`）。
 /// - `phase` = `start` / `end`：**客户端自己决定显示多久**（快调用也要"闪一下"才看得见）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct AgentActivity {
-    /// 哪块板（库级读是空串；口径见 `tools::activity_board`）
+    /// 哪块板（库级读是空串；口径见 `oink-core/src/server/capabilities/tools/mcp_tools.rs` 的 `activity_board`）
     pub board_id: String,
     /// `read` / `write` / `delete` / `annotate`（工具分组）
     pub action: String,
     /// `start` / `end`
     pub phase: String,
-    /// 工具名（`create_cards`…）：给日志/调试用，界面不显示
+    /// 工具名（`create_items`…）：给日志/调试用，界面不显示
     #[serde(default)]
     pub tool: String,
 }
@@ -1040,7 +1040,7 @@ pub const DEFAULT_AGENT_CARDS_PER_CALL: usize = 100;
 pub struct McpClientConfig {
     /// `mcpServers` 那段 JSON（社区通用形状：Claude Desktop / Cursor / Cline / Claude Code 的 `.mcp.json`）。
     pub json: String,
-    /// Claude Code 的一行命令（`claude mcp add -s user oink -- "<可执行文件>" mcp`）。**`-s user` 不能省**：`claude mcp add` 默认作用域是 `local`（只在运行命令的那个项目里生效），而 Oink 是整机工具（`routes::mcp::client_config` 有详细理由）。
+    /// Claude Code 的一行命令（`claude mcp add -s user oink -- "<可执行文件>" mcp`）。**`-s user` 不能省**：`claude mcp add` 默认作用域是 `local`（只在运行命令的那个项目里生效），而 Oink 是整机工具（`oink-core/src/server/transport/routes/mcp.rs` 的 `client_config` 有详细理由）。
     pub claude_command: String,
     /// Streamable HTTP 的两行：端点 + 请求头（`http://127.0.0.1:<端口>/api/mcp` 与 `Authorization: Bearer <token>`）。**片段里是 `<token>` 占位符**，真令牌由用户自己复制（`?token=` 这种写法不支持，会进浏览器历史与日志）。
     pub http_snippet: String,
@@ -1072,11 +1072,11 @@ pub struct AgentSettings {
     /// **总开关**（默认关）：用户同意"AI agent 可以接入"。关着 → `/api/mcp` 403 `AGENT_DISABLED`。
     /// 从关变开时，服务端**顺带生成**访问令牌（惰性生成；已有就沿用）。
     pub enabled: bool,
-    /// 读组：`list_boards`/`current_board`/`get_board`/`get_card`/`search`
+    /// 读组：`list_collections` / `current_collection` / `get_collection` / `get_item` / `search` 等
     pub read: bool,
-    /// 写组：`create_cards`/`update_card`/`move_cards`/`set_card_style`
+    /// 写组：`create_items` / `update_item` / `update_placements` / `write_group` 等
     pub write: bool,
-    /// 删除组：只有 `trash_cards`（直接软删进回收站，可恢复；服务端不询问）
+    /// 删除组：`delete_items` / `trash_group` / `delete_collection`（软删进回收站，可恢复；服务端不询问）
     pub delete: bool,
     /// **MCP 外部客户端只读**（默认关 = 可写）：只影响 `/api/mcp`，不影响 Oink 自己的 Agent。
     /// 内置 Agent 能不能写由**会话的 access** 决定（`SessionAccess`）。
@@ -1105,9 +1105,9 @@ pub struct AgentSettings {
 impl Default for AgentSettings {
     /// 默认**关总开关** + 三个分组全开 + [`DEFAULT_AGENT_CARDS_PER_CALL`] + 跟随。
     ///
-    /// 总开关关：新安装必须 fail-closed（"没有令牌 = 从没启用过"，ADR-0001）；**缺 `enabled` 键也当关**，不从"令牌在不在"推断用户意图（`auth.rs::read_agent_settings`）。三个分组开关全开：总开关本身就是"我同意接入"的动作，它们是拿来**收窄**的。
+    /// 总开关关：新安装必须 fail-closed（"没有令牌 = 从没启用过"，ADR-0001）；**缺 `enabled` 键也当关**，不从"令牌在不在"推断用户意图（`oink-core/src/server/transport/auth.rs` 的 `read_agent_settings`）。三个分组开关全开：总开关本身就是"我同意接入"的动作，它们是拿来**收窄**的。
     ///
-    /// **`capabilities` 默认空表**：缺键 = 取该能力自己的默认值（`plugins::Snapshot::capability_enabled`），所以**这里不写任何能力名**（`docs/notes/plugins.md §3`）。
+    /// **`capabilities` 默认空表**：缺键 = 取该能力自己的默认值（`oink-core/src/server/capabilities/plugins/types.rs` 的 `Snapshot::capability_enabled`），所以**这里不写任何能力名**（`docs/notes/plugins.md §3`）。
     fn default() -> Self {
         Self {
             enabled: false,
@@ -1139,7 +1139,7 @@ pub struct LastBoardBody {
 /// **叫 `Protocol` 而不是 `Provider`**：它指**报文的形状**（`openai` = Chat Completions、`anthropic` = Messages），**不是"哪家服务商"**：同一家可同时提供两种形状（靠路径区分），"哪家"是 `baseUrl` 的事。用 `Provider` 会把这三件事混成一件（同类实现里 `provider` 还另指"给连接起的名字"，见 `docs/notes/web-search.md §3.0`）。**界面上写着「API protocol」**。
 ///
 /// v1 **只做两个**，两者**语义完全一样**（工具调用 / 回结果 / 流式），差别全在**装配**：内部统一形状**以 MCP 为准**（`{name, description, input_schema}`），因为 **Anthropic 的 `input_schema` 与 MCP 的 `inputSchema` 同形**；往 OpenAI 时才包一层 `function` + 改名 `parameters`，翻译代码因此只有一处。
-/// - `chatPath` 见 `server::chat::config::chat_path`（不在这里写死，免得与拼接规则分家）。
+/// - `chatPath` 见 `oink-core/src/server/llm/config.rs` 的 `chat_path`（不在这里写死，免得与拼接规则分家）。
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum LlmProtocol {
@@ -1152,15 +1152,15 @@ pub enum LlmProtocol {
 }
 
 /// **`llm.json` 的形状**（`docs/contract/api/` 是契约的权威，这里是唯一定义）。
-/// **密钥永不回传前端**：`GET` 只回「配没配 + 尾 4 位提示」（见 `server::chat::config::ConfigView`）。
+/// **密钥永不回传前端**：`GET` 只回「配没配 + 尾 4 位提示」（见 `oink-core/src/server/llm/config.rs` 的 `ConfigView`）。
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct LlmConfig {
-    /// 哪个**协议**（缺省 = OpenAI 兼容）：指**报文的形状**，不是"哪家服务商"（`docs/notes/web-search.md §3.0.1`）。**没有旧名兼容**：这份配置随 Agent 一起引入，而 Agent 从未发版。
+    /// 哪个**协议**（缺省 = OpenAI 兼容）：指**报文的形状**，不是"哪家服务商"（`docs/notes/web-search.md §3.0.1`）。**没有旧名兼容**：这份配置随 Agent 一起引入。
     #[serde(default)]
     pub protocol: LlmProtocol,
     /// 服务地址（**用户自己填**：我们不替用户选服务商）。允许带 `/v1`，也允许不带；
-    /// 拼接规则 = 去掉尾部斜杠后拼路径（`server::chat::config::endpoint_for`）。
+    /// 拼接规则 = 去掉尾部斜杠后拼路径（`oink-core/src/server/llm/config.rs` 的 `endpoint_for`）。
     #[serde(default)]
     pub base_url: String,
     /// 模型名（用户填；设置页可从 `GET {baseUrl}/models` 拉候选，但**候选只是便利**）。
@@ -1177,7 +1177,7 @@ pub struct LlmConfig {
     /// **必须能设**：写死 4096 时推理型模型会先把预算烧在 thinking 上，于是"一个字都没说出来"。别名 `maxTokens` 仍可读（`alias`）。
     #[serde(default = "default_max_output_tokens", alias = "maxTokens")]
     pub max_output_tokens: u32,
-    /// **模型的上下文窗口**（token 数）：它决定**我们送多少历史**（`chat::context` 的窗口预算），不是请求参数：两个方言都没有"把窗口告诉服务商"这个字段。
+    /// **模型的上下文窗口**（token 数）：它决定**我们送多少历史**（`oink-core/src/server/llm/config.rs` 的 `context_byte_budget`），不是请求参数：两个方言都没有"把窗口告诉服务商"这个字段。
     ///
     /// 缺省 1M。**窗口越小的模型越要靠它**：固定 40 条 / 64 KiB 与模型真实容量无关（1M 的模型被饿着，小窗口的可能被撑爆）。
     #[serde(default = "default_context_window")]
@@ -1313,7 +1313,7 @@ fn default_max_output_tokens() -> u32 {
     256 * 1024
 }
 
-/// 见 [`LlmConfig::context_window`]。**1M = 1 000 000**（十进制）：设置页那个框写的就是 `1M`（`tokens::format_token_count`），若按 1024² 存成 1 048 576，界面显示成 `1048576`，与用户写的不一致。
+/// 见 [`LlmConfig::context_window`]。**1M = 1 000 000**（十进制）：设置页那个框写的就是 `1M`（`oink-canvas/ui/src/tokens.rs` 的 `format_token_count`），若按 1024² 存成 1 048 576，界面显示成 `1048576`，与用户写的不一致。
 fn default_context_window() -> u32 {
     1_000_000
 }

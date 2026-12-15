@@ -31,7 +31,7 @@ fn theme_value(css: &str, token: &str) -> Option<String> {
 }
 
 /// **约束 8 的闸门**：`color_hex` 是"没有 CSS 变量环境"（导出 SVG / 分享容器）时的具体色值，
-/// 与 `style/tailwind.css` 的 `@theme` 最终值必须一致；这两处各写一遍，改一边忘另一边
+/// 与 `oink-canvas/ui/style/tailwind.css` 的 `@theme` 最终值必须一致（夹具是 `tests/fixtures/tailwind.css`）；这两处各写一遍，改一边忘另一边
 /// 只会静默产出偏色的导出图，所以由这条用例盯着。
 #[test]
 fn color_hex_matches_theme_tokens_verbatim() {

@@ -1,8 +1,8 @@
 //! base64 编解码的**唯一实现**（RFC 4648）。
 //!
 //! 只保留**标准**字母表 + `=` padding：`export` 的 `data:` URL（图片/字体内联）与 MCP 的
-//! `Mcp-Name` / `Mcp-Param-*` 头（规范 `=?base64?…?=` sentinel）都是这一种。旧的
-//! base64url 变体随 todo 卡退役（ADR-0008）一并删除。
+//! `Mcp-Name` / `Mcp-Param-*` 头（规范 `=?base64?…?=` sentinel）都是这一种；不提供
+//! base64url 变体（ADR-0008）。
 //!
 //! **纯模块**（不依赖 wasm / server feature）→ 两个 target 都编译，原生 target 有单测钉住
 //! RFC 4648 已知向量（`cargo test --lib base64`）。

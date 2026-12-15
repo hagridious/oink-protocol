@@ -1,4 +1,4 @@
-//! 数据目录里跨进程共享的文件名与纯解析（`oinkd` / CLI / canvas host 必须逐字一致）。
+//! 数据目录里跨进程共享的文件名与纯解析（`oinkd` / CLI / canvas host / 桌面壳必须逐字一致）。
 
 /// 访问令牌文件（数据目录内）。
 pub const TOKEN_FILE: &str = "token";

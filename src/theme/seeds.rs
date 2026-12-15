@@ -472,7 +472,7 @@ pub const INTERNAL_TOKENS: &[&str] = &[
     // card
 ];
 
-/// **内置 Light 的 tokens**：值 = `style/tailwind.css` 的 `:root` / `@theme` 默认值
+/// **内置 Light 的 tokens**：值 = `oink-canvas/ui/style/tailwind.css` 的 `:root` / `@theme` 默认值
 /// 键集必须与 [`DARK_TOKENS`] 完全一致（守卫 `check_theme_vars` 会核对），
 /// 这样 `oink-light.json` / `oink-dark.json` 结构相同、方便对照测试。
 pub(super) const LIGHT_TOKENS: &[(&str, &str)] = &[

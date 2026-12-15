@@ -45,7 +45,7 @@ impl MarkdownCodec for TiptapCodec {
 }
 
 /// Oink card Markdown uses **hard breaks** for a single newline (the same rule as
-/// `markdown::render_card`). CommonMark's soft break would otherwise collapse a
+/// `oink-canvas/ui/src/markdown.rs` `render_card`). CommonMark's soft break would otherwise collapse a
 /// note's line breaks the moment its Markdown is converted to content. Add the
 /// two-space hard-break marker between adjacent non-empty lines, while leaving
 /// fenced/indented code, tables and thematic breaks alone.

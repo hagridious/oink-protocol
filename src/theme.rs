@@ -553,7 +553,7 @@ fn text_role(role: &str, on_dark: bool, v: &BTreeMap<String, String>) -> Option<
         "#ffffff".to_string()
     };
     // 目标对比度按正文实际对比度缩放：深色主题的正文对比度低，文字阶也跟着收敛，
-    // 否则固定目标会把描述/说明压到和正文一样（One Dark 曾出现 description == body）。
+    // 否则固定目标会把描述/说明压到和正文一样（如 `description == body`）。
     let body_contrast = crate::theme_color::contrast(&base, &nominal).unwrap_or(0.0);
     let description_target = (body_contrast * 0.72).clamp(3.5, 7.0);
     let caption_target = (body_contrast * 0.55).clamp(2.8, 4.5);

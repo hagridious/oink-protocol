@@ -271,7 +271,7 @@ fn dark_swatches_are_black_and_the_two_zincs() {
     assert!(!is_dark_card(&None));
 }
 
-/// **约束 8 闸门**：表里用到的每个 `--color-*` token 都必须真的在 `style/tailwind.css` 的
+/// **约束 8 闸门**：表里用到的每个 `--color-*` token 都必须真的在 `oink-canvas/ui/style/tailwind.css` 的
 /// `@theme` 里定义（token 改名而表没跟上 = 色块变空；`transparent` 是 Tailwind 内建，跳过）。
 #[test]
 fn every_color_token_exists_in_theme() {
@@ -481,7 +481,7 @@ fn custom_hex_flows_to_bg_override_and_button_swatch() {
 /// **group 内容区底色在"按钮那枚小色块"上的口径**，缺省必须画**内容区
 /// 实际的缺省底**，不能走 [`swatch_fill`] 的空串兜底（那会画成一块白，见 `ColorKind::GroupBody`）。
 ///
-/// 三条 class 口径（body / 缺口补丁 / 文字色，`palette::group_body_css` + `cards::tinted_class`）
+/// 三条 class 口径（body / 缺口补丁 / 文字色，`palette::group_body_css` + `oink-canvas/ui/src/cards/mod.rs` 的 `tinted_class`）
 /// **不住在纯模块里**（只有 wasm 目标编译）→ 它们的判据在
 /// `scripts/e2e/scenarios/group-body-color.mjs` 里按**渲染出来的背景色**验，不在这里抄一遍。
 #[test]

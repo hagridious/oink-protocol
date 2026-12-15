@@ -2,7 +2,7 @@
 //!
 //! **为什么还住在 protocol**：core 的共享容器格式（`.oink` / `oink.view/1` 的 format record）与
 //! REST 行都用它当字段类型，属于**冻结的外部格式**；`Group` / `GroupMember` 是画布视图模型，
-//! 已搬到 `oink-canvas`（`ui/src/types/groups.rs`）。
+//! 已搬到 `oink-canvas`（`oink-canvas/ui/src/types/groups.rs`）。
 
 use serde::{Deserialize, Serialize};
 

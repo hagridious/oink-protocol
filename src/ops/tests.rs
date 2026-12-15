@@ -1,4 +1,4 @@
-//! `ops` 的共享算术单测（完整 diff/rebase 的测试在画布仓 `ui/src/ops/tests.rs`）。
+//! `ops` 的共享算术单测（完整 diff/rebase 的测试在画布仓 `oink-canvas/ui/src/ops/tests.rs`）。
 //!
 //! 这几个常量/哈希是**服务端与客户端共用的同一份实现**，值变了就是 wire 行为变化（网格/分段），
 //! 所以这里把取值与 FNV-1a 的已知向量钉住。

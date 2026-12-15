@@ -1,6 +1,6 @@
 //! Host-owned `auto` poster: what an extension card shows when no plugin is running.
 //! `svg` is pure; the poster cache key is built from its inputs. `model(&Card, …)` needs the
-//! canvas view model and lives in `oink-canvas` (`ui/src/ext/poster.rs`).
+//! canvas view model and lives in `oink-canvas` (`oink-canvas/ui/src/ext/poster.rs`).
 
 use serde_json::Value;
 
@@ -118,7 +118,7 @@ pub struct PosterTheme {
 }
 
 impl PosterTheme {
-    /// Read the bundle produced by [`crate::extensions::theme_bundle`]; `None` when a colour is missing.
+    /// Read the bundle produced by `oink-canvas/ui/src/extensions.rs` `theme_bundle`; `None` when a colour is missing.
     pub fn from_bundle(bundle: &Value) -> Option<Self> {
         let read = |key: &str| {
             bundle
