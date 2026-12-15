@@ -1061,7 +1061,7 @@ pub struct TokenInfo {
 /// **agent 设置**（`GET/PUT /api/agent/settings`）：Settings → MCP access 那一栏的全部设置。
 ///
 /// 三类字段，服务端角色不同：
-/// - **总开关**（`enabled`）：`/api/mcp` 的第一道门，关着 → **403 `AGENT_DISABLED`**。**默认关**（[ADR-0001](https://github.com/hagridious/oink/blob/main/docs/decisions/0001-mcp-access-switch-split.md)）：它是用户的**同意动作**，访问令牌只是**凭据**（惰性生成、此后永续；**关闭不删令牌**）。
+/// - **总开关**（`enabled`）：`/api/mcp` 的第一道门，关着 → **403 `AGENT_DISABLED`**。**默认关**（[ADR-0001](https://github.com/hagridious/oink-umbrella/blob/main/docs/decisions/0001-mcp-access-switch-split.md)）：它是用户的**同意动作**，访问令牌只是**凭据**（惰性生成、此后永续；**关闭不删令牌**）。
 /// - **网关策略**（`read`/`write`/`delete`/`maxCards`/`act`/`sensitiveOk`）：服务端**强制**，关掉的组与动作工具不出现、硬调回 `DISABLED`。
 /// - **兼容占位**（`followView`）：设置页已无开关，服务端归一到 true 且不参与放行判断。
 ///

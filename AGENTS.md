@@ -37,11 +37,11 @@ cargo clippy --all-targets -- -D warnings
 - 上游：无。
 - 下游：`oink-core`、`oink-cli`、`oink-canvas`。
 - 契约：wire DTO/事件/错误码/op 类型、MCP 协议常量与头值编码、令牌形状、数据目录与端点名；owner 是本仓。
-- 总览：[oink/docs/ecosystem.md](https://github.com/hagridious/oink/blob/main/docs/ecosystem.md)。
+- 总览：[oink-umbrella/docs/ecosystem.md](https://github.com/hagridious/oink-umbrella/blob/main/docs/ecosystem.md)。
 
 ## 跨仓入口
 
-本文件只写本仓边界；跨仓事实不复述。需要产品规格、原则、契约归属、跨仓闸门或历史时，按 [`oink/AGENTS.md`](https://github.com/hagridious/oink/blob/main/AGENTS.md) 的「从子仓开工」与「去哪找什么」回查（本地 `../oink/AGENTS.md`）。
+本文件只写本仓边界；跨仓事实不复述。需要产品规格、原则、契约归属、跨仓闸门或历史时，按 [`oink-umbrella/AGENTS.md`](https://github.com/hagridious/oink-umbrella/blob/main/AGENTS.md) 的「从子仓开工」与「去哪找什么」回查（本地 `../oink-umbrella/AGENTS.md`）。
 
 ## 记忆
 
