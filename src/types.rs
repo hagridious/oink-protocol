@@ -467,7 +467,7 @@ pub mod share_error {
 
 /// **MCP 工具执行错误**的 `code`（`tools/call` 结果里 `structuredContent.error.code`）：**协议错误**走 JSON-RPC error，**执行错误**走 `isError: true` 的 result（MCP 规范「Error Handling」）。
 ///
-/// 与 [`share_error`] 同理：这批串模型会读到、要能据此自纠，**只能在这里写一次**（闸门 `check_id_namespaces` 会挡下散落的字面量）。
+/// 与 [`share_error`] 同理：这批串模型会读到、要能据此自纠，**只能在这里写一次**（闸门 `check-id-namespaces` 会挡下散落的字面量）。
 pub mod tool_error {
     /// 一次调用影响的卡片数超过上限（规格 `features/25`：默认 100），模型据此自己拆小
     pub const LIMIT_EXCEEDED: &str = "AGENT_LIMIT_EXCEEDED";
@@ -511,7 +511,7 @@ pub mod tool_error {
     pub const UI_UNAVAILABLE: &str = "UI_UNAVAILABLE";
 
     /// **全部工具错误码**（给 `tools/list` 的 `outputSchema` 当 `enum`、给自检当清单用）。顺序 = 文档顺序；**新增码时必须同时加进来**（`mcp/tests.rs` 有一条自检盯着「常量数 == 清单长度」）。
-    /// 只放**引用**不放字面量：错误码的字符串仍然只在本模块出现一次（闸门 `check_id_namespaces`）。
+    /// 只放**引用**不放字面量：错误码的字符串仍然只在本模块出现一次（闸门 `check-id-namespaces`）。
     pub const ALL: [&str; 18] = [
         LIMIT_EXCEEDED,
         NO_BOARD,
@@ -895,7 +895,7 @@ fn default_agent_inspector_width() -> f64 {
 
 /// **MCP 端点的公开路径**（挂在 `/api` 下），**唯一来源**：HTTP 配置片段（`oink-core/src/server/transport/routes/mcp.rs`）、stdio 桥拼的地址、凭据判定（`oink-core/src/server/transport/auth.rs` 的 `requires_token` 用 [`MCP_SUB_PATH`]）都从它来（各写一遍字面量时，路由一改就会有两条路悄悄指向 404）。
 ///
-/// **路由表那行仍写 `/mcp` 字面量**（`oink-core/src/server/daemon/router.rs`）：`docs/contract/api/` 的端点表由 `check_docs` 从 `.route("…")` 的**字面量**里解析；换成常量闸门就看不到这条路由，改路径时两处要一起改。
+/// **路由表那行仍写 `/mcp` 字面量**（`oink-core/src/server/daemon/router.rs`）：`docs/contract/api/` 的端点表由 `check-docs` 从 `.route("…")` 的**字面量**里解析；换成常量闸门就看不到这条路由，改路径时两处要一起改。
 pub const MCP_PATH: &str = "/api/mcp";
 /// `MCP_PATH` 去掉 `nest("/api")` 前缀之后的形态，`oink-core/src/server/transport/auth.rs` 的 `requires_token` 拿到的路径长这样。
 pub const MCP_SUB_PATH: &str = "/mcp";

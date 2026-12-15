@@ -119,7 +119,7 @@ pub struct ChatUsage {
 
 /// 对话框失败的**短码**（前端按它决定"要不要给设置页的链接"）。
 ///
-/// 与 `share_error` / `tool_error` 同一口径：字符串常量集中在这里，闸门 `check_id_namespaces`
+/// 与 `share_error` / `tool_error` 同一口径：字符串常量集中在这里，闸门 `check-id-namespaces`
 /// 会把散落的字面量挡下来。
 pub mod chat_error {
     /// 模型连接没配好（缺地址/模型/密钥）→ 前端给"去设置"的入口。
