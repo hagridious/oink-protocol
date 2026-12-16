@@ -269,6 +269,62 @@ pub struct UpdatePlacement {
     pub data: Option<Value>,
 }
 
+/// 标签：全局唯名，可挂到多个条目上。
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Tag {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub color: Option<String>,
+    #[serde(default)]
+    pub created_at: i64,
+}
+
+/// 新建标签的请求体。
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateTag {
+    pub name: String,
+    #[serde(default)]
+    pub color: Option<String>,
+}
+
+/// 条目/集合之间的通用有向关系。
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Relation {
+    pub id: String,
+    #[serde(default)]
+    pub from_kind: String,
+    #[serde(default)]
+    pub from_id: String,
+    #[serde(default)]
+    pub to_kind: String,
+    #[serde(default)]
+    pub to_id: String,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
+    pub data: Value,
+    #[serde(default)]
+    pub created_at: i64,
+}
+
+/// 新建关系的请求体。
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateRelation {
+    pub from_kind: String,
+    pub from_id: String,
+    pub to_kind: String,
+    pub to_id: String,
+    pub kind: String,
+    #[serde(default)]
+    pub data: Value,
+}
+
 #[cfg(test)]
 #[path = "store_tests.rs"]
 mod tests;
