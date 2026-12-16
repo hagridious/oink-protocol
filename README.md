@@ -12,6 +12,7 @@ Oink 的 wire 契约与纯函数层。
 ```bash
 cargo test
 cargo check --target wasm32-unknown-unknown
+bash ../oink-umbrella/scripts/check-clippy.sh --native
 ```
 
 ## 版本

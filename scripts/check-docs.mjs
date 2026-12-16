@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Docs gate: markdown links resolve and protocol docs do not use monorepo paths.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
 const root = process.cwd();
 const docs = [join(root, "AGENTS.md"), join(root, "README.md")];
@@ -15,14 +15,14 @@ const walk = (dir) => {
 walk(join(root, "docs"));
 const failures = [];
 for (const file of docs) {
-  if (!file.includes("/docs/")) continue;
+  if (!relative(root, file).startsWith(`docs${sep}`)) continue;
   if (!/^[a-z0-9][a-z0-9-]*\.md$/.test(basename(file))) failures.push(`${relative(root, file)}: doc filename must be lowercase kebab-case`);
 }
 
 for (const file of docs) {
   if (!existsSync(file)) continue;
   const text = readFileSync(file, "utf8");
-  if (file.includes("/docs/") && text.includes("crates/oink-protocol/")) failures.push(`${relative(root, file)}: monorepo path crates/oink-protocol/`);
+  if (relative(root, file).startsWith(`docs${sep}`) && text.includes("crates/oink-protocol/")) failures.push(`${relative(root, file)}: monorepo path crates/oink-protocol/`);
   for (const match of text.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) {
     const target = match[1];
     if (/^(https?:|mailto:|#)/.test(target)) continue;

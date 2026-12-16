@@ -106,8 +106,6 @@ pub const STROKE_COLORS: [&str; 11] = [
     "teal",
 ];
 
-/// token → CSS 变量串（svg 的 style:fill / canvas 的 fillStyle 均可用）。
-/// 「白 / 浅灰」在色板里没有同名 `--color-*`，走对应的语义 / 原色 token；自定义 hex 原样返回。
 /// 画笔光标（「手 + 铅笔」18×18 线稿）的完整 CSS `cursor` 值：
 /// 32×32 显示、笔刷尖端热区 `2 26`、颜色由主题变量提供；data-URI 无法引用 CSS 变量，
 /// 因此在主题应用时按具体颜色生成一次，写到 `--draw-cursor-pen-cursor`。
@@ -121,6 +119,8 @@ pub fn cursor_css_for_color(color: &str) -> String {
     )
 }
 
+/// token → CSS 变量串（svg 的 style:fill / canvas 的 fillStyle 均可用）。
+/// 「白 / 浅灰」在色板里没有同名 `--color-*`，走对应的语义 / 原色 token；自定义 hex 原样返回。
 pub fn color_css(token: &str) -> String {
     if crate::palette::is_custom_hex(token) {
         return token.to_ascii_lowercase();

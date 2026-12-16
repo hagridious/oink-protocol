@@ -7,7 +7,7 @@ pub const AGENT_SETTINGS_FILE: &str = "agent.json";
 /// 运行中的 daemon 端点文件。
 pub const ENDPOINT_FILE: &str = "server.json";
 
-/// 平台默认数据目录（绝对路径、不随进程 cwd 变化）：
+/// 平台默认数据目录（正常环境下为绝对路径、不随进程 cwd 变化；环境变量缺失时回退相对 `oink-data`）：
 /// macOS `~/Library/Application Support/Oink`、Windows `%LOCALAPPDATA%\Oink`、其它 `~/oink-data`。
 pub fn default_data_dir() -> std::path::PathBuf {
     if cfg!(target_os = "macos") {

@@ -149,7 +149,7 @@ pub fn payload_path<'a>(payload: &'a Value, path: &str) -> Option<&'a Value> {
 /// `sha256(extensionId | version | canonical(payload) | width | mode | level)`.
 ///
 /// `serde_json` here has `preserve_order` enabled (a server dependency asks for it), so
-/// `to_string` keeps insertion order; [`canonical_json`] sorts object keys itself. Both
+/// `to_string` keeps insertion order; `canonical_json` sorts object keys itself. Both
 /// targets therefore hash the same bytes for the same value.
 pub fn cache_key(extension_id: &str, version: &str, payload: &Value, width: f64, mode: &str, level: &str) -> String {
     let canonical_payload = canonical_json(payload);

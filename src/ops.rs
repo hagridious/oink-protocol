@@ -155,7 +155,7 @@ impl Op {
 
 /// 条目局部改：只写给出的字段。
 ///
-/// `Option<Option<T>>` + [`double_option`] 才能区分"字段缺失"与"显式 null"；`data` 是整体替换，
+/// `Option<Option<T>>` + `double_option` 才能区分"字段缺失"与"显式 null"；`data` 是整体替换，
 /// `data_merge` 是 RFC 7386 顶层合并，两者互斥。
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]

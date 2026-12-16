@@ -8,12 +8,20 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 
 | 模块 | 内容 |
 |---|---|
-| `types` | 通用 wire：`Collection` / `Item` / `Placement` / `StoreEvent`、`CardKind` / `GroupMemberKind`（冻结格式字段）、`Asset` / `Contact` / `Annotation` / `Search` / `Settings` / 事件等 DTO，以及 `tidy` 的共享参数与列数算术 |
+| `types` | 顶层 wire：`CardKind` / `CanvasGrid`、`Asset` / `Brand*` / `RecentBrands` / `SearchResponse` / `Profile` / `AgentSettings` / `LlmConfig`、事件名与事件 DTO、上传分类与扩展卡信封 |
+| `types::store` | 通用 store：`Collection` / `Item` / `Placement` / `StoreEvent` / `Tag` / `Relation` 及 Create/Update DTO、`SUBJECT_*` / `COLLECTION_KIND` |
+| `types::batch` | `StoreBatch` / `BatchOp` / `ItemPatch` / `PlacementPatch` / `CollectionPatch` |
 | `types::view` | `oink.view/1` 只读快照的 `View*` / `MemberRecord` wire 记录 |
+| `types::card_data` / `types::rich` | 各 kind 的 `data` 键白名单；note canonical 内容信封（与顶层 `rich` 编解码区分） |
+| `types::tidy` | 自动整理的共享参数与列数算术（完整算法在画布仓） |
+| `types::due` / `types::table` | 日期 / 日历纯逻辑；Table 卡数据层（版本、归一化、行列、TSV） |
+| `types::chat` | Agent 会话、`ChatEvent`、`Session*`、`BoardAgent*`、`TestConfigBody` |
+| `types::plugins` / `types::skills` | 插件能力视图 / Skills 视图与更新体 |
+| `types::groups` / `types::annotation` / `types::contact` | 组内成员类型、批注、联系人 DTO |
 | `ops` | `Op` / `CardPatch` / `GroupPatch` / `GroupMember` 的 wire DTO，以及 `GRID`、`MAX_OPS`、`COPY_OFFSET`、FNV-1a 指纹 |
 | `card_exchange` | `.oink` 内容层白名单：按 `CardKind` 决定搬运哪些 `data` 键（URL 直出判据在画布仓） |
 | `theme` / `theme_color` | 主题文件形状、内置种子、颜色数学 |
-| `ext` | `oink.ext/1` 的共享模型：abi、action、limits、model、poster（`poster::svg` / 主题 / 字节判别；`poster::model(&Card)` 在画布仓） |
+| `ext` | `oink.ext/1` 的共享模型：abi、action、limits、lru、model、poster（`poster::svg` / 主题 / 字节判别；`poster::model(&Card)` 在画布仓） |
 | `mcp` | MCP 协议版本与 `_meta` 键、`Mcp-Name` 源字段规则（`name_source`）、头值 `=?base64?…?=` 编解码 |
 | `token` / `state` | 本地访问令牌形状、数据目录契约文件名（`token` / `agent.json` / `server.json`）、平台默认数据目录（`default_data_dir`）与端点端口解析 |
 | `mime` / `base64` / `url_encoding` / `text_span` | 跨端唯一实现的小工具 |
@@ -32,5 +40,5 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 
 ## 版本
 
-当前 `0.1.0`。开发阶段所有实现仓保持 `0.1.0`，不加版本、不推 tag；core / canvas 用本地 path 依赖。
-新增字段按 semver minor，破坏性变更走 major，等发布窗口再统一抬版本。
+当前 `0.1.0`；版本、tag 与 path→registry 切换策略以 `oink-umbrella/docs/guides/release.md` 为准。
+新增字段按 semver minor，破坏性变更走 major。

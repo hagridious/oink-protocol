@@ -389,7 +389,7 @@ fn with_amap_pc_platform(raw: &str) -> String {
     format!("{s}{sep}platform=pc")
 }
 
-/// 高德「普通 place/<id> 页」判定（无法嵌入 → 卡内显示提示）。
+/// 高德「普通 `place/<id>` 页」判定（无法嵌入 → 卡内显示提示）。
 pub fn amap_plain_place(raw: &str) -> bool {
     let u = raw.trim().to_lowercase();
     let amap = u.contains("amap.com") || u.contains("uri.amap.com") || u.contains("ditu.amap.com");

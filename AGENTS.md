@@ -16,9 +16,10 @@ Oink 的 wire 契约与纯函数库。客户端（CLI、canvas UI、MCP）与服
 ```bash
 cargo test
 cargo check --target wasm32-unknown-unknown
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
+bash ../oink-umbrella/scripts/check-clippy.sh --native
 ```
+
+格式以 umbrella 的 `rustfmt.toml` 为准（上面的脚本会传 `--config-path`）；直接 `cargo fmt --check` 会用默认宽度而误报。
 
 ## 文档
 

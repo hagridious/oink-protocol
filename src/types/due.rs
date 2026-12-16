@@ -149,7 +149,7 @@ pub fn add_months(year: i64, month: i64, delta: i64) -> (i64, i64) {
 /// **末尾那些整行空行不返回**：`features/26` 的「外观」要求面板底部不留白（一个 30 天、周中结束的月
 /// 只占 5 行），所以"该画几行"是这里算好的，调用方不必再裁。
 /// **本月之外的位置是 `None`**，不显示邻月日期（格子留空）。
-/// 返回 `YYYY-MM-DD` 字符串：宿主拿去和自己的值比字符串就够了（同 [`due_short`] 的日期口径）；
+/// 返回 `YYYY-MM-DD` 字符串：宿主拿去和自己的值比字符串就够了（同 [`is_iso_date`] 的日期口径）；
 /// 月份非法 → 空表。
 pub fn month_grid(year: i64, month: i64, week_start: WeekStart) -> Vec<Option<String>> {
     let n = days_in_month(year, month);

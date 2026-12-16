@@ -1,3 +1,5 @@
+//! 联系人与头像预览的 wire DTO（`Contact` / `ContactInput` / `AvatarPreview`）。
+
 use serde::{Deserialize, Serialize};
 
 pub const CONTACT_KIND_PERSON: &str = "person";
@@ -40,7 +42,7 @@ pub struct Contact {
     pub created_at: i64,
     pub updated_at: i64,
     pub archived_at: Option<i64>,
-    /// 内部 AI 身份键（builtin / mcp:<client> / mcp）；不进 API 输入与响应。
+    /// 内部 AI 身份键（`builtin` / `mcp:<client>` / `mcp`）；不进 API 输入与响应。
     #[serde(default, skip_serializing)]
     pub agent_key: Option<String>,
 }

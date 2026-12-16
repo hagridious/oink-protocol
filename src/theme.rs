@@ -312,7 +312,7 @@ pub fn is_allowed_variable(key: &str) -> bool {
     is_skin_key(key) || is_geometry_key(key)
 }
 
-/// 写主题 JSON：`skin` / `geometry` 分两块，块内按**基名分组**排序（见 [`theme_sort_key`]）。
+/// 写主题 JSON：`skin` / `geometry` 分两块，块内按**基名分组**排序（见 `theme_sort_key`）。
 pub fn theme_json_in_order(name: &str, variables: &BTreeMap<String, String>) -> String {
     let mut skin: Vec<(&str, &str)> = Vec::new();
     let mut geometry: Vec<(&str, &str)> = Vec::new();

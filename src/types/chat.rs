@@ -12,7 +12,7 @@ use super::LlmProtocol;
 
 /// **会话流里的一条事件**（`EVENT_SESSION` 的载荷；规格 `features/27 §3.2`）。
 ///
-/// 一条 SSE 事件名 + 一个带标签的载荷，理由见 [`EVENT_SESSION`]。
+/// 一条 SSE 事件名 + 一个带标签的载荷，理由见 [`crate::types::EVENT_SESSION`]。
 /// **`boardId` 永远在**：前端按它把事件归到哪块板的对话框（切板不串台）。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "kind", rename_all_fields = "camelCase")]
@@ -404,8 +404,7 @@ pub struct SessionSendBody {
 #[derive(Debug, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TestConfigBody {
-    /// 协议（`openai` / `anthropic`）。**wire 键 = `protocol`**；旧键 `provider` 由路由层换名
-    /// （`deny_unknown_fields` 下 `alias` 不生效，见 `LlmConfig::protocol`）。
+    /// 协议（`openai` / `anthropic`）。**wire 键 = `protocol`**；旧键 `provider` 不再识别（见 `LlmConfig::protocol`）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub protocol: Option<LlmProtocol>,
     /// 服务地址。

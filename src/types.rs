@@ -1,3 +1,5 @@
+//! 通用 wire DTO、常量、事件与共享纯函数（区域划分见文件末尾的子模块声明）。
+
 use serde::{Deserialize, Serialize};
 
 /// **画布参考线样式**：三态（关 / 点阵 / 方格纸），三者互斥；方格纸细线 0.5px、粗线 1px。
@@ -755,7 +757,7 @@ pub struct BrandAsset {
 }
 
 /// 最近使用的**图标**（`GET /api/recents?scope=board.icon`）：直接给可渲染的条目 + 使用时间。
-/// 颜色 recents 是另一个 scope、另一套形状（同一个端点按 scope 返回）。
+/// v1 只支持 `board.icon` 这个 scope；其它 scope 回 422 `INVALID_RECENT_SCOPE`。
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct RecentBrand {
@@ -875,8 +877,8 @@ pub struct Profile {
     pub font_en: String,
     #[serde(default)]
     pub font_cn: String,
-    /// 当前外观主题 id：`light` / `dark` / `custom`（默认 `light`）。
-    /// 空串 = 调用方没带，读回时归一为 `light`。
+    /// 当前外观主题 id（内置 `oink-light` / `oink-dark` / `one-light` / `one-dark`、用户主题或 `custom`；默认 `oink-light`）。
+    /// 空串 = 调用方没带，读回时归一为 `oink-light`。
     #[serde(default)]
     pub theme: String,
     /// 最后成功打开的画板 id（下次打开回到上次的画板）：空串 = 未记录（启动回落根画板）。写路径只有 `POST /api/profile/last-board`（整行 PUT 不会覆盖它）。
@@ -900,9 +902,9 @@ pub const MCP_PATH: &str = "/api/mcp";
 /// `MCP_PATH` 去掉 `nest("/api")` 前缀之后的形态，`oink-core/src/server/transport/auth.rs` 的 `requires_token` 拿到的路径长这样。
 pub const MCP_SUB_PATH: &str = "/mcp";
 
-// **为什么这三个类型和三个事件名住在这里**：它们是**两端共用的契约**，服务端 `oink-core/crates/oink-store/src/data/events.rs` 发、客户端 `oink-canvas/ui/src/store/events.rs` 收。
+// **为什么这些事件类型和事件名住在这里**：它们是**两端共用的契约**，服务端 `oink-core/crates/oink-store/src/data/events.rs` 发、客户端 `oink-canvas/ui/src/store/events.rs` 收。
 // 两边各写一份时，服务端改个字段名**编译期毫无反应**，客户端只会静默退化（"正在读"或"文档刷新变 no-op"）。
-// 与 `AgentSettings` / `McpClientConfig` 同一口径：**跨端 wire 形状放 `types.rs`**（画布的 `Card` 是不跨端的视图模型，住画布仓）。
+// 与 `AgentSettings` / `McpClientConfig` 同一口径：**跨端 wire 形状放本 crate（`types.rs` 与 `types/*` 子模块）**（画布的 `Card` 是不跨端的视图模型，住画布仓）。
 
 /// `cards-changed`：某块板的卡片变了（可补发，带全局 `id:`）。
 pub const EVENT_CARDS_CHANGED: &str = "cards-changed";
@@ -1152,7 +1154,7 @@ pub enum LlmProtocol {
 }
 
 /// **`llm.json` 的形状**（`docs/contract/api/` 是契约的权威，这里是唯一定义）。
-/// **密钥永不回传前端**：`GET` 只回「配没配 + 尾 4 位提示」（见 `oink-core/src/server/llm/config.rs` 的 `ConfigView`）。
+/// `llm.json` 的密钥只给本地设置页回填密码框；`GET /api/agent/model` 返回 `ConfigView`（含明文 `apiKey`），不进导出/日志。
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct LlmConfig {
@@ -1322,7 +1324,7 @@ fn default_context_window() -> u32 {
 // 服务端只做字符串比较、不认识时区（规格 `docs/features/26-calendar.md`）。
 pub mod chat;
 // **再导出**：`types::ChatEvent` 这类路径保持可用，`crate::types` 一直是"wire 形状的家"，
-// 拆篇只是把正文挪走、**不搬门牌**（与 `due` 那一篇同一条纪律；两个 target 的代码都照旧引用）。
+// 拆篇只是把正文挪走、**不搬门牌**（两个 target 的代码都照旧引用；`due`/`table` 只暴露子模块路径）。
 pub use chat::*;
 pub mod due;
 // Table 卡的数据层（规格 `docs/features/30-card-table.md`）：版本、归一化、行列操作、TSV。
