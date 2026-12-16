@@ -1,4 +1,4 @@
-//! 通用数据面的 wire：集合 / 条目 / 放置 / 视图 / 事件。
+//! 通用数据面的 wire：集合 / 条目 / 放置 / 标签 / 关系 / 事件。
 //!
 //! 形状与 `oinkd` 的 `/api/collections`、`/api/items`、`/api/placements` 逐字一致（camelCase）。
 
@@ -165,7 +165,11 @@ pub struct CreateCollection {
 pub struct UpdateCollection {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::ops::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub parent_id: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
@@ -177,7 +181,11 @@ pub struct UpdateCollection {
     pub x: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub y: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::ops::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub w: Option<Option<f64>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub z: Option<f64>,
@@ -249,17 +257,33 @@ pub struct CreatePlacement {
 pub struct UpdatePlacement {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collection_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::ops::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub view_id: Option<Option<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::ops::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub parent_id: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub y: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::ops::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub w: Option<Option<f64>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::ops::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub h: Option<Option<f64>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub z: Option<f64>,

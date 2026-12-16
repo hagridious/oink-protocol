@@ -59,3 +59,83 @@ fn store_event_renames_type() {
     assert_eq!(event.event_type, "item.created");
     assert_eq!(serde_json::to_value(&event).unwrap()["type"], "item.created");
 }
+
+#[test]
+fn update_patches_distinguish_explicit_null_from_missing() {
+    let collection: UpdateCollection = serde_json::from_value(json!({ "name": "Board" })).unwrap();
+    assert_eq!(collection.parent_id, None);
+    assert_eq!(collection.w, None);
+
+    let cleared: UpdateCollection = serde_json::from_value(json!({ "parentId": null, "w": null })).unwrap();
+    assert_eq!(cleared.parent_id, Some(None));
+    assert_eq!(cleared.w, Some(None));
+    let wire = serde_json::to_value(&cleared).unwrap();
+    assert!(wire["parentId"].is_null());
+    assert!(wire["w"].is_null());
+
+    let placement: UpdatePlacement = serde_json::from_value(json!({ "x": 1.0 })).unwrap();
+    assert_eq!(placement.view_id, None);
+    assert_eq!(placement.parent_id, None);
+    assert_eq!(placement.w, None);
+    assert_eq!(placement.h, None);
+
+    let cleared: UpdatePlacement =
+        serde_json::from_value(json!({ "viewId": null, "parentId": null, "w": null, "h": null })).unwrap();
+    assert_eq!(cleared.view_id, Some(None));
+    assert_eq!(cleared.parent_id, Some(None));
+    assert_eq!(cleared.w, Some(None));
+    assert_eq!(cleared.h, Some(None));
+}
+
+#[test]
+fn tags_and_relations_round_trip_with_defaults() {
+    let tag: Tag = serde_json::from_value(json!({
+        "id": "t1",
+        "name": "important",
+        "color": "#f00",
+        "createdAt": 1
+    }))
+    .unwrap();
+    assert_eq!(tag.name, "important");
+    assert_eq!(tag.color.as_deref(), Some("#f00"));
+    assert_eq!(
+        serde_json::to_value(&tag).unwrap(),
+        json!({ "id": "t1", "name": "important", "color": "#f00", "createdAt": 1 })
+    );
+
+    let input: CreateTag = serde_json::from_value(json!({ "name": "important" })).unwrap();
+    assert_eq!(input.color, None);
+    assert!(serde_json::from_value::<CreateTag>(json!({ "color": "#f00" })).is_err());
+
+    let relation: Relation = serde_json::from_value(json!({
+        "id": "r1",
+        "fromKind": "item",
+        "fromId": "i1",
+        "toKind": "collection",
+        "toId": "c1",
+        "kind": "filed-in",
+        "createdAt": 2
+    }))
+    .unwrap();
+    assert_eq!(relation.kind, "filed-in");
+    assert!(relation.data.is_null());
+
+    let input: CreateRelation = serde_json::from_value(json!({
+        "fromKind": "item",
+        "fromId": "i1",
+        "toKind": "collection",
+        "toId": "c1",
+        "kind": "filed-in"
+    }))
+    .unwrap();
+    assert!(input.data.is_null());
+    assert!(
+        serde_json::from_value::<CreateRelation>(json!({
+            "fromKind": "item",
+            "fromId": "i1",
+            "toKind": "collection",
+            "toId": "c1"
+        }))
+        .is_err()
+    );
+}
