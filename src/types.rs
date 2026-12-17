@@ -618,12 +618,14 @@ pub mod ops_error {
 pub mod annotation;
 pub mod card_data;
 pub mod contact;
+pub mod extensions;
 pub mod groups;
 pub mod link;
 pub mod rich;
 pub mod tidy;
 pub use annotation::*;
 pub use contact::*;
+pub use extensions::*;
 pub use groups::*;
 pub use link::*;
 

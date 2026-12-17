@@ -18,6 +18,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | `types::due` / `types::table` | 日期 / 日历纯逻辑；Table 卡数据层（版本、归一化、行列、TSV） |
 | `types::chat` | Agent 会话、`ChatEvent`、`Session*`、`BoardAgent*`、`TestConfigBody`、`LlmConfigView` / `LlmConfigUpdate` / `LlmProbeOutcome` |
 | `types::plugins` / `types::skills` | 插件能力视图与开关写入（v1 只写 `enabled`）/ Skills 视图与更新体 |
+| `types::extensions` | `/api/extensions` 的 catalog / installed / install / rollback / uninstall wire 投影 |
 | `types::groups` / `types::annotation` / `types::contact` | 组内成员类型、批注、联系人 DTO |
 | `types::link` | `POST /api/link/inspect` 与 `/api/fetch-meta` 的 `LinkInspect` / `LinkMedia` / `PageMeta` |
 | `ops` | `Op` / `CardPatch` / `GroupPatch` / `GroupMember` 的 wire DTO，以及 `GRID`、`MAX_OPS`、`COPY_OFFSET`、FNV-1a 指纹 |
