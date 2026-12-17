@@ -2,6 +2,8 @@
 //!
 //! 形状与 `oinkd` 的 `/api/collections`、`/api/items`、`/api/placements` 逐字一致（camelCase）。
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -347,6 +349,57 @@ pub struct CreateRelation {
     pub kind: String,
     #[serde(default)]
     pub data: Value,
+}
+
+/// `GET /api/collections/summary`：活集合 + 集合放置 + 每个集合的条目数。
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreSummary {
+    pub collections: Vec<Collection>,
+    pub placements: Vec<Placement>,
+    #[serde(default)]
+    pub item_counts: BTreeMap<String, i64>,
+}
+
+/// `GET /api/collections/{id}/snapshot`：一块集合的完整读快照。
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreSnapshot {
+    pub collection: Collection,
+    pub placements: Vec<Placement>,
+    pub items: Vec<Item>,
+}
+
+/// `PATCH /api/collections/{id}` 的响应：新集合 + 其放置 + 条目数。
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CollectionPatchResponse {
+    pub collection: Collection,
+    #[serde(default)]
+    pub placement: Option<Placement>,
+    #[serde(default)]
+    pub item_count: i64,
+}
+
+/// `GET /api/store/trash`：回收站里的集合 / 条目 / 放置原始行。
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreTrash {
+    #[serde(default)]
+    pub collections: Vec<Collection>,
+    #[serde(default)]
+    pub items: Vec<Item>,
+    #[serde(default)]
+    pub placements: Vec<Placement>,
+}
+
+/// 恢复条目后的响应（`{item, placements}`）；画布/CLI 用它映射卡片、分组与画板。
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ItemRestoreResponse {
+    pub item: Item,
+    #[serde(default)]
+    pub placements: Vec<Placement>,
 }
 
 #[cfg(test)]

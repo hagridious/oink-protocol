@@ -139,3 +139,53 @@ fn tags_and_relations_round_trip_with_defaults() {
         .is_err()
     );
 }
+
+#[test]
+fn store_response_envelopes_round_trip() {
+    let collection = json!({ "id": "c1", "name": "Board" });
+    let placement = json!({
+        "id": "p1",
+        "collectionId": "c1",
+        "subjectKind": "collection",
+        "subjectId": "c1"
+    });
+    let item = json!({ "id": "i1", "kind": "note", "title": "T" });
+
+    let summary: StoreSummary = serde_json::from_value(json!({
+        "collections": [collection.clone()],
+        "placements": [placement.clone()],
+        "itemCounts": { "c1": 3 }
+    }))
+    .unwrap();
+    assert_eq!(summary.item_counts.get("c1"), Some(&3));
+    assert_eq!(serde_json::to_value(&summary).unwrap()["itemCounts"]["c1"], 3);
+
+    let snapshot: StoreSnapshot = serde_json::from_value(json!({
+        "collection": collection.clone(),
+        "placements": [placement.clone()],
+        "items": [item.clone()]
+    }))
+    .unwrap();
+    assert_eq!(snapshot.items[0].id, "i1");
+
+    let patch: CollectionPatchResponse = serde_json::from_value(json!({
+        "collection": collection.clone(),
+        "placement": placement.clone(),
+        "itemCount": 2
+    }))
+    .unwrap();
+    assert_eq!(patch.placement.as_ref().unwrap().id, "p1");
+
+    let trash: StoreTrash = serde_json::from_value(json!({
+        "collections": [collection],
+        "items": [item.clone()],
+        "placements": [placement.clone()]
+    }))
+    .unwrap();
+    assert_eq!(trash.collections.len(), 1);
+    assert_eq!(trash.items.len(), 1);
+
+    let restored: ItemRestoreResponse =
+        serde_json::from_value(json!({ "item": item, "placements": [placement] })).unwrap();
+    assert_eq!(restored.placements[0].subject_id, "c1");
+}

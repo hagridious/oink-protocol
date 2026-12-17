@@ -10,7 +10,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | 模块 | 内容 |
 |---|---|
 | `types` | 顶层 wire：`CardKind` / `CanvasGrid`、`Asset` / `Brand*` / `RecentBrands` / `SearchResponse` / `Profile` / `AgentSettings` / `LlmConfig`、事件名与事件 DTO、通用/领域错误码与 `ApiErrorEnvelope`、上传分类与扩展卡信封 |
-| `types::store` | 通用 store：`Collection` / `Item` / `Placement` / `StoreEvent` / `Tag` / `Relation` 及 Create/Update DTO、`SUBJECT_*` / `COLLECTION_KIND` |
+| `types::store` | 通用 store：`Collection` / `Item` / `Placement` / `StoreEvent` / `Tag` / `Relation`、Create/Update DTO 与 `StoreSummary` / `StoreSnapshot` / `StoreTrash` / `ItemRestoreResponse` / `CollectionPatchResponse` |
 | `types::batch` | `StoreBatch` / `BatchOp` / `ItemPatch` / `PlacementPatch` / `CollectionPatch` |
 | `types::view` | `oink.view/1` 只读快照的 `View*` / `MemberRecord` wire 记录 |
 | `types::card_data` / `types::rich` | 各 kind 的 `data` 键白名单；note canonical 内容信封（与顶层 `rich` 编解码区分） |
