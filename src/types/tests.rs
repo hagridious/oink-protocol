@@ -333,66 +333,6 @@ fn canvas_grid_round_trips_and_falls_back() {
 }
 
 #[test]
-fn layout_tokens_file_is_valid() {
-    let layout: serde_json::Value = serde_json::from_str(include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/layout.json"
-    )))
-    .expect("layout tokens JSON");
-    assert_eq!(layout["schemaVersion"], 1);
-    for (group, keys) in [
-        (
-            "sidebar",
-            &[
-                "width",
-                "buttonGap",
-                "buttonPaddingX",
-                "buttonPaddingY",
-                "chipSize",
-                "toolIconSize",
-                "labelSize",
-                "dividerWidth",
-            ][..],
-        ),
-        (
-            "header",
-            &[
-                "height",
-                "rightPadding",
-                "logoPaddingLeft",
-                "actionSize",
-                "actionGap",
-                "dockItemSize",
-                "dividerWidth",
-                "dividerHeight",
-            ][..],
-        ),
-        (
-            "inspector",
-            &[
-                "width",
-                "headerHeight",
-                "headerGap",
-                "paddingX",
-                "dividerWidth",
-                "titleSize",
-                "closeSize",
-                "tabsPaddingY",
-                "tabsGap",
-                "tabsMaxHeight",
-            ][..],
-        ),
-    ] {
-        for key in keys {
-            assert!(
-                layout[group][key].as_f64().is_some_and(|v| v > 0.0),
-                "layout token {group}.{key} must be positive"
-            );
-        }
-    }
-}
-
-#[test]
 fn session_view_without_access_defaults_to_workspace_write() {
     let view: SessionView = serde_json::from_value(serde_json::json!({
         "boardId": "b",
