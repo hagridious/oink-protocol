@@ -6,6 +6,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use std::collections::BTreeMap;
+
 use crate::ext::model::RuntimeManifest;
 
 /// catalog 状态：正常可用。
@@ -122,6 +124,58 @@ pub struct ExtUninstallResult {
     pub uninstalled: bool,
 }
 
+/// `POST /api/extensions/{id}/fetch` 的请求体（`svc.fetch` 转发）。
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ExtFetchRequest {
+    pub url: String,
+    pub method: Option<String>,
+    pub headers: Option<BTreeMap<String, String>>,
+    pub body: Option<String>,
+}
+
+/// `POST /api/extensions/{id}/fetch` 的响应：上游状态码、内容类型与文本体。
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ExtFetchResponse {
+    pub status: u16,
+    pub ok: bool,
+    pub content_type: String,
+    pub body: String,
+}
+
+/// `PUT /api/extensions/{id}/settings` 的请求体。
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ExtSettingsBody {
+    pub settings: Value,
+}
+
+/// `GET` / `PUT /api/extensions/{id}/settings` 的响应。
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ExtSettingsResponse {
+    pub id: String,
+    pub settings: Value,
+}
+
+/// 扩展端点错误体；安装/权限变更类错误可带 `permissions`。
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ExtErrorBody {
+    pub code: String,
+    pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub permissions: Option<Vec<String>>,
+}
+
+/// 扩展端点统一错误信封 `{"error":{"code","message","permissions"?}}`。
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ExtErrorEnvelope {
+    pub error: ExtErrorBody,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -201,5 +255,52 @@ mod tests {
         let payload: ExtensionsPayload = serde_json::from_str(r#"{"extensions":[]}"#).unwrap();
         assert!(payload.extensions.is_empty());
         assert!(payload.catalog.is_none());
+    }
+
+    #[test]
+    fn fetch_settings_and_error_shapes_round_trip() {
+        let req: ExtFetchRequest = serde_json::from_str(
+            r#"{"url":"https://example.com","method":"POST","headers":{"accept":"application/json"},"body":"{}"}"#,
+        )
+        .unwrap();
+        assert_eq!(req.method.as_deref(), Some("POST"));
+        assert_eq!(
+            req.headers.as_ref().unwrap().get("accept").map(String::as_str),
+            Some("application/json")
+        );
+
+        let resp = ExtFetchResponse {
+            status: 200,
+            ok: true,
+            content_type: "application/json".into(),
+            body: "{}".into(),
+        };
+        let wire = serde_json::to_value(&resp).unwrap();
+        assert_eq!(wire["contentType"], "application/json");
+        assert_eq!(serde_json::from_value::<ExtFetchResponse>(wire).unwrap(), resp);
+
+        let body = ExtSettingsBody {
+            settings: serde_json::json!({"a": 1}),
+        };
+        assert_eq!(
+            serde_json::to_value(&body).unwrap(),
+            serde_json::json!({"settings": {"a": 1}})
+        );
+        let saved = ExtSettingsResponse {
+            id: "x".into(),
+            settings: serde_json::json!({"a": 1}),
+        };
+        assert_eq!(serde_json::to_value(&saved).unwrap()["id"], "x");
+
+        let err = ExtErrorEnvelope {
+            error: ExtErrorBody {
+                code: "PERMISSIONS_CHANGED".into(),
+                message: "changed".into(),
+                permissions: Some(vec!["network".into()]),
+            },
+        };
+        let wire = serde_json::to_value(&err).unwrap();
+        assert_eq!(wire["error"]["permissions"][0], "network");
+        assert_eq!(serde_json::from_value::<ExtErrorEnvelope>(wire).unwrap(), err);
     }
 }
