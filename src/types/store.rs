@@ -161,7 +161,7 @@ pub struct CreateCollection {
     pub z: Option<f64>,
 }
 
-/// 集合局部改；`data` 是顶层 Merge Patch。
+/// 集合局部改（含放置几何，故不与 `batch::CollectionPatch` 合并）；`data` 是顶层 Merge Patch。
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateCollection {
@@ -208,21 +208,8 @@ pub struct CreateItem {
     pub search_text: String,
 }
 
-/// 条目局部改；只写给出的字段。
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpdateItem {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub kind: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub data: Option<Value>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub search_text: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub archived: Option<bool>,
-}
+/// 条目局部改；与 [`crate::types::batch::ItemPatch`] 同一形状，单源在 batch。
+pub use super::batch::ItemPatch as UpdateItem;
 
 /// 新建放置的请求体。
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -253,47 +240,8 @@ pub struct CreatePlacement {
     pub data: Value,
 }
 
-/// 放置局部改；只写给出的字段。
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpdatePlacement {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub collection_id: Option<String>,
-    #[serde(
-        default,
-        deserialize_with = "crate::serde_util::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub view_id: Option<Option<String>>,
-    #[serde(
-        default,
-        deserialize_with = "crate::serde_util::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub parent_id: Option<Option<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub x: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub y: Option<f64>,
-    #[serde(
-        default,
-        deserialize_with = "crate::serde_util::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub w: Option<Option<f64>>,
-    #[serde(
-        default,
-        deserialize_with = "crate::serde_util::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub h: Option<Option<f64>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub z: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sort_order: Option<i64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub data: Option<Value>,
-}
+/// 放置局部改；与 [`crate::types::batch::PlacementPatch`] 同一形状，单源在 batch。
+pub use super::batch::PlacementPatch as UpdatePlacement;
 
 /// 标签：全局唯名，可挂到多个条目上。
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

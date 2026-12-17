@@ -1,7 +1,7 @@
 //! **Agent 会话的 wire 形状**（`EVENT_SESSION` 的载荷与 `/api/boards/*/sessions/*`、`/api/agent/model` 的请求/响应）。
 //!
 //! 从 `src/types.rs` 拆出来（约束 18：单文件 ≤ 2000 行）。**它仍然是 contract 的家**：
-//! 事件名常量在 `types.rs` 的 `EVENT_*` 那一组里，这里只放"载荷长什么样"。
+//! 事件名常量在 `types/events.rs` 的 `EVENT_*` 那一组里，这里只放"载荷长什么样"。
 //! 机制见 `docs/notes/agent-runtime.md §4/§9`，规格见 `docs/features/27 §6/§7`。
 
 use serde::{Deserialize, Serialize};

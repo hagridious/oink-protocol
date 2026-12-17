@@ -113,6 +113,16 @@ fn bad_key(kind: CardKind, data: &Value, allow_null: bool) -> Option<String> {
     ))
 }
 
+/// 把卡片的 `data` 当**对象**可变借用：不是对象就先换成空对象（`data` 契约恒为对象）。
+///
+/// `oink-canvas/ui/src/store/note.rs` 的 `save_note_content` 与 `oink-canvas/ui/src/store/card.rs` 的 `save_card_fields` 共用这一份，别在别处再写 `is_object()` 兜底 + `unwrap()`；这里的 `expect` 紧跟刚做的归一，逻辑上不可达。
+pub fn ensure_object(data: &mut serde_json::Value) -> &mut serde_json::Map<String, serde_json::Value> {
+    if !data.is_object() {
+        *data = serde_json::Value::Object(serde_json::Map::new());
+    }
+    data.as_object_mut().expect("ensure_object 刚把 data 归一成对象")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

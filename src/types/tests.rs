@@ -4,6 +4,7 @@
 //! 以及各处的 kind 列表（`oink-canvas/domain/src/stats.rs` 的 `global_stats`、统计 JSON、设置页统计行）。抄多份的代价是
 //! 加一个 kind 可能只改一半，于是这里把**能机器判的那部分**钉成断言。
 
+use super::kinds::MAX_INTERNED_KIND_LEN;
 use super::*;
 
 /// serde 名、`as_str()`、`from_name()` 三者必须互相一致，且 `ALL` 不漏。

@@ -16,6 +16,8 @@ fn text_field(v: &Value, key: &str) -> Option<String> {
 }
 
 /// 组内成员引用：`kind` + 容器 ref（JSON 键就是 `id`）+ 列号。顺序 = 数组位置。
+///
+/// wire 与 [`super::GroupMember`] 同形，但这里按外部容器容错（缺 `id` → 空串）；两者不合并。
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct MemberRecord {
