@@ -121,7 +121,8 @@ fn extension_and_share_envelopes_keep_optional_fields() {
     assert!(!meta.show_dot_grid);
     assert_eq!(meta.grid(), crate::types::CanvasGrid::Off);
 
-    let warning: ShareWarning = serde_json::from_value(json!({"code": "HOST_DROPPED"})).expect("legacy share warning");
+    let warning: ShareWarning =
+        serde_json::from_value(json!({"code": "TEXT_TOO_LARGE"})).expect("legacy share warning");
     assert!(warning.card_id.is_none() && warning.detail.is_none());
 }
 

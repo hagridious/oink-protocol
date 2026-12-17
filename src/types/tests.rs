@@ -34,7 +34,7 @@ fn all_covers_every_variant() {
     assert_eq!(sorted.len(), listed.len(), "CardKind::ALL 里有重复项");
 }
 
-/// **扩展 kind 开放**：`ext:<id>:<type>` 可解析、serde 往返、读库坏值无损；`ALL` 仍只列内置。
+/// **扩展 kind 开放**：`ext:<id>:<type>` 可解析、serde 往返、短坏值保留、超限归一；`ALL` 仍只列内置。
 #[test]
 fn ext_kinds_are_open_and_lossless() {
     let raw = "ext:acme.memo:memo";

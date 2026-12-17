@@ -135,7 +135,7 @@ impl CardKind {
     }
 
     /// 字符串名 → kind（与 [`CardKind::as_str`] 互逆）。只认内置 kind 与合法 `ext:<id>:<type>`；
-    /// 读库/反序列化用 [`CardKind::from_db`]（无损）。不叫 `from_str`：避免 `should_implement_trait`。
+    /// 读库/反序列化用 [`CardKind::from_db`]（保留坏值；超限归一见 [`INVALID_KIND`]）。不叫 `from_str`：避免 `should_implement_trait`。
     pub fn from_name(s: &str) -> Option<Self> {
         match s {
             "note" => Some(CardKind::Note),
@@ -149,7 +149,7 @@ impl CardKind {
     }
 
     /// **读库/反序列化用**：内置 kind 原样，其它字符串保留成 [`CardKind::Ext`]（不降级成 note）；
-    /// 只有超过驻留长度/池上限的坏值归一为 [`INVALID_KIND`]，避免任意字符串在进程内无限驻留。
+    /// 只有超过驻留长度/池上限的值归一为 [`INVALID_KIND`]，避免任意字符串在进程内无限驻留。
     pub fn from_db(raw: &str) -> Self {
         CardKind::from_name(raw).unwrap_or_else(|| CardKind::Ext(intern_kind(raw)))
     }
@@ -233,7 +233,7 @@ pub fn ext_kind_parts(raw: &str) -> Option<(&str, &str)> {
     Some((id, card))
 }
 
-/// 坏 kind 的溢出归一值；正常内置/扩展 kind 不会走到这里。
+/// 坏 kind 的溢出归一值；驻留池满时合法扩展 kind 也会落到这里。
 pub const INVALID_KIND: &str = "invalid";
 
 /// 驻留上限：每条 ≤128 字节、最多 2048 条，使坏 kind 的内存占用有界。

@@ -3,8 +3,8 @@
 - JSON 字段名统一 camelCase；Rust 侧 `serde(rename_all = "camelCase")`。
 - 冻结的 wire 键/枚举值保留既有拼写（字段 `StoreEvent.type`、`Op`/`BatchOp` 的 snake_case tag、枚举值的 lowercase / kebab-case 等不统一改写）；新增按本表约定。
 - 只加不减：新增字段必须有默认值；旧字段、旧枚举值不删不改名。已退役的类型/枚举值经数据迁移后移除（如 retired todo/document/line），不算破坏性 wire 变更。
-- 局部写里 `Option<Option<T>>` 字段：缺字段 = 不改；显式 `null` = 清空（`serde(deserialize_with = "double_option")`）。`data` 里的 `null` 与"键缺失"等价；`data` 写请求的 `null` 是 JSON Merge Patch 的删键语义。
-- 严格反序列化（`deny_unknown_fields`）用于本地配置 / 外部规格文件，以及需要拒绝打错键的写端点（`PUT /api/agent/settings`、`PUT /api/plugins/{id}`、`PUT /api/agent/model`、`POST /api/agent/model/test`）；其余 REST 请求默认忽略未知字段，方便新旧客户端并存。
+- 局部写里 `Option<Option<T>>` 字段：缺字段 = 不改；显式 `null` = 清空（`serde_util::double_option`）。`data` 里的 `null` 与"键缺失"等价；`data` 写请求的 `null` 是 JSON Merge Patch 的删键语义。
+- 严格反序列化（`deny_unknown_fields` / 手写键检查）用于本地配置 / 外部规格文件，以及明确拒绝未知键的写请求（plugins / skills / agent settings、model、model test / board agent / session access、approval）；其余 REST 请求默认忽略未知字段，方便新旧客户端并存。
 - 时间戳默认是 unix 毫秒；`startedAt`（`/api/version`、`server.json`）是 epoch 秒，`expiresAt` 是 RFC 3339 字符串；业务实体 ID 是不透明字符串，调用方不得解析（`share-board-*` 等预览合成 ID 与 `asset:` / `ext:` 前缀值按各自类型契约）。
 - 错误码与事件名定义在本 crate：通用 REST 码住 `types::api_error`，领域码住 `share_error` / `tool_error` / `ops_error` / `chat_error` / `ext_error`；普通 API 信封是 `ApiErrorEnvelope`（`{"error":{"code","message"}}`），扩展端点用 `ExtErrorEnvelope`（多可选 `permissions`），MCP/动作结果另按各自协议。
 - 跨版本兼容由客户端用 `/api/version` 与 `oinkd` 比对；本 crate 只保证形状。
