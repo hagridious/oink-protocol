@@ -7,6 +7,14 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 **扩展归属**：`oink.ext/1` 规范/权限/runtime owner 是 `oink-extensions`；本仓只放共享纯模型（`ext::*`）与 `/api/extensions` API 投影（`types::extensions`），不承载校验、签名、安装或 UI 运行时。
 **不抄其他仓的资产快照**：CSS、布局/主题配置、整份 fixtures 不复制进本仓；跨仓一致性由 owner 仓的测试/闸门读本仓纯函数校验，本仓 `tests/fixtures/` 只放自有最小测试输入。
 
+## 内容分层
+
+| 层 | 内容 | 权威/边界 |
+|---|---|---|
+| Wire | DTO、常量、错误码、事件名、HTTP 头名、端点/版本形状 | 本仓定义，消费方 import；规则见 [`wire-contract.md`](wire-contract.md) |
+| 共享纯逻辑 | `ops`/tidy 参数、`rich`、`theme`/`color`/`draw`/`palette`、`table`、`card_data`、`ext` 纯模型、`mime` 等 | 本仓实现；只做纯计算，不碰 I/O/策略/组件渲染 |
+| 外部规范镜像 | `ext::model`（`oink-extensions`）、`types::view`（`oink-share`）、`theme` 种子/`palette`/`draw::color_hex`（canvas `tailwind.css`） | 规范 owner 在对应仓；本仓只镜像，改字段/取值须回 owner 仓确认并同步其测试/闸门 |
+
 ## 模块
 
 | 模块 | 内容 |

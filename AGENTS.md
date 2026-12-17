@@ -11,8 +11,8 @@ Oink 的 wire 契约与纯函数库。客户端（CLI、canvas UI、MCP）与服
 - **跨端 wire 形状只在本仓定义**：消费方 import，不另写同名本地 struct；只单端使用的内部 DTO 留 owner 仓，并在契约里写明。
 - **不抄其他仓的资产快照**：CSS、布局/主题配置、整份 fixtures 等不复制进本仓；跨仓一致性由 owner 仓的测试/闸门读本仓纯函数校验。`tests/fixtures/` 只放本仓自有的最小测试输入。
 - 扩展规范/权限/runtime 归 `oink-extensions`；本仓只放共享纯模型（`ext::*`）与 `/api/extensions` API 投影（`types::extensions`），不放校验、签名、安装策略或 canvas 运行时。
-- 改 wire 形状 = 契约变更；只加不减，旧字段/旧枚举值保留。
-- 不放服务端策略（校验、迁移、权限）和 UI 渲染。
+- 改 wire 形状 = 契约变更；只加不减，旧字段/旧枚举值保留；已退役类型经数据迁移后移除（如 retired todo/document/line）。
+- 不放服务端策略（校验、迁移、权限）和 UI 组件渲染；`theme` / `palette` 的 token、CSS 值与 class 名是共享展示契约（服务端导出 SVG/主题也要用），不是渲染实现。
 
 ## 命令
 
@@ -34,7 +34,7 @@ bash ../oink-umbrella/scripts/check-clippy.sh --native
 
 - 单文件 ≤2000 行；同一件事只留一份实现。
 - 测试 fixtures 放在 `tests/fixtures/`，不依赖其他仓库。
-- 开发阶段固定 `0.1.0`，不加版本、不推 tag；发布窗口再统一抬版本（core / canvas 当前是本地 path 依赖）。
+- 开发阶段固定 `0.1.0`，不加版本、不推 tag；发布窗口再统一抬版本（core / cli / canvas 当前是本地 path 依赖）。
 
 ## 仓库地图
 
@@ -61,4 +61,4 @@ node scripts/check-boundaries.mjs
 
 ## 边界闸门
 
-`scripts/check-boundaries` 检查无 I/O/DB/HTTP/Leptos/Tauri 依赖；本地必跑，CI 后置（私有仓配额）。
+`scripts/check-boundaries` 检查无 I/O/DB/HTTP/Leptos/Tauri 依赖；本地必跑，CI 的 `gates` 任务也会跑。
