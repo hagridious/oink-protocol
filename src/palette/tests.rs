@@ -1,7 +1,8 @@
 //! `src/palette.rs` 的**视觉闸门**单测：把每一列 class / CSS 字符串逐字钉住。
 //!
 //! 表改了（或 class 拼错、字母表口径被"顺手统一"）→ 这里变红，逼你同时确认 `docs/contract/tokens/`
-//! 的颜色 token 表与五个消费点。原生 target 跑：`cargo test --lib palette`。
+//! 的颜色 token 表与五个消费点。与 `style/tailwind.css` 的耦合闸门在 canvas `ui/src/style_tests.rs`。
+//! 原生 target 跑：`cargo test --lib palette`。
 
 use super::*;
 
@@ -269,66 +270,6 @@ fn dark_swatches_are_black_and_the_two_zincs() {
         assert!(!is_dark_card(&Some(t.to_string())), "{t} 不该判成深色卡");
     }
     assert!(!is_dark_card(&None));
-}
-
-/// **约束 8 闸门**：表里用到的每个 `--color-*` token 都必须真的在 `oink-canvas/ui/style/tailwind.css` 的
-/// `@theme` 里定义（token 改名而表没跟上 = 色块变空；`transparent` 是 Tailwind 内建，跳过）。
-#[test]
-fn every_color_token_exists_in_theme() {
-    let css = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/tailwind.css"));
-    for sw in &SWATCHES {
-        if sw.is_default() {
-            for class in [sw.card_class, sw.menu_class, sw.canvas_menu_class] {
-                assert_eq!(class, "swatch-default");
-            }
-            assert!(
-                css.contains(".swatch-default"),
-                "`.swatch-default` 没在 tailwind.css 里定义"
-            );
-            continue;
-        }
-        for class in [sw.card_class, sw.menu_class, sw.canvas_menu_class] {
-            // 「透明」那格：**卡片底色是"真的不填色"**（`bg-transparent`），**面板那两格画棋盘格**
-            // （`.swatch-checker`，样式表里必须有这个类），它故意没有 `bg-*` 颜色。
-            if sw.is_transparent() {
-                let is_menu = class.contains("swatch-checker");
-                if is_menu {
-                    assert!(
-                        css.contains(".swatch-checker"),
-                        "`.swatch-checker` 没在 tailwind.css 里定义"
-                    );
-                } else {
-                    assert_eq!(class, "bg-transparent", "透明那格的卡片底色必须是「不填色」");
-                }
-                continue;
-            }
-            let token = class
-                .split_whitespace()
-                .find_map(|w| w.strip_prefix("bg-"))
-                .unwrap_or_else(|| panic!("{class:?} holds no bg-* colour utility"));
-            if token == "transparent" {
-                continue;
-            }
-            if token == "surface" {
-                assert!(
-                    css.contains("--surface-background:"),
-                    "class {class:?} 的 bg-surface 在 @theme 找不到 --surface-background"
-                );
-                continue;
-            }
-            assert!(
-                css.contains(&format!("--color-{token}:")),
-                "class {class:?} 的 bg-{token} 在 @theme 找不到 --color-{token}"
-            );
-        }
-        if let Some(rest) = sw.canvas_css.strip_prefix("var(--color-") {
-            let token = rest.strip_suffix(')').expect("canvas_css 的 var() 未闭合");
-            assert!(
-                css.contains(&format!("--color-{token}:")),
-                "canvas_css 的 --color-{token} 在 @theme 找不到"
-            );
-        }
-    }
 }
 
 /// **自定义色（`#rrggbb`）**：判据 / 规范化 / 亮度反色 / 两个消费点的取值。
