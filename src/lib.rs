@@ -5,6 +5,7 @@
 //! 事件名，以及两侧都要用的纯几何/文本/颜色函数。
 
 #![allow(clippy::clone_on_copy, clippy::redundant_locals)]
+#![forbid(unsafe_code)]
 
 /// Protocol crate version (semver). `oinkd` / clients compare it through `/api/version`;
 /// this is only for `oink version` and diagnostics.

@@ -55,3 +55,60 @@ pub struct RecentBrand {
 pub struct RecentBrands {
     pub items: Vec<RecentBrand>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn asset_and_brand_shapes_round_trip_camel_case() {
+        let asset = Asset {
+            id: "a1".into(),
+            filename: "x.png".into(),
+            mime: "image/png".into(),
+            size: 4,
+            created_at: 10,
+            rev: 2,
+        };
+        let wire = serde_json::to_value(&asset).unwrap();
+        assert_eq!(wire["createdAt"], 10);
+        assert_eq!(serde_json::from_value::<Asset>(wire).unwrap(), asset);
+
+        let brand = BrandItem {
+            source: "simple".into(),
+            slug: "nike".into(),
+            title: "Nike".into(),
+            preview_url: "/preview".into(),
+        };
+        let wire = serde_json::to_value(&brand).unwrap();
+        assert_eq!(wire["previewUrl"], "/preview");
+        assert_eq!(serde_json::from_value::<BrandItem>(wire).unwrap(), brand);
+
+        let recent = RecentBrand {
+            item: brand,
+            used_at: 5,
+        };
+        let wire = serde_json::to_value(&recent).unwrap();
+        assert_eq!(wire["usedAt"], 5);
+        assert_eq!(wire["slug"], "nike", "flatten 后条目字段仍在顶层");
+        assert_eq!(serde_json::from_value::<RecentBrand>(wire).unwrap(), recent);
+
+        let items = BrandItems { items: vec![] };
+        assert_eq!(serde_json::to_value(&items).unwrap(), json!({ "items": [] }));
+        let recent = RecentBrands { items: vec![] };
+        assert_eq!(serde_json::to_value(&recent).unwrap(), json!({ "items": [] }));
+    }
+
+    #[test]
+    fn brand_asset_wire_is_camel_case() {
+        let asset = BrandAsset {
+            asset_id: "a1".into(),
+            mime: "image/svg+xml".into(),
+            size: 8,
+        };
+        let wire = serde_json::to_value(&asset).unwrap();
+        assert_eq!(wire["assetId"], "a1");
+        assert_eq!(serde_json::from_value::<BrandAsset>(wire).unwrap(), asset);
+    }
+}

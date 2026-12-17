@@ -45,3 +45,32 @@ pub struct LastBoardBody {
     #[serde(default)]
     pub board_id: String,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn profile_defaults_and_wire_shape() {
+        let profile: Profile = serde_json::from_value(json!({})).expect("缺键取默认");
+        assert_eq!(profile.agent_inspector_width, 400.0);
+        assert!(profile.last_board_id.is_empty());
+        assert!(profile.theme.is_empty());
+
+        let wire = serde_json::to_value(&profile).unwrap();
+        assert_eq!(wire["agentInspectorWidth"], 400.0);
+        assert_eq!(wire["lastBoardId"], "");
+        assert_eq!(wire["fontEn"], "");
+        assert_eq!(wire["fontCn"], "");
+        assert_eq!(serde_json::from_value::<Profile>(wire).unwrap(), profile);
+    }
+
+    #[test]
+    fn last_board_body_defaults_to_empty_board_id() {
+        let body: LastBoardBody = serde_json::from_value(json!({})).unwrap();
+        assert!(body.board_id.is_empty());
+        let wire = serde_json::to_value(&body).unwrap();
+        assert_eq!(wire, json!({ "boardId": "" }));
+    }
+}

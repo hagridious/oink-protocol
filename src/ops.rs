@@ -3,6 +3,7 @@
 //! core（写核心、agent、MCP）与 canvas（差异算法）都 serde 这里的同一份类型；差异算法
 //! （`diff_ops` / `rebase_cards`）依赖画布视图模型，仍住 `oink-canvas`。改字段只改这里，
 //! 两端不会出现"看起来一样、实际各写一份"的 wire 漂移。
+//! `GRID` / `COPY_OFFSET` 源自 `crate::geometry`，本模块再导出保持 `ops::…` 旧路径。
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

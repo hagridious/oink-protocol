@@ -108,3 +108,50 @@ impl Default for AgentSettings {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn agent_settings_defaults_are_fail_closed_and_wire_shaped() {
+        let defaults: AgentSettings = serde_json::from_value(json!({})).expect("missing keys take defaults");
+        assert_eq!(defaults, AgentSettings::default());
+        assert!(!defaults.enabled, "总开关必须 fail-closed");
+        assert!(defaults.read && defaults.write && defaults.delete);
+        assert!(defaults.act);
+        assert!(!defaults.mcp_read_only);
+        assert_eq!(defaults.max_cards, DEFAULT_AGENT_CARDS_PER_CALL);
+        assert!(defaults.follow_view);
+        assert!(defaults.sensitive_ok.is_empty() && defaults.capabilities.is_empty());
+
+        let wire = serde_json::to_value(&defaults).unwrap();
+        assert_eq!(wire["maxCards"], 100);
+        assert_eq!(wire["followView"], true);
+        assert_eq!(wire["mcpReadOnly"], false);
+        assert_eq!(wire["sensitiveOk"], json!([]));
+        assert_eq!(wire["capabilities"], json!({}));
+    }
+
+    #[test]
+    fn client_config_and_token_info_round_trip_camel_case() {
+        let config = McpClientConfig {
+            json: "{}".into(),
+            claude_command: "claude mcp add oink".into(),
+            http_snippet: "http://127.0.0.1:8078/api/mcp".into(),
+        };
+        let wire = serde_json::to_value(&config).unwrap();
+        assert_eq!(wire["claudeCommand"], "claude mcp add oink");
+        assert_eq!(wire["httpSnippet"], "http://127.0.0.1:8078/api/mcp");
+        assert_eq!(serde_json::from_value::<McpClientConfig>(wire).unwrap(), config);
+
+        let token = TokenInfo {
+            token: None,
+            path: "/tmp/oink/token".into(),
+        };
+        let wire = serde_json::to_value(&token).unwrap();
+        assert!(wire["token"].is_null());
+        assert_eq!(serde_json::from_value::<TokenInfo>(wire).unwrap(), token);
+    }
+}

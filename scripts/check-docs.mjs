@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Docs gate: markdown links resolve and protocol docs do not use monorepo paths.
+// Docs gate: markdown links resolve, the module table covers public modules, and
+// protocol docs do not use monorepo paths.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
@@ -30,9 +31,45 @@ for (const file of docs) {
     if (clean && !existsSync(resolve(dirname(file), clean))) failures.push(`${relative(root, file)}: missing link ${target}`);
   }
 }
+
+// Public module declarations <-> docs/index.md 模块 table.
+const pubMods = (text) => [...text.matchAll(/^\s*pub mod (\w+)\s*[;{]/gm)].map((match) => match[1]);
+const libMods = new Set(pubMods(readFileSync(join(root, 'src/lib.rs'), 'utf8')));
+const typesSource = readFileSync(join(root, 'src/types.rs'), 'utf8');
+const expectedMods = new Set(libMods);
+for (const name of pubMods(typesSource)) expectedMods.add(`types::${name}`);
+const reexportedTypeMods = new Set();
+for (const match of typesSource.matchAll(/^\s*pub use (\w+)::\*;/gm)) {
+  const target = join(root, 'src', 'types', `${match[1]}.rs`);
+  if (!existsSync(target)) continue;
+  for (const name of pubMods(readFileSync(target, 'utf8'))) reexportedTypeMods.add(`types::${name}`);
+}
+const indexText = readFileSync(join(root, 'docs/index.md'), 'utf8');
+const moduleStart = indexText.indexOf('## 模块');
+const moduleEnd = indexText.indexOf('\n## ', moduleStart + 1);
+const moduleSection = indexText.slice(moduleStart, moduleEnd < 0 ? undefined : moduleEnd);
+const documentedMods = new Set();
+for (const line of moduleSection.split('\n')) {
+  if (!line.startsWith('|')) continue;
+  const firstCell = line.split('|')[1] ?? '';
+  for (const match of firstCell.matchAll(/`([^`]+)`/g)) {
+    const token = match[1].trim();
+    if (/^[a-z_][a-z0-9_]*(?:::[a-z_][a-z0-9_]*)?$/.test(token)) documentedMods.add(token);
+  }
+}
+const missingMods = [...expectedMods].filter((name) => !documentedMods.has(name)).sort();
+const staleMods = [...documentedMods]
+  .filter((name) => !expectedMods.has(name) && !reexportedTypeMods.has(name))
+  .sort();
+if (moduleStart < 0) failures.push('docs/index.md: 模块 table not found');
+if (missingMods.length) failures.push(`docs/index.md 模块 table missing: ${missingMods.join(', ')}`);
+if (staleMods.length) failures.push(`docs/index.md 模块 table lists non-modules: ${staleMods.join(', ')}`);
+
 if (failures.length) {
   console.error("FAIL protocol docs:");
   for (const line of failures) console.error(`  ${line}`);
   process.exit(1);
 }
-console.log(`PASS protocol docs: ${docs.length} files, links resolve, no monorepo paths`);
+console.log(
+  `PASS protocol docs: ${docs.length} files, links resolve, module table covers ${expectedMods.size} public modules, no monorepo paths`
+);

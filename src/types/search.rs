@@ -79,3 +79,74 @@ pub struct SearchResponse {
     pub truncated: bool,
     pub boards: Vec<SearchBoardGroup>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn search_hits_tolerate_missing_optional_fields_and_name_camel_case() {
+        let hit: SearchCardHit = serde_json::from_value(json!({
+            "id": "c1",
+            "kind": "note",
+            "title": "Note",
+            "matchAt": 1,
+            "matchLen": 2
+        }))
+        .expect("旧搜索命中可缺可选字段");
+        assert!(hit.snippet.is_none());
+        assert_eq!((hit.snippet_at, hit.snippet_len), (0, 0));
+        let wire = serde_json::to_value(&hit).unwrap();
+        assert_eq!(wire["matchAt"], 1);
+        assert_eq!(wire["matchLen"], 2);
+        assert_eq!(wire["kind"], "note");
+
+        let group: SearchBoardGroup = serde_json::from_value(json!({
+            "boardId": "b1",
+            "name": "Board",
+            "path": ["Board"],
+            "nameHit": false,
+            "cards": []
+        }))
+        .expect("旧画板分组可缺图标/子板数/分组");
+        assert_eq!(group.child_boards, 0);
+        assert!(group.icon.is_none() && group.color.is_none() && group.groups.is_empty());
+        let wire = serde_json::to_value(&group).unwrap();
+        assert_eq!(wire["boardId"], "b1");
+        assert_eq!(wire["nameHit"], false);
+    }
+
+    #[test]
+    fn response_round_trips_and_query_is_char_capped() {
+        let response = SearchResponse {
+            query: "query".into(),
+            total_hits: 1,
+            truncated: false,
+            boards: vec![SearchBoardGroup {
+                board_id: "b1".into(),
+                name: "Board".into(),
+                path: vec!["Board".into()],
+                icon: None,
+                color: None,
+                child_boards: 0,
+                name_hit: true,
+                cards: vec![],
+                groups: vec![SearchGroupHit {
+                    id: "g1".into(),
+                    title: "Group".into(),
+                    match_at: 0,
+                    match_len: 1,
+                }],
+            }],
+        };
+        let wire = serde_json::to_value(&response).unwrap();
+        assert_eq!(wire["totalHits"], 1);
+        assert_eq!(wire["boards"][0]["groups"][0]["matchAt"], 0);
+        assert_eq!(serde_json::from_value::<SearchResponse>(wire).unwrap(), response);
+
+        let long = "长".repeat(SEARCH_QUERY_MAX + 2);
+        let cut = truncate_query(&long);
+        assert_eq!(cut.chars().count(), SEARCH_QUERY_MAX);
+    }
+}

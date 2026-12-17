@@ -7,7 +7,7 @@ use crate::types::extensions::{ExtErrorBody, ExtErrorEnvelope, ExtFetchResponse}
 use crate::types::share::{ImportBoardMeta, ShareWarning};
 use crate::types::store::StoreEvent;
 use crate::types::view::{MemberRecord, ViewBoardRecord, ViewCardRecord, ViewGroupRecord};
-use crate::types::{ActionRequest, Event, VersionInfo};
+use crate::types::{ActionRequest, AgentSettings, Event, VersionInfo};
 
 #[test]
 fn older_event_payloads_fill_new_default_fields() {
@@ -146,4 +146,25 @@ fn endpoint_and_version_timestamps_stay_epoch_seconds() {
     }))
     .expect("version info");
     assert_eq!(version.started_at, 1_700_000_000);
+}
+
+#[test]
+fn older_agent_settings_keep_new_defaults_and_legacy_follow_view_value() {
+    let settings: AgentSettings = serde_json::from_value(json!({
+        "enabled": true,
+        "read": true,
+        "write": false,
+        "delete": false,
+        "maxCards": 10,
+        "followView": false
+    }))
+    .expect("旧 agent.json 缺新字段仍可解析");
+    assert!(settings.enabled);
+    assert!(!settings.write && !settings.delete);
+    assert_eq!(settings.max_cards, 10);
+    assert!(!settings.mcp_read_only, "新字段缺键 = 默认只读关");
+    assert!(settings.act, "新字段缺键 = 动作工具默认开");
+    assert!(settings.sensitive_ok.is_empty());
+    assert!(settings.capabilities.is_empty());
+    assert!(!settings.follow_view, "旧 false 保留可解析；服务端读侧再归一为 true");
 }

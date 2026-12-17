@@ -1,4 +1,5 @@
 //! 数据目录里跨进程共享的文件名与纯解析（`oinkd` / CLI / canvas host / 桌面壳必须逐字一致）。
+//! 默认目录解析只读进程环境变量，不访问文件系统。
 
 use serde::{Deserialize, Serialize};
 

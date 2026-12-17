@@ -21,8 +21,11 @@ const walk = (dir) => {
     if (statSync(path).isDirectory()) walk(path);
     else if (name.endsWith(".rs")) {
       const text = readFileSync(path, "utf8");
-      for (const needle of ["std::fs", "std::net", "std::process", "reqwest::", "axum::", "rusqlite::"]) {
+      for (const needle of ["std::fs", "std::net", "std::process", "std::io", "reqwest::", "axum::", "rusqlite::"]) {
         if (text.includes(needle)) badSource.push(`${relative(root, path)}: ${needle}`);
+      }
+      if (relative(root, path) !== "src/state.rs" && text.includes("std::env")) {
+        badSource.push(`${relative(root, path)}: std::env is only allowed in src/state.rs`);
       }
     }
   }

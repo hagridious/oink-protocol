@@ -4,7 +4,7 @@
 
 Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都依赖它，保证同一个字段只有一种拼写。
 跨端 wire 形状以本仓为唯一来源；只单端使用的内部 DTO 留 owner 仓并在契约里写明。
-**扩展归属**：`oink.ext/1` 规范/权限/runtime owner 是 `oink-extensions`；本仓只放共享纯模型（`ext::*`）与 `/api/extensions` API 投影（`types::extensions`），不承载校验、签名、安装或 UI 运行时。
+**扩展归属**：`oink.ext/1` 规范/权限/runtime owner 是 `oink-extensions`；本仓只放共享纯模型（`ext::*`）、扩展卡 `data` 信封的纯形状校验（`types::kinds`）与 `/api/extensions` API 投影（`types::extensions`），不承载 manifest/schema 策略校验、签名、安装或 UI 运行时。
 **不抄其他仓的资产快照**：CSS、布局/主题配置、整份 fixtures 不复制进本仓；跨仓一致性由 owner 仓的测试/闸门读本仓纯函数校验，本仓 `tests/fixtures/` 只放自有最小测试输入。
 
 ## 内容分层
@@ -15,7 +15,9 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | 共享纯逻辑 | `ops`/tidy 参数、`rich`、`theme`/`color`/`draw`/`palette`、`table`、`card_data`、`ext` 纯模型、`mime` 等 | 本仓实现；只做纯计算，不碰 I/O/策略/组件渲染 |
 | 外部规范镜像 | `ext::model`（`oink-extensions`）、`types::view`（`oink-share`）、`theme` 种子/`palette`/`draw::color_hex`（canvas `tailwind.css`） | 规范 owner 在对应仓；本仓只镜像，改字段/取值须回 owner 仓确认并同步其测试/闸门 |
 
-跨仓对账：`../oink-umbrella/scripts/check-protocol-mirrors.mjs`（ext 模型字段/required、view 信封、theme Light 默认）与 `../oink-canvas/ui/src/style_tests.rs`（color/palette）；改 owner 或镜像后跑对应闸门。
+跨仓对账：`../oink-umbrella/scripts/check-protocol-mirrors.mjs`（ext 模型字段/required、ext_error 码、扩展卡信封常量、view 信封、theme Light 默认）与 `../oink-canvas/ui/src/style_tests.rs`（color/palette）；改 owner 或镜像后跑对应闸门。
+
+共享纯逻辑的准入：跨端 wire 形状、跨端不变量/常量，或已被多个仓库消费的纯算法；只被单端消费的 UI/展示 helper 留 owner 仓。`state::default_data_dir` 读进程环境变量属于数据目录契约的例外，不碰文件系统。
 
 ## 模块
 
@@ -27,14 +29,14 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | `types::server` / `types::upload` | `DEFAULT_PORT` / `VersionInfo` / `MCP_PATH` / `MCP_SUB_PATH`；文件类型白名单、`upload_kind`、`UploadKind`、`upload_accept_attr` |
 | `types::assets` / `types::search` | `Asset` / `Brand*` / `RecentBrands`；`Search*` 命中形状与 `SEARCH_QUERY_MAX` / `truncate_query` |
 | `types::profile` / `types::events` | `Profile` / `LastBoardBody`；事件名 `EVENT_*` / `ORIGIN_*` 与事件 DTO |
-| `types::agent` / `types::llm` | `AgentSettings` / `McpClientConfig` / `TokenInfo` 与单次调用上限；`LlmProtocol` / `LlmConfig` / `LlmSearchMode` |
+| `types::agent` / `types::llm` | `AgentSettings` / `McpClientConfig` / `TokenInfo` 与单次调用上限；`LlmProtocol` / `LlmConfig` / `LlmSearchMode` / `TestConfigBody` / `LlmConfigView` / `LlmConfigUpdate` / `LlmProbeOutcome` |
 | `types::store` | 通用 store：`Collection` / `Item` / `Placement` / `StoreEvent` / `Tag` / `Relation`、Create/Update DTO 与 `StoreSummary` / `StoreSnapshot` / `StoreTrash` / `ItemRestoreResponse` / `CollectionPatchResponse` |
 | `types::batch` | `StoreBatch` / `BatchOp` / `ItemPatch` / `PlacementPatch` / `CollectionPatch` |
 | `types::view` | `oink.view/1` 只读快照的 `View*` / `MemberRecord` wire 记录（格式规范 owner 是 `oink-share`） |
 | `types::card_data` / `types::rich` | 各 kind 的 `data` 键白名单与 `ensure_object`；note canonical 内容信封（与顶层 `rich` 编解码区分） |
 | `types::tidy` | 自动整理的共享参数与列数算术（完整算法在画布仓） |
 | `types::due` / `types::table` | 日期 / 日历纯逻辑；Table 卡数据层（版本、归一化、行列、TSV） |
-| `types::chat` | Agent 会话、`ChatEvent`、`Session*`、`BoardAgent*`、`TestConfigBody`、`LlmConfigView` / `LlmConfigUpdate` / `LlmProbeOutcome` |
+| `types::chat` | Agent 会话、`ChatEvent`、`Session*`、`BoardAgent*` |
 | `types::plugins` / `types::skills` | 插件能力视图与开关写入（v1 只写 `enabled`）/ Skills 视图与更新体 |
 | `types::extensions` | `/api/extensions` 的 catalog / installed / install / rollback / uninstall / fetch / settings / error wire 投影 |
 | `types::ext_error` | `/api/extensions/*` 错误码常量（`oink-extensions/docs/runtime.md §8.1` 的 Rust 镜像；客户端 `kit.errorText` 标准码不在其中） |
