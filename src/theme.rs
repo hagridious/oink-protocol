@@ -176,6 +176,35 @@ pub struct ThemePayload {
     pub error: Option<ThemeError>,
 }
 
+/// Settings 主题列表的一项（`GET /api/themes`）：`builtin` 决定是否显示「重置」。
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThemeMeta {
+    pub id: String,
+    pub name: String,
+    pub builtin: bool,
+}
+
+#[cfg(test)]
+mod meta_tests {
+    use super::*;
+
+    #[test]
+    fn theme_meta_round_trips() {
+        let meta = ThemeMeta {
+            id: "oink-light".into(),
+            name: "Oink Light".into(),
+            builtin: true,
+        };
+        let wire = serde_json::to_value(&meta).unwrap();
+        assert_eq!(
+            wire,
+            serde_json::json!({ "id": "oink-light", "name": "Oink Light", "builtin": true })
+        );
+        assert_eq!(serde_json::from_value::<ThemeMeta>(wire).unwrap(), meta);
+    }
+}
+
 /// **主题读取失败的类型**（features/33）。只用于选文案，不含修复建议。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

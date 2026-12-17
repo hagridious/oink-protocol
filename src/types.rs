@@ -619,11 +619,13 @@ pub mod annotation;
 pub mod card_data;
 pub mod contact;
 pub mod groups;
+pub mod link;
 pub mod rich;
 pub mod tidy;
 pub use annotation::*;
 pub use contact::*;
 pub use groups::*;
+pub use link::*;
 
 /// 服务端默认监听端口（本地工具，只绑 127.0.0.1；见 `docs/product/scope.md`「平台范围」）。
 ///
