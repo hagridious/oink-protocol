@@ -530,6 +530,18 @@ pub mod share_error {
     pub const LINK_REJECTED: &str = "SHARE_LINK_REJECTED";
 }
 
+/// **导出预览的告警码**（`ShareWarning.code`）：不阻断导出，只给用户提示。
+pub mod share_warning {
+    /// 合计接近上限（`near_limit_bytes`）。
+    pub const NEAR_LIMIT: &str = "NEAR_LIMIT";
+    /// 卡片里不安全的 URL 字段被剥掉。
+    pub const URL_STRIPPED: &str = "URL_STRIPPED";
+    /// 卡片/封面引用的本地附件缺失。
+    pub const ASSET_MISSING: &str = "ASSET_MISSING";
+    /// note 正文或 table 数据过大 / 不可分享。
+    pub const TEXT_TOO_LARGE: &str = "TEXT_TOO_LARGE";
+}
+
 /// **MCP 工具执行错误**的 `code`（`tools/call` 结果里 `structuredContent.error.code`）：**协议错误**走 JSON-RPC error，**执行错误**走 `isError: true` 的 result（MCP 规范「Error Handling」）。
 ///
 /// 与 [`share_error`] 同理：这批串模型会读到、要能据此自纠，**只能在这里写一次**（闸门 `check-id-namespaces` 会挡下散落的字面量）。
@@ -622,12 +634,14 @@ pub mod extensions;
 pub mod groups;
 pub mod link;
 pub mod rich;
+pub mod share;
 pub mod tidy;
 pub use annotation::*;
 pub use contact::*;
 pub use extensions::*;
 pub use groups::*;
 pub use link::*;
+pub use share::*;
 
 /// 服务端默认监听端口（本地工具，只绑 127.0.0.1；见 `docs/product/scope.md`「平台范围」）。
 ///
