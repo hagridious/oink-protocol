@@ -12,7 +12,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | `types` | 顶层 wire：`CardKind` / `CanvasGrid`、`Asset` / `Brand*` / `RecentBrands` / `SearchResponse` / `Profile` / `AgentSettings` / `LlmConfig` / `VersionInfo`、事件名与事件 DTO、通用/领域错误码与 `ApiErrorEnvelope`、上传分类与扩展卡信封 |
 | `types::store` | 通用 store：`Collection` / `Item` / `Placement` / `StoreEvent` / `Tag` / `Relation`、Create/Update DTO 与 `StoreSummary` / `StoreSnapshot` / `StoreTrash` / `ItemRestoreResponse` / `CollectionPatchResponse` |
 | `types::batch` | `StoreBatch` / `BatchOp` / `ItemPatch` / `PlacementPatch` / `CollectionPatch` |
-| `types::view` | `oink.view/1` 只读快照的 `View*` / `MemberRecord` wire 记录 |
+| `types::view` | `oink.view/1` 只读快照的 `View*` / `MemberRecord` wire 记录（格式规范 owner 是 `oink-share`） |
 | `types::card_data` / `types::rich` | 各 kind 的 `data` 键白名单；note canonical 内容信封（与顶层 `rich` 编解码区分） |
 | `types::tidy` | 自动整理的共享参数与列数算术（完整算法在画布仓） |
 | `types::due` / `types::table` | 日期 / 日历纯逻辑；Table 卡数据层（版本、归一化、行列、TSV） |

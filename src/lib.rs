@@ -6,8 +6,8 @@
 
 #![allow(clippy::clone_on_copy, clippy::redundant_locals)]
 
-/// Protocol crate version (semver). Wire compatibility is negotiated separately by
-/// `oinkd` / clients; this is only for `oink version` and diagnostics.
+/// Protocol crate version (semver). `oinkd` / clients compare it through `/api/version`;
+/// this is only for `oink version` and diagnostics.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod base64;

@@ -17,4 +17,4 @@ bash ../oink-umbrella/scripts/check-clippy.sh --native
 
 ## 版本
 
-Semver；wire 兼容性由 `oinkd` 与客户端协商。开发阶段固定 `0.1.0`，不推 tag。
+Semver；客户端用 `/api/version` 与 `oinkd` 比对版本。开发阶段固定 `0.1.0`，不推 tag。
