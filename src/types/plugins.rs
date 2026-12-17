@@ -1,17 +1,18 @@
-//! **插件那一栏的界面视图类型**（wire 形状见 `oink-core/src/server/capabilities/plugins/view.rs`，契约 `docs/contract/api/`）。
+//! **插件能力视图与开关写入**（`GET /api/plugins`、`PUT /api/plugins/{id}`）。
 //!
-//! 与 `types/chat.rs` 同一个口径：从 `types.rs` 拆出来（约束 18），`pub use` 保持旧路径可用。
-//!
-//! **这里不出现任何文案**：`id` / `kind` / `missing.kind` 都是机器可路由的标签，
-//! 界面按它们取词（`docs/contract/ui/wording.md`：界面文案的唯一来源是 `locales/`）。
+//! 这里是 `/api/plugins` wire 的唯一形状：core 用这组类型出响应/收请求，canvas 用同一组解析。
+//! **v1 能力没有自己的配置文件**：`configFile` / `config` 不在 wire 上，`PUT` 只收 `enabled`；
+//! 未知顶层字段（包括 `config`、`enable`）一律 400。将来真有能力配置文件时再按兼容规则加字段/端点。
 
 use serde::{Deserialize, Serialize};
 
-/// 「联网搜索」的能力 id（**wire 契约**：与后端的 `oink-core/src/server/capabilities/plugins/types.rs` 的 `WEB_SEARCH_ID`、`llm.json` 的档位同源）。
-///
-/// 前端需要它一次：Plugins 那一栏要认出"哪张卡有可调参数"（`docs/notes/web-search.md §3` 的透传档）。
-/// 常量只住在这里，别处写字符串字面量就会漂。
+/// 「联网搜索」的能力 id（wire 契约；与 core 的 `WEB_SEARCH_ID`、`llm.json` 的档位同源）。
 pub const WEB_SEARCH_CAPABILITY_ID: &str = "web-search";
+
+/// 能力分类：随二进制编译进来的插件。
+pub const CAPABILITY_KIND_OFFICIAL: &str = "official";
+/// 能力分类：内建能力（如画布操作），不出现在 Plugins 页。
+pub const CAPABILITY_KIND_BUILT_IN: &str = "built-in";
 
 /// `GET /api/plugins` 的响应：编译进来的全部能力与它们此刻的状态。
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
@@ -26,7 +27,7 @@ pub struct PluginsView {
 pub struct CapabilityView {
     /// 稳定 id（界面按它取词、也用它拼 `PUT` 的路径）。
     pub id: String,
-    /// 分类（现在只有 `official`）。
+    /// `official` / `built-in`（见 [`CAPABILITY_KIND_OFFICIAL`] / [`CAPABILITY_KIND_BUILT_IN`]）。
     #[serde(default)]
     pub kind: String,
     /// 用户开着它吗。
@@ -37,9 +38,6 @@ pub struct CapabilityView {
     /// 它贡献的工具名（设置页显示"它给了什么"）。
     #[serde(default)]
     pub tools: Vec<String>,
-    /// 它自己的配置文件（`None` = 没有自己的配置文件）。
-    #[serde(default)]
-    pub config_file: Option<String>,
 }
 
 /// **缺什么**（`features/28` §3 的"需要配置"那一档）。
@@ -52,24 +50,57 @@ pub enum MissingView {
     NeedsConfig { reason: String },
 }
 
-/// `PUT /api/plugins/{id}` 的请求体（局部更新：给出的字段才改）。
+/// `PUT /api/plugins/{id}` 的请求体：**只写开关**；未知字段一律拒（`config` / `enable` 等）。
+///
+/// `enabled` 缺省或 `null` = 不改；给了就必须是布尔。
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PluginUpdate {
-    /// 只有"改开关"时才给。
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
-    /// 只有"改配置"时才给（整份替换那个能力的配置文件）。
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub config: Option<serde_json::Value>,
 }
 
 impl PluginUpdate {
     /// 只改开关。
     pub fn enabled(enabled: bool) -> Self {
-        Self {
-            enabled: Some(enabled),
-            config: None,
-        }
+        Self { enabled: Some(enabled) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capability_view_round_trips_without_config_file() {
+        let value = serde_json::json!({
+            "id": "web-search",
+            "kind": CAPABILITY_KIND_OFFICIAL,
+            "enabled": true,
+            "missing": null,
+            "tools": ["web_search"],
+        });
+        let view: CapabilityView = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(view.kind, CAPABILITY_KIND_OFFICIAL);
+        assert_eq!(serde_json::to_value(&view).unwrap(), value);
+    }
+
+    #[test]
+    fn plugin_update_accepts_only_enabled() {
+        assert_eq!(
+            serde_json::from_str::<PluginUpdate>(r#"{"enabled":false}"#)
+                .unwrap()
+                .enabled,
+            Some(false)
+        );
+        assert_eq!(
+            serde_json::from_str::<PluginUpdate>(r#"{"enabled":null}"#)
+                .unwrap()
+                .enabled,
+            None
+        );
+        assert!(serde_json::from_str::<PluginUpdate>(r#"{"config":{}}"#).is_err());
+        assert!(serde_json::from_str::<PluginUpdate>(r#"{"enable":true}"#).is_err());
+        assert!(serde_json::from_str::<PluginUpdate>(r#"{"enabled":"yes"}"#).is_err());
     }
 }

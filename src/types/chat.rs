@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::LlmProtocol;
+use super::{LlmProtocol, LlmSearchMode};
 
 // ---------------------------------------------------------------- Agent 的对话框（流）
 
@@ -425,4 +425,140 @@ pub struct TestConfigBody {
     /// 上下文窗口（token）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub context_window: Option<u32>,
+}
+
+/// `GET /api/agent/model` / `PUT /api/agent/model` 的响应（`llm.json` 的界面视图）。
+///
+/// **密钥口径**：只发往本机回环上的设置页；`apiKey` 是明文（输入框直接拿它当值，`type="password"`）。
+/// 不落浏览器存储、不进日志、不导出、不回给 MCP 客户端。`llm_path` 由服务端填（数据目录可配）。
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LlmConfigView {
+    #[serde(default)]
+    pub protocol: LlmProtocol,
+    #[serde(default)]
+    pub base_url: String,
+    #[serde(default)]
+    pub model: String,
+    #[serde(default)]
+    pub key_configured: bool,
+    /// 明文密钥（未配置 = 空串）；只给本机设置页回填。
+    #[serde(default)]
+    pub api_key: String,
+    #[serde(default)]
+    pub temperature: f64,
+    #[serde(default)]
+    pub max_output_tokens: u32,
+    #[serde(default)]
+    pub context_window: u32,
+    #[serde(default)]
+    pub search: LlmSearchMode,
+    #[serde(default)]
+    pub search_base_url: String,
+    #[serde(default)]
+    pub search_key_configured: bool,
+    /// 搜索这一趟**实际**会打哪个地址（`None` = 现在打不了：缺 key 或缺地址）。
+    #[serde(default)]
+    pub search_endpoint: Option<String>,
+    /// 地址 + 模型 + 密钥三样齐了吗（界面据此判断能否发送）。
+    #[serde(default)]
+    pub ready: bool,
+    /// `<数据目录>/llm.json` 的绝对路径。
+    #[serde(default)]
+    pub llm_path: String,
+}
+
+/// `PUT /api/agent/model` 的**局部更新**（`llm.json` 的合并语义）。
+///
+/// 缺失 = 不改；`apiKey` / `searchApiKey` 的 `""` = 保留已存值（清空只能编辑 `llm.json`）；
+/// `searchBaseUrl` 的 `""` = 清空覆盖。未知字段 400（`deny_unknown_fields`）。
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LlmConfigUpdate {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub protocol: Option<LlmProtocol>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// 缺失 = 不改；`""` = 保留；有值 = 替换。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
+    #[serde(default, alias = "maxTokens", skip_serializing_if = "Option::is_none")]
+    pub max_output_tokens: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_window: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub search: Option<LlmSearchMode>,
+    /// 缺失 = 不改；`""` = 清空覆盖；有值 = 替换。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub search_base_url: Option<String>,
+    /// 缺失 = 不改；`""` = 保留；有值 = 替换。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub search_api_key: Option<String>,
+}
+
+/// `POST /api/agent/model/test` 的响应：打通的方言、实际模型、耗时与结束原因。
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct LlmProbeOutcome {
+    pub protocol: LlmProtocol,
+    pub model: String,
+    pub latency_ms: u64,
+    pub stop_reason: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn llm_config_view_tolerates_missing_fields_and_round_trips() {
+        let view: LlmConfigView =
+            serde_json::from_value(serde_json::json!({ "protocol": "openai", "ready": true })).unwrap();
+        assert_eq!(view.protocol, LlmProtocol::OpenAi);
+        assert!(view.ready);
+        assert_eq!(view.search, LlmSearchMode::Auto);
+        assert!(view.llm_path.is_empty());
+
+        let view = LlmConfigView {
+            protocol: LlmProtocol::Anthropic,
+            model: "claude".into(),
+            api_key: "sk-test".into(),
+            key_configured: true,
+            ready: true,
+            ..Default::default()
+        };
+        let wire = serde_json::to_value(&view).unwrap();
+        assert_eq!(wire["protocol"], "anthropic");
+        assert_eq!(wire["apiKey"], "sk-test");
+        assert_eq!(serde_json::from_value::<LlmConfigView>(wire).unwrap(), view);
+    }
+
+    #[test]
+    fn llm_config_update_omits_absent_fields_and_rejects_unknown_ones() {
+        let update: LlmConfigUpdate = serde_json::from_str(r#"{"model":"m","maxTokens":8192}"#).unwrap();
+        assert_eq!(update.model.as_deref(), Some("m"));
+        assert_eq!(update.max_output_tokens, Some(8192));
+        let wire = serde_json::to_value(&update).unwrap();
+        assert!(wire.get("baseUrl").is_none());
+        assert_eq!(wire["maxOutputTokens"], 8192);
+        assert!(serde_json::from_str::<LlmConfigUpdate>(r#"{"api_key":"x"}"#).is_err());
+        assert!(serde_json::from_str::<LlmConfigUpdate>(r#"{"nope":1}"#).is_err());
+    }
+
+    #[test]
+    fn llm_probe_outcome_round_trips() {
+        let outcome = LlmProbeOutcome {
+            protocol: LlmProtocol::OpenAi,
+            model: "m".into(),
+            latency_ms: 12,
+            stop_reason: "stop".into(),
+        };
+        let wire = serde_json::to_value(&outcome).unwrap();
+        assert_eq!(wire["latencyMs"], 12);
+        assert_eq!(serde_json::from_value::<LlmProbeOutcome>(wire).unwrap(), outcome);
+    }
 }

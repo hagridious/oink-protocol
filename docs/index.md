@@ -3,6 +3,7 @@
 ## 是什么
 
 Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都依赖它，保证同一个字段只有一种拼写。
+跨端 wire 形状以本仓为唯一来源；只单端使用的内部 DTO 留 owner 仓并在契约里写明。
 
 ## 模块
 
@@ -15,8 +16,8 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | `types::card_data` / `types::rich` | 各 kind 的 `data` 键白名单；note canonical 内容信封（与顶层 `rich` 编解码区分） |
 | `types::tidy` | 自动整理的共享参数与列数算术（完整算法在画布仓） |
 | `types::due` / `types::table` | 日期 / 日历纯逻辑；Table 卡数据层（版本、归一化、行列、TSV） |
-| `types::chat` | Agent 会话、`ChatEvent`、`Session*`、`BoardAgent*`、`TestConfigBody` |
-| `types::plugins` / `types::skills` | 插件能力视图 / Skills 视图与更新体 |
+| `types::chat` | Agent 会话、`ChatEvent`、`Session*`、`BoardAgent*`、`TestConfigBody`、`LlmConfigView` / `LlmConfigUpdate` / `LlmProbeOutcome` |
+| `types::plugins` / `types::skills` | 插件能力视图与开关写入（v1 只写 `enabled`）/ Skills 视图与更新体 |
 | `types::groups` / `types::annotation` / `types::contact` | 组内成员类型、批注、联系人 DTO |
 | `ops` | `Op` / `CardPatch` / `GroupPatch` / `GroupMember` 的 wire DTO，以及 `GRID`、`MAX_OPS`、`COPY_OFFSET`、FNV-1a 指纹 |
 | `card_exchange` | `.oink` 内容层白名单：按 `CardKind` 决定搬运哪些 `data` 键（URL 直出判据在画布仓） |
