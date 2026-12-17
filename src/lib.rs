@@ -16,6 +16,7 @@ pub mod card_exchange;
 pub mod color;
 pub mod draw;
 pub mod ext;
+mod geometry;
 pub mod headers;
 pub mod map_embed;
 pub mod mcp;
@@ -23,6 +24,7 @@ pub mod mime;
 pub mod ops;
 pub mod palette;
 pub mod rich;
+mod serde_util;
 pub mod state;
 pub mod text_span;
 pub mod theme;
@@ -30,3 +32,6 @@ pub mod theme_color;
 pub mod token;
 pub mod types;
 pub mod url_encoding;
+
+#[cfg(test)]
+mod wire_compat;

@@ -1,12 +1,9 @@
 //! Action execution model shared by the wasm runtime and the server bridge.
 //!
-//! `CardQueue` is the per-card serialization every controller call uses (one card queues,
-//! different cards run concurrently); `trim_state` enforces the `state` declaration and the
-//! 1 KiB budget; `ActionError` maps failures onto the stable `types::tool_error` codes.
-//! No DOM, no store: native tests cover them.
+//! `trim_state` enforces the `state` declaration and the 1 KiB budget; `ActionError` maps
+//! failures onto the stable `types::tool_error` codes. No DOM, no store: native tests cover them.
 
-use std::cell::RefCell;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
@@ -126,23 +123,6 @@ pub fn changed_state(before: &Value, after: Value) -> Option<Value> {
     if before == &after { None } else { Some(after) }
 }
 
-/// Per-card mutex used by every controller call; cards never wait for each other.
-#[derive(Default)]
-pub struct CardQueue {
-    busy: RefCell<HashSet<String>>,
-}
-
-impl CardQueue {
-    /// `true` when this caller now owns the card (the previous owner must [`unlock`](Self::unlock)).
-    pub fn try_lock(&self, card_id: &str) -> bool {
-        self.busy.borrow_mut().insert(card_id.to_string())
-    }
-
-    pub fn unlock(&self, card_id: &str) {
-        self.busy.borrow_mut().remove(card_id);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -204,15 +184,5 @@ mod tests {
         assert_eq!(ActionError::not_supported("greet").code(), te::NOT_SUPPORTED);
         assert!(ActionError::timeout("greet").message.contains("2000ms"));
         assert_eq!(ActionErrorKind::Failed.code(), "ACTION_FAILED");
-    }
-
-    #[test]
-    fn queue_serializes_one_card_and_runs_cards_concurrently() {
-        let queue = CardQueue::default();
-        assert!(queue.try_lock("a"));
-        assert!(!queue.try_lock("a"), "same card waits");
-        assert!(queue.try_lock("b"), "a different card proceeds");
-        queue.unlock("a");
-        assert!(queue.try_lock("a"));
     }
 }

@@ -105,8 +105,8 @@ pub enum CardKind {
     /// 表格卡片（features/30-card-table.md）：二维表格，data = {"version","columns","rows"}。
     /// 行列标签由索引生成、不入库；可作 group 成员（只读）、不承载附件、没有卡面底色。
     Table,
-    /// **扩展卡**：`ext:<扩展 id>:<卡片类型 id>`。字符串进程内驻留，`CardKind` 保持 `Copy`；
-    /// 写入路径由 [`ext_kind_parts`] 限形，读库用 [`CardKind::from_db`] 保留坏值。
+    /// **扩展卡**：`ext:<扩展 id>:<卡片类型 id>`。字符串有界驻留，`CardKind` 保持 `Copy`；
+    /// 写入路径由 [`ext_kind_parts`] 限形，读库用 [`CardKind::from_db`] 保留坏值（超限归一为 [`INVALID_KIND`]）。
     Ext(&'static str),
 }
 
@@ -148,7 +148,8 @@ impl CardKind {
         }
     }
 
-    /// **读库/反序列化用**：内置 kind 原样，其它字符串保留成 [`CardKind::Ext`]（无损，不降级成 note）。
+    /// **读库/反序列化用**：内置 kind 原样，其它字符串保留成 [`CardKind::Ext`]（不降级成 note）；
+    /// 只有超过驻留长度/池上限的坏值归一为 [`INVALID_KIND`]，避免任意字符串在进程内无限驻留。
     pub fn from_db(raw: &str) -> Self {
         CardKind::from_name(raw).unwrap_or_else(|| CardKind::Ext(intern_kind(raw)))
     }
@@ -232,10 +233,20 @@ pub fn ext_kind_parts(raw: &str) -> Option<(&str, &str)> {
     Some((id, card))
 }
 
+/// 坏 kind 的溢出归一值；正常内置/扩展 kind 不会走到这里。
+pub const INVALID_KIND: &str = "invalid";
+
+/// 驻留上限：每条 ≤128 字节、最多 2048 条，使坏 kind 的内存占用有界。
+const MAX_INTERNED_KINDS: usize = 2048;
+const MAX_INTERNED_KIND_LEN: usize = 128;
+
 fn intern_kind(raw: &str) -> &'static str {
     use std::collections::HashSet;
     use std::sync::{Mutex, OnceLock};
 
+    if raw.len() > MAX_INTERNED_KIND_LEN {
+        return INVALID_KIND;
+    }
     static KINDS: OnceLock<Mutex<HashSet<&'static str>>> = OnceLock::new();
     let mut kinds = KINDS
         .get_or_init(|| Mutex::new(HashSet::new()))
@@ -243,6 +254,9 @@ fn intern_kind(raw: &str) -> &'static str {
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(&known) = kinds.get(raw) {
         return known;
+    }
+    if kinds.len() >= MAX_INTERNED_KINDS {
+        return INVALID_KIND;
     }
     let leaked: &'static str = Box::leak(raw.to_owned().into_boxed_str());
     kinds.insert(leaked);
@@ -727,10 +741,7 @@ pub struct VersionInfo {
     pub data_dir: String,
 }
 
-/// 卡片默认宽（除 group 外所有带盒子的卡：note / image / link / file / draw / table）。
-///
-/// **统一 300**。group 走 [`GROUP_DEFAULT_W`]；draw 的宽 = 笔迹裁剪包围盒。侧栏创建工具、服务端 agent 落点、导入/粘贴与渲染兜底都引这些常量，另写数值会让同一类卡出现两种宽度。
-pub const DEFAULT_CARD_W: f64 = 300.0;
+pub use crate::geometry::DEFAULT_CARD_W;
 
 /// group 容器默认宽（比普通卡宽 20px：成员区要容下 300 的成员卡而不显得局促）。
 pub const GROUP_DEFAULT_W: f64 = 340.0;

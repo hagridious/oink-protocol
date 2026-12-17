@@ -50,7 +50,13 @@ fn ext_kinds_are_open_and_lossless() {
 
     assert_eq!(CardKind::from_name("banana"), None, "裸名不是合法扩展 kind");
     let corrupt = CardKind::from_db("banana");
-    assert_eq!(corrupt.as_str(), "banana", "读库必须无损保留坏 kind");
+    assert_eq!(corrupt.as_str(), "banana", "读库必须保留短坏 kind");
+    let overlong = "x".repeat(MAX_INTERNED_KIND_LEN + 1);
+    assert_eq!(
+        CardKind::from_db(&overlong).as_str(),
+        INVALID_KIND,
+        "超长坏 kind 归一，避免无界驻留"
+    );
     assert_eq!(CardKind::from_db("note"), CardKind::Note);
 
     assert_eq!(ext_kind_parts("ext:acme.memo:memo"), Some(("acme.memo", "memo")));
@@ -58,6 +64,33 @@ fn ext_kinds_are_open_and_lossless() {
     assert_eq!(ext_kind_parts("ext:no-dot:memo"), None);
     assert_eq!(ext_kind_parts("ext:acme.memo:Bad"), None);
     assert_eq!(ext_kind_parts("acme.memo:memo"), None);
+}
+
+#[test]
+fn group_member_and_member_record_share_the_same_wire_shape() {
+    let member = GroupMember {
+        kind: GroupMemberKind::Card,
+        id: "c1".into(),
+        col: 1,
+    };
+    let record = MemberRecord {
+        kind: GroupMemberKind::Card,
+        id: "c1".into(),
+        col: 1,
+    };
+    assert_eq!(
+        serde_json::to_value(&member).unwrap(),
+        serde_json::to_value(&record).unwrap(),
+        "GroupMember 与 MemberRecord 的 wire 形状必须一致"
+    );
+    assert_eq!(
+        serde_json::from_value::<GroupMember>(serde_json::to_value(&record).unwrap()).unwrap(),
+        member
+    );
+    assert_eq!(
+        MemberRecord::from_json(&serde_json::to_value(&member).unwrap()),
+        Some(record)
+    );
 }
 
 /// **扩展卡 data 信封**：缺 format/payload、payload 不是对象、meta 形状不对都要拒绝；

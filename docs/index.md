@@ -36,7 +36,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | `ops` | `Op` / `CardPatch` / `GroupPatch` / `GroupMember` 的 wire DTO，以及 `GRID`、`MAX_OPS`、`COPY_OFFSET`、FNV-1a 指纹 |
 | `card_exchange` | `.oink` 内容层白名单：按 `CardKind` 决定搬运哪些 `data` 键（URL 直出判据在画布仓） |
 | `theme` / `theme_color` | 主题文件形状、`ThemeMeta`、内置种子、颜色数学 |
-| `ext` | `oink.ext/1` 的共享模型：action、limits、model、poster（`poster::svg` / 主题 / 字节判别；`poster::model(&Card)`、ABI 辅助与 poster 缓存 LRU 在画布仓） |
+| `ext` | `oink.ext/1` 的共享模型：action、limits、model、poster（`poster::svg` / 主题 / 字节判别；`poster::model(&Card)`、ABI 辅助、动作队列 `CardQueue`、poster 缓存 LRU 在画布仓） |
 | `mcp` | MCP 协议版本与 `_meta` 键、`Mcp-Name` 源字段规则（`name_source`）、头值 `=?base64?…?=` 编解码 |
 | `headers` | 跨端 HTTP 头名：MCP 三个头、`Idempotency-Key`、`x-oink-client`（常量为规范小写） |
 | `token` / `state` | 本地访问令牌形状、数据目录契约文件名（`token` / `agent.json` / `server.json`）、`ServerEndpoint`、平台默认数据目录（`default_data_dir`）与端点解析 |

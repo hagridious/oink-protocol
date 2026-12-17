@@ -4,19 +4,15 @@
 //! （`diff_ops` / `rebase_cards`）依赖画布视图模型，仍住 `oink-canvas`。改字段只改这里，
 //! 两端不会出现"看起来一样、实际各写一份"的 wire 漂移。
 
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub use crate::geometry::{COPY_OFFSET, GRID};
+use crate::serde_util::double_option;
 use crate::types::{CardKind, GroupMember};
 
 /// 一批 op 的硬上限（服务端强制）。客户端按它切段，超了整批拒绝（`TOO_MANY_OPS`）。
 pub const MAX_OPS: usize = 100;
-
-/// 落点吸附的网格步长（世界坐标 px）：前端拖拽 / 粘贴 / 方向键与服务端 agent 落点共用。
-pub const GRID: f64 = 10.0;
-
-/// 复制/粘贴副本的落点偏移（世界 px）：两个网格，保证副本仍在 10px 网格上。
-pub const COPY_OFFSET: f64 = GRID * 2.0;
 
 /// FNV-1a 64 位（纯函数、无依赖；服务端用它算 `/ops` 的幂等指纹）。
 pub fn fnv1a64(bytes: &[u8]) -> u64 {
@@ -227,13 +223,5 @@ pub struct GroupPatch {
 }
 
 /// 有值 → `Some(Some(v))`；显式 `null` → `Some(None)`；缺字段 → `None`。
-pub(crate) fn double_option<'de, D, T>(d: D) -> Result<Option<Option<T>>, D::Error>
-where
-    D: Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    Option::<T>::deserialize(d).map(Some)
-}
-
 #[cfg(test)]
 mod tests;

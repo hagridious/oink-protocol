@@ -506,7 +506,7 @@ pub fn fit_col_width(text_width: f64) -> f64 {
     const CELL_CHROME: f64 = 9.0;
     let needed = (text_width + CELL_CHROME).clamp(MIN_COL_W, MAX_COL_W);
     // 减 1e-6 只吃掉浮点误差，真实的 0.01px 超出仍然进下一档（严格向上取整）。
-    (((needed - 1e-6) / crate::ops::GRID).ceil() * crate::ops::GRID).clamp(MIN_COL_W, MAX_COL_W)
+    (((needed - 1e-6) / crate::geometry::GRID).ceil() * crate::geometry::GRID).clamp(MIN_COL_W, MAX_COL_W)
 }
 
 /// 进编辑时输入框里的文本：Percent 显示百分数（`0.25` → `25`），其余原样。
@@ -744,12 +744,12 @@ pub fn scale_columns_to_width(data: &Value, target: f64) -> Option<Vec<f64>> {
     let mut next: Vec<f64> = widths
         .iter()
         .map(|w| {
-            let snapped = ((w * scale) / crate::ops::GRID).round() * crate::ops::GRID;
+            let snapped = ((w * scale) / crate::geometry::GRID).round() * crate::geometry::GRID;
             snapped.clamp(MIN_COL_W, MAX_COL_W)
         })
         .collect();
     let mut diff = target - next.iter().sum::<f64>();
-    let step = crate::ops::GRID;
+    let step = crate::geometry::GRID;
     let mut i = next.len();
     let mut guard = next.len() * 2000 + 10;
     while diff.abs() > 1e-6 && guard > 0 {

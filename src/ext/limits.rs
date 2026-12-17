@@ -1,5 +1,5 @@
 //! Shared extension defaults/limits used by both the client projection and server validation.
-pub const DEFAULT_CARD_W: f64 = 300.0;
+pub use crate::geometry::DEFAULT_CARD_W;
 pub const DEFAULT_CARD_H: f64 = 300.0;
 pub const DEFAULT_MIN_W: f64 = 200.0;
 pub const DEFAULT_MIN_H: f64 = 120.0;

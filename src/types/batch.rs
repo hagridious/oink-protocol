@@ -105,13 +105,13 @@ pub struct PlacementPatch {
     pub collection_id: Option<String>,
     #[serde(
         default,
-        deserialize_with = "crate::ops::double_option",
+        deserialize_with = "crate::serde_util::double_option",
         skip_serializing_if = "Option::is_none"
     )]
     pub view_id: Option<Option<String>>,
     #[serde(
         default,
-        deserialize_with = "crate::ops::double_option",
+        deserialize_with = "crate::serde_util::double_option",
         skip_serializing_if = "Option::is_none"
     )]
     pub parent_id: Option<Option<String>>,
@@ -121,13 +121,13 @@ pub struct PlacementPatch {
     pub y: Option<f64>,
     #[serde(
         default,
-        deserialize_with = "crate::ops::double_option",
+        deserialize_with = "crate::serde_util::double_option",
         skip_serializing_if = "Option::is_none"
     )]
     pub w: Option<Option<f64>>,
     #[serde(
         default,
-        deserialize_with = "crate::ops::double_option",
+        deserialize_with = "crate::serde_util::double_option",
         skip_serializing_if = "Option::is_none"
     )]
     pub h: Option<Option<f64>>,
@@ -162,7 +162,7 @@ pub struct CollectionPatch {
     pub name: Option<String>,
     #[serde(
         default,
-        deserialize_with = "crate::ops::double_option",
+        deserialize_with = "crate::serde_util::double_option",
         skip_serializing_if = "Option::is_none"
     )]
     pub parent_id: Option<Option<String>>,
