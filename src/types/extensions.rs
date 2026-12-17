@@ -1,7 +1,7 @@
-//! `/api/extensions` 的 catalog / install API 投影（wire）。
+//! `/api/extensions` 的 **API 投影**（wire），不是 `catalog.json` / `oink.ext/1` 的规范 schema。
 //!
-//! `oink.ext/1` 规范、签名校验、包安装与磁盘布局在 `oink-extensions` / core；这里只放两端
-//! 逐字解析的响应/请求形状。`RuntimeManifest` 来自 [`crate::ext::model`]。
+//! 规范、权限与 runtime 契约 owner 是 `oink-extensions`；拉取/验签/安装/回滚/settings/fetch 策略在 core；
+//! 这里只放 core 与 canvas 逐字解析的响应/请求形状。`RuntimeManifest` 来自 [`crate::ext::model`]。
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
