@@ -634,6 +634,16 @@ pub use link::*;
 /// **前后端共用**：服务端 `--port` 的默认值，前端在拿不到 `location.origin()` 时用它兜底（`oink-canvas/ui/src/client.rs` 的 `origin`）。两处各写一次字面量时，改一处会出现"页面去打没人监听的端口"。
 pub const DEFAULT_PORT: u16 = 8077;
 
+/// `GET /api/version` 的响应（运行中的 `oinkd` 自报版本 / schema / 启动时刻 / 数据目录）。
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct VersionInfo {
+    pub version: String,
+    pub schema_version: i64,
+    pub started_at: u64,
+    pub data_dir: String,
+}
+
 /// 卡片默认宽（除 group 外所有带盒子的卡：note / image / link / file / draw / table）。
 ///
 /// **统一 300**。group 走 [`GROUP_DEFAULT_W`]；draw 的宽 = 笔迹裁剪包围盒。侧栏创建工具、服务端 agent 落点、导入/粘贴与渲染兜底都引这些常量，另写数值会让同一类卡出现两种宽度。
@@ -1425,3 +1435,6 @@ mod tests;
 
 #[cfg(test)]
 mod error_tests;
+
+#[cfg(test)]
+mod version_tests;

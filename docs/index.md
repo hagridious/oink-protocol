@@ -9,7 +9,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 
 | 模块 | 内容 |
 |---|---|
-| `types` | 顶层 wire：`CardKind` / `CanvasGrid`、`Asset` / `Brand*` / `RecentBrands` / `SearchResponse` / `Profile` / `AgentSettings` / `LlmConfig`、事件名与事件 DTO、通用/领域错误码与 `ApiErrorEnvelope`、上传分类与扩展卡信封 |
+| `types` | 顶层 wire：`CardKind` / `CanvasGrid`、`Asset` / `Brand*` / `RecentBrands` / `SearchResponse` / `Profile` / `AgentSettings` / `LlmConfig` / `VersionInfo`、事件名与事件 DTO、通用/领域错误码与 `ApiErrorEnvelope`、上传分类与扩展卡信封 |
 | `types::store` | 通用 store：`Collection` / `Item` / `Placement` / `StoreEvent` / `Tag` / `Relation`、Create/Update DTO 与 `StoreSummary` / `StoreSnapshot` / `StoreTrash` / `ItemRestoreResponse` / `CollectionPatchResponse` |
 | `types::batch` | `StoreBatch` / `BatchOp` / `ItemPatch` / `PlacementPatch` / `CollectionPatch` |
 | `types::view` | `oink.view/1` 只读快照的 `View*` / `MemberRecord` wire 记录 |
@@ -27,7 +27,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | `ext` | `oink.ext/1` 的共享模型：abi、action、limits、lru、model、poster（`poster::svg` / 主题 / 字节判别；`poster::model(&Card)` 在画布仓） |
 | `mcp` | MCP 协议版本与 `_meta` 键、`Mcp-Name` 源字段规则（`name_source`）、头值 `=?base64?…?=` 编解码 |
 | `headers` | 跨端 HTTP 头名：MCP 三个头、`Idempotency-Key`、`x-oink-client`（常量为规范小写） |
-| `token` / `state` | 本地访问令牌形状、数据目录契约文件名（`token` / `agent.json` / `server.json`）、平台默认数据目录（`default_data_dir`）与端点端口解析 |
+| `token` / `state` | 本地访问令牌形状、数据目录契约文件名（`token` / `agent.json` / `server.json`）、`ServerEndpoint`、平台默认数据目录（`default_data_dir`）与端点解析 |
 | `mime` / `base64` / `url_encoding` / `text_span` | 跨端唯一实现的小工具 |
 | `rich` | Markdown ↔ canonical content 的纯编解码（note 的 `text`/`content` 互转） |
 | `bilibili` / `map_embed` / `draw` / `palette` / `color` | 纯识别、几何、色板与 HSV↔RGB 换算 |
