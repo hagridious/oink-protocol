@@ -20,13 +20,14 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | `types::chat` | Agent 会话、`ChatEvent`、`Session*`、`BoardAgent*`、`TestConfigBody`、`LlmConfigView` / `LlmConfigUpdate` / `LlmProbeOutcome` |
 | `types::plugins` / `types::skills` | 插件能力视图与开关写入（v1 只写 `enabled`）/ Skills 视图与更新体 |
 | `types::extensions` | `/api/extensions` 的 catalog / installed / install / rollback / uninstall / fetch / settings / error wire 投影 |
+| `types::ext_error` | `/api/extensions/*` 错误码常量（`oink-extensions/docs/runtime.md §8.1` 的 Rust 镜像；客户端 `kit.errorText` 标准码不在其中） |
 | `types::share` | 分享/导入标量信封：`SharePreview` / `ImportPreview` / `ImportReport` / `ImportSkipped` 等（`cards`/`boards`/`groups` 泛型视图记录）；分享链接请求/响应 |
 | `types::groups` / `types::annotation` / `types::contact` | 组内成员类型、批注、联系人 DTO |
 | `types::link` | `POST /api/link/inspect` 与 `/api/fetch-meta` 的 `LinkInspect` / `LinkMedia` / `PageMeta` |
 | `ops` | `Op` / `CardPatch` / `GroupPatch` / `GroupMember` 的 wire DTO，以及 `GRID`、`MAX_OPS`、`COPY_OFFSET`、FNV-1a 指纹 |
 | `card_exchange` | `.oink` 内容层白名单：按 `CardKind` 决定搬运哪些 `data` 键（URL 直出判据在画布仓） |
 | `theme` / `theme_color` | 主题文件形状、`ThemeMeta`、内置种子、颜色数学 |
-| `ext` | `oink.ext/1` 的共享模型：abi、action、limits、model、poster（`poster::svg` / 主题 / 字节判别；`poster::model(&Card)` 与 poster 缓存 LRU 在画布仓） |
+| `ext` | `oink.ext/1` 的共享模型：action、limits、model、poster（`poster::svg` / 主题 / 字节判别；`poster::model(&Card)`、ABI 辅助与 poster 缓存 LRU 在画布仓） |
 | `mcp` | MCP 协议版本与 `_meta` 键、`Mcp-Name` 源字段规则（`name_source`）、头值 `=?base64?…?=` 编解码 |
 | `headers` | 跨端 HTTP 头名：MCP 三个头、`Idempotency-Key`、`x-oink-client`（常量为规范小写） |
 | `token` / `state` | 本地访问令牌形状、数据目录契约文件名（`token` / `agent.json` / `server.json`）、`ServerEndpoint`、平台默认数据目录（`default_data_dir`）与端点解析 |

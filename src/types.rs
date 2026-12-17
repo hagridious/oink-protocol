@@ -542,6 +542,75 @@ pub mod share_warning {
     pub const TEXT_TOO_LARGE: &str = "TEXT_TOO_LARGE";
 }
 
+/// **扩展宿主端点错误码**（`/api/extensions/*` 的 `ExtErrorEnvelope.error.code`）。
+///
+/// 规范/运行时的权威清单在 `oink-extensions/docs/runtime.md §8.1`；本模块是 Rust 镜像，
+/// core 扩展层与测试引用这里的常量。扩展 `kit.errorText` 的客户端标准码不在此列。
+pub mod ext_error {
+    /// 扩展未安装 / id 未知。
+    pub const UNKNOWN_EXTENSION: &str = "UNKNOWN_EXTENSION";
+    /// 扩展未声明 network 权限。
+    pub const NETWORK_PERMISSION: &str = "NETWORK_PERMISSION";
+    /// fetch URL 超过长度上限。
+    pub const URL_TOO_LONG: &str = "URL_TOO_LONG";
+    /// URL 不合法 / 无 host。
+    pub const INVALID_URL: &str = "INVALID_URL";
+    /// 只允许 https。
+    pub const HTTPS_ONLY: &str = "HTTPS_ONLY";
+    /// 只允许默认 443 端口。
+    pub const PORT_NOT_ALLOWED: &str = "PORT_NOT_ALLOWED";
+    /// URL 不允许携带用户名/密码。
+    pub const URL_CREDENTIALS: &str = "URL_CREDENTIALS";
+    /// host 不在 `outboundHosts` / 解析到非公网地址。
+    pub const HOST_NOT_ALLOWED: &str = "HOST_NOT_ALLOWED";
+    /// fetch 请求体超上限。
+    pub const BODY_TOO_LARGE: &str = "BODY_TOO_LARGE";
+    /// 无法创建 fetch 客户端。
+    pub const FETCH_CLIENT: &str = "FETCH_CLIENT";
+    /// 上游超时。
+    pub const FETCH_TIMEOUT: &str = "FETCH_TIMEOUT";
+    /// 上游连接/读取失败。
+    pub const FETCH_UPSTREAM: &str = "FETCH_UPSTREAM";
+    /// 上游响应体超上限。
+    pub const RESPONSE_TOO_LARGE: &str = "RESPONSE_TOO_LARGE";
+    /// 上游响应不是文本/JSON。
+    pub const NON_TEXT_RESPONSE: &str = "NON_TEXT_RESPONSE";
+    /// 扩展没有可写 settings。
+    pub const SETTINGS_UNSUPPORTED: &str = "SETTINGS_UNSUPPORTED";
+    /// settings 超过 64KiB。
+    pub const SETTINGS_TOO_LARGE: &str = "SETTINGS_TOO_LARGE";
+    /// settings 不符合 manifest `settings.schema`。
+    pub const SETTINGS_INVALID: &str = "SETTINGS_INVALID";
+    /// catalog 签名公钥未配置。
+    pub const CATALOG_KEY_MISSING: &str = "CATALOG_KEY_MISSING";
+    /// catalog 网络不可达。
+    pub const CATALOG_OFFLINE: &str = "CATALOG_OFFLINE";
+    /// catalog 上游返回非 2xx / 不可用。
+    pub const CATALOG_UNAVAILABLE: &str = "CATALOG_UNAVAILABLE";
+    /// catalog 格式/签名/读取失败。
+    pub const CATALOG_INVALID: &str = "CATALOG_INVALID";
+    /// 还没有可用 catalog / 本地 dev catalog 不存在。
+    pub const CATALOG_MISSING: &str = "CATALOG_MISSING";
+    /// 包下载网络失败。
+    pub const PACKAGE_OFFLINE: &str = "PACKAGE_OFFLINE";
+    /// 包格式/内容/读取失败。
+    pub const PACKAGE_INVALID: &str = "PACKAGE_INVALID";
+    /// 更新时声明的权限发生变化，需要重新确认。
+    pub const PERMISSIONS_CHANGED: &str = "PERMISSIONS_CHANGED";
+    /// 安装/写入/状态提交失败。
+    pub const INSTALL_FAILED: &str = "INSTALL_FAILED";
+    /// 宿主版本低于扩展要求。
+    pub const HOST_TOO_OLD: &str = "HOST_TOO_OLD";
+    /// 请求的扩展版本不存在。
+    pub const UNKNOWN_VERSION: &str = "UNKNOWN_VERSION";
+    /// 没有可回滚的上一版本。
+    pub const ROLLBACK_UNAVAILABLE: &str = "ROLLBACK_UNAVAILABLE";
+    /// poster 超过 1MiB。
+    pub const PAYLOAD_TOO_LARGE: &str = "PAYLOAD_TOO_LARGE";
+    /// poster 不是 PNG/SVG。
+    pub const UNSUPPORTED_MEDIA_TYPE: &str = "UNSUPPORTED_MEDIA_TYPE";
+}
+
 /// **MCP 工具执行错误**的 `code`（`tools/call` 结果里 `structuredContent.error.code`）：**协议错误**走 JSON-RPC error，**执行错误**走 `isError: true` 的 result（MCP 规范「Error Handling」）。
 ///
 /// 与 [`share_error`] 同理：这批串模型会读到、要能据此自纠，**只能在这里写一次**（闸门 `check-id-namespaces` 会挡下散落的字面量）。

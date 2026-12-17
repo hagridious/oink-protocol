@@ -303,4 +303,14 @@ mod tests {
         assert_eq!(wire["error"]["permissions"][0], "network");
         assert_eq!(serde_json::from_value::<ExtErrorEnvelope>(wire).unwrap(), err);
     }
+
+    #[test]
+    fn extension_error_codes_match_runtime_contract() {
+        assert_eq!(crate::types::ext_error::UNKNOWN_EXTENSION, "UNKNOWN_EXTENSION");
+        assert_eq!(crate::types::ext_error::NETWORK_PERMISSION, "NETWORK_PERMISSION");
+        assert_eq!(crate::types::ext_error::HOST_NOT_ALLOWED, "HOST_NOT_ALLOWED");
+        assert_eq!(crate::types::ext_error::SETTINGS_INVALID, "SETTINGS_INVALID");
+        assert_eq!(crate::types::ext_error::PERMISSIONS_CHANGED, "PERMISSIONS_CHANGED");
+        assert_eq!(crate::types::ext_error::PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE");
+    }
 }
