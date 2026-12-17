@@ -16,6 +16,7 @@ pub mod card_exchange;
 pub mod color;
 pub mod draw;
 pub mod ext;
+pub mod headers;
 pub mod map_embed;
 pub mod mcp;
 pub mod mime;

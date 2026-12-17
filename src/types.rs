@@ -438,11 +438,74 @@ pub fn preview_board_id(reference: &str) -> String {
     format!("{PREVIEW_BOARD_ID_PREFIX}{reference}")
 }
 
+/// 统一 API 错误信封 `{"error":{"code","message"}}`（`oinkd`、canvas host 共用）。
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct ApiErrorEnvelope {
+    pub error: ApiErrorBody,
+}
+
+/// 错误体；缺字段按空串解析（旧/半截响应不因缺字段整段解析失败）。
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct ApiErrorBody {
+    #[serde(default)]
+    pub code: String,
+    #[serde(default)]
+    pub message: String,
+}
+
+/// **通用 REST 错误码**（`{"error":{"code"}}`）：HTTP 语义与跨端点复用的资产 / 抓取 / 品牌码。
+///
+/// 领域码（分享、MCP 工具、聊天、ops、扩展）住各自模块；消费方按常量匹配，不复制字面量。
+pub mod api_error {
+    /// 400：请求形状 / 参数不合法。
+    pub const BAD_REQUEST: &str = "BAD_REQUEST";
+    /// 404：资源不存在。
+    pub const NOT_FOUND: &str = "NOT_FOUND";
+    /// 409：唯一性 / 状态冲突。
+    pub const CONFLICT: &str = "CONFLICT";
+    /// 428：条件写缺 `If-Match`。
+    pub const PRECONDITION_REQUIRED: &str = "PRECONDITION_REQUIRED";
+    /// 412：条件写版本不匹配。
+    pub const PRECONDITION_FAILED: &str = "PRECONDITION_FAILED";
+    /// 409：资源仍被引用，不能删。
+    pub const IN_USE: &str = "IN_USE";
+    /// 413：请求体 / 上传内容超上限。
+    pub const TOO_LARGE: &str = "TOO_LARGE";
+    /// 400：`url` 不是合法 http(s) 地址。
+    pub const BAD_URL: &str = "BAD_URL";
+    /// 502：外联抓取失败 / 超时。
+    pub const FETCH_FAILED: &str = "FETCH_FAILED";
+    /// 400：Markdown 转换失败。
+    pub const BAD_MARKDOWN: &str = "BAD_MARKDOWN";
+    /// 400：内容 / 任务数据不合法。
+    pub const BAD_CONTENT: &str = "BAD_CONTENT";
+    /// 400：查询参数不合法。
+    pub const INVALID_QUERY: &str = "INVALID_QUERY";
+    /// 404：品牌图标源 / 图标不存在。
+    pub const BRAND_NOT_FOUND: &str = "BRAND_NOT_FOUND";
+    /// 422：recents 的 scope 不支持。
+    pub const INVALID_RECENT_SCOPE: &str = "INVALID_RECENT_SCOPE";
+    /// 422：recents 的值不可解析。
+    pub const INVALID_RECENT_VALUE: &str = "INVALID_RECENT_VALUE";
+    /// 503：写队列满，可重试。
+    pub const DB_BUSY: &str = "DB_BUSY";
+    /// 403：`Host` 不是本机回环 / 本服务端口。
+    pub const BAD_HOST: &str = "BAD_HOST";
+    /// 403：`Origin` 不是自己的来源。
+    pub const BAD_ORIGIN: &str = "BAD_ORIGIN";
+    /// 401：缺少或无效的令牌。
+    pub const UNAUTHORIZED: &str = "UNAUTHORIZED";
+    /// 405：该路径不支持此方法。
+    pub const METHOD_NOT_ALLOWED: &str = "METHOD_NOT_ALLOWED";
+    /// 500：服务端内部错误。
+    pub const INTERNAL: &str = "INTERNAL";
+}
+
 /// 分享 / 导入的**错误码**（`{"error":{"code","message"}}` 的 `code`）：服务端产生、前端判定，**同一批字符串只能在这里写一次**。
 /// 两端各写一份时改一边不会报错，只会静默退化成「通用失败」文案，或让"超限"失去可操作的解释。
 pub mod share_error {
     /// 画板不存在 / 在回收站
-    pub const NOT_FOUND: &str = "NOT_FOUND";
+    pub use super::api_error::NOT_FOUND;
     /// 合计超过上限（413）
     pub const TOO_LARGE: &str = "SHARE_TOO_LARGE";
     /// 超出结构化上限（板数 / 卡数，413）
@@ -455,8 +518,8 @@ pub mod share_error {
     pub const BOARD_REF: &str = "SHARE_BOARD_REF";
     /// 解包安全白名单拦下（zip slip / 重复路径 / 非白名单条目）
     pub const UNSAFE_ENTRY: &str = "SHARE_UNSAFE_ENTRY";
-    /// 服务端自身问题（500）
-    pub const INTERNAL: &str = "INTERNAL";
+    /// 服务端自身问题（500；复用通用码）
+    pub use super::api_error::INTERNAL;
     /// 待确认的导入太多（429）：客户端映射成「先确认 / 放弃上一个」
     pub const TOO_MANY_PENDING: &str = "TOO_MANY_PENDING_IMPORTS";
     /// 连不上分享服务（503）：离线、DNS、TLS、超时
@@ -544,6 +607,12 @@ pub mod ops_error {
     /// [draft-ietf-httpapi-idempotency-key-header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)
     /// §2.2 要求 payload 不同就 MUST NOT 复用；我们**明确拒绝**（409、一个字节都不写），而不是静默回放上一次的响应。
     pub const IDEMPOTENCY_REUSED: &str = "IDEMPOTENCY_REUSED";
+    /// 一次超过 100 条 op（`MAX_OPS`）。
+    pub const TOO_MANY_OPS: &str = "TOO_MANY_OPS";
+    /// 新建卡片撞已有 id。
+    pub const CARD_EXISTS: &str = "CARD_EXISTS";
+    /// 新建分组撞已有 id。
+    pub const GROUP_EXISTS: &str = "GROUP_EXISTS";
 }
 
 pub mod annotation;
@@ -1349,3 +1418,6 @@ pub use view::*;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod error_tests;
