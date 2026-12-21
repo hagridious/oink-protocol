@@ -181,8 +181,8 @@ pub const DEFAULT_VARIABLES: &[(&str, &str)] = &[
     ("--group-drop-ring-color", "#1e2939"),
     ("--group-drop-ring-width", "2px"),
     // group: card
-    // 6 种卡（note / link / file / image / draw / ext）共用一套几何与表面；只有 image / draw
-    // 的底色例外（透明）。新增卡种不需要再复制 5 个键。
+    // 6 种内置卡（note / link / file / image / draw / table）共用一套几何与表面；扩展卡沿用
+    // 同一套；image / draw 的底色例外（透明）。新增卡种不需要再复制 5 个键。
     ("--card-border-color", "#d1d5dc"),
     ("--card-border-width", "0.5px"),
     ("--card-radius", "0px"),

@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// 用户 profile（单用户本地工具，settings 表主存 + 本人 contact；头像字节在 assets/profiles/，库只存引用；前端内存信号 `store.profile`，**无 localStorage**）。
+/// 用户 profile（单用户本地信息工作台，settings 表主存 + 本人 contact；头像字节在 assets/profiles/，库只存引用；前端内存信号 `store.profile`，**无 localStorage**）。
 /// name / email / avatar 来自本人联系人（`contact_id`），其余是 settings 列。
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]

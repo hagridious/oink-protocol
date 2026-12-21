@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// 服务端默认监听端口（本地工具，只绑 127.0.0.1；见 `docs/product/scope.md`「平台范围」）。
+/// 服务端默认监听端口（本机服务，只绑 127.0.0.1；见 `docs/product/boundaries.md`「平台范围」）。
 ///
 /// **前后端共用**：服务端 `--port` 的默认值，前端在拿不到 `location.origin()` 时用它兜底（`oink-canvas/ui/src/client.rs` 的 `origin`）。两处各写一次字面量时，改一处会出现"页面去打没人监听的端口"。
 pub const DEFAULT_PORT: u16 = 8077;

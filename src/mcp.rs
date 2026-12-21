@@ -1,4 +1,4 @@
-//! MCP 的 wire 常量与头值编解码（`oinkd` / 内置 agent / CLI 桥必须逐字一致）。
+//! MCP 的 wire 常量与头值编解码（`oinkd` / 内置 agent / 外部 MCP 客户端必须逐字一致）。
 //!
 //! 规范原文见 `docs/notes/mcp.md` 与 MCP `2026-07-28` 的 Standard Request Headers / Value Encoding；
 //! 这里只放两侧共用的纯逻辑，不做传输与 I/O。

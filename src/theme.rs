@@ -945,7 +945,7 @@ fn derive(key: &str, v: &BTreeMap<String, String>) -> Option<String> {
         "--agent-fab-border-color" => line_default(),
         "--agent-chat-user-text-color" | "--agent-inspector-text-color" => Some("var(--text-body)".to_string()),
 
-        // ── 卡种：一套几何/表面，6 种卡共用；底色两处例外见根清单 ──
+        // ── 卡种：一套几何/表面，6 种内置卡共用；扩展卡沿用；底色例外见根清单 ──
         "--card-border-color" => border(),
         "--card-background-default" => Some(surface.clone()),
         "--card-border-width" | "--card-radius" | "--card-shadow" => None,

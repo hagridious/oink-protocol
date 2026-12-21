@@ -18,7 +18,7 @@ fn default_true() -> bool {
 
 /// **给客户端贴的那几段接入配置**（`GET /api/agent/client-config`，`docs/contract/api/`）。
 ///
-/// **为什么由服务端生成**：可执行文件的**绝对路径**只有服务端知道（桌面版在 `.app` 里拉起同一个二进制，`oink` 不在用户 PATH 上）；端口可配（`--port`），URL 得从请求的 `Host` 取；Windows 反斜杠的 JSON 转义交给 `serde_json`。
+/// **为什么由服务端生成**：可执行文件的**绝对路径**只有服务端知道（桌面版在 `.app` 里拉起同一个二进制，`oinkd` 不在用户 PATH 上）；端口可配（`--port`），URL 得从请求的 `Host` 取；Windows 反斜杠的 JSON 转义交给 `serde_json`。
 /// **三段里都不含访问令牌**（令牌由用户自己决定要不要写进客户端配置）。
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
