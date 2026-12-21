@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Docs gate: markdown links resolve, the module table covers public modules, and
-// protocol docs do not use monorepo paths.
+// Docs gate: markdown links resolve, the module table covers public modules, sibling
+// path references resolve, and protocol docs do not use monorepo paths.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
@@ -29,6 +29,32 @@ for (const file of docs) {
     if (/^(https?:|mailto:|#)/.test(target)) continue;
     const clean = target.split("#")[0];
     if (clean && !existsSync(resolve(dirname(file), clean))) failures.push(`${relative(root, file)}: missing link ${target}`);
+  }
+}
+
+// Source comments and docs pointing at sibling repos must keep resolving.
+const sourceFiles = [];
+const walkSource = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const file = join(dir, name);
+    if (statSync(file).isDirectory()) walkSource(file);
+    else if (name.endsWith(".rs")) sourceFiles.push(file);
+  }
+};
+walkSource(join(root, "src"));
+const siblingRef = /(?<![\w/])(oink-(?:core|canvas|cli|extensions|share|umbrella|site|discover|unsplash)\/[A-Za-z0-9_./-]+)/g;
+for (const file of [...docs, ...sourceFiles]) {
+  if (!existsSync(file)) continue;
+  const lines = readFileSync(file, "utf8").split("\n");
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    if (line.includes("https://github.com/")) continue;
+    for (const match of line.matchAll(siblingRef)) {
+      const target = match[1].replace(/[.,;:）)]+$/, "");
+      if (!existsSync(resolve(root, "..", target))) {
+        failures.push(`${relative(root, file)}:${index + 1}: missing sibling path ${target}`);
+      }
+    }
   }
 }
 
@@ -71,5 +97,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS protocol docs: ${docs.length} files, links resolve, module table covers ${expectedMods.size} public modules, no monorepo paths`
+  `PASS protocol docs: ${docs.length} files, links and sibling paths resolve, module table covers ${expectedMods.size} public modules, no monorepo paths`
 );
