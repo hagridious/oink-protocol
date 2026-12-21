@@ -3,7 +3,7 @@
 //! **边界**：本 crate 不依赖 I/O、数据库、HTTP 框架、Leptos/Tauri；wasm 与 native
 //! 都必须能编译（`state::default_data_dir` 读进程环境变量是唯一例外）。它放"客户端与服务端
 //! 必须逐字一致"的 DTO、常量、错误码、事件名，以及跨端不变量/纯逻辑（几何、文本、颜色、
-//! table、theme、rich、ext 模型等）；单端展示 helper 留 owner 仓。
+//! table、theme、rich、ext 模型等）；单端 UI 组件/交互/布局 helper 留 owner 仓。
 
 #![allow(clippy::clone_on_copy, clippy::redundant_locals)]
 #![forbid(unsafe_code)]

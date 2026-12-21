@@ -17,7 +17,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 
 跨仓对账：`../oink-umbrella/scripts/check-protocol-mirrors.mjs`（ext 模型字段/required、ext 限制默认值、ext_error 码、扩展卡信封常量、table 限制、view 信封与记录字段、theme Light 默认）与 `../oink-canvas/ui/src/style_tests.rs`（color/palette）；改 owner 或镜像后跑对应闸门。
 
-共享纯逻辑的准入：跨端 wire 形状、跨端不变量/常量，或已被多个仓库消费的纯算法；只被单端消费的 UI/展示 helper 留 owner 仓。`state::default_data_dir` 读进程环境变量属于数据目录契约的例外，不碰文件系统。
+共享纯逻辑的准入：跨端 wire 形状、跨端不变量/常量，或编码跨端数据语义/已被多个仓库消费的纯算法；单端 UI 组件/交互/布局 helper 留 owner 仓。`state::default_data_dir` 读进程环境变量属于数据目录契约的例外，不碰文件系统。
 
 ## 模块
 
@@ -35,7 +35,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | `types::view` | `oink.view/1` 只读快照的 `View*` / `MemberRecord` wire 记录（格式规范 owner 是 `oink-share`） |
 | `types::card_data` / `types::rich` | 各 kind 的 `data` 键白名单与 `ensure_object`；note canonical 内容信封（与顶层 `rich` 编解码区分） |
 | `types::tidy` | 自动整理的共享参数与列数算术（完整算法在画布仓） |
-| `types::due` / `types::table` | 日期 / 日历纯逻辑；Table 卡数据层（版本、归一化、行列、TSV） |
+| `types::due` / `types::table` | 日期 / 日历纯逻辑；Table 卡数据层（版本、归一化、行列、显示/编辑/几何规则、TSV） |
 | `types::chat` | Agent 会话、`ChatEvent`、`Session*`、`BoardAgent*` |
 | `types::plugins` / `types::skills` | 插件能力视图与开关写入（v1 只写 `enabled`）/ Skills 视图与更新体 |
 | `types::extensions` | `/api/extensions` 的 catalog / installed / install / rollback / uninstall / fetch / settings / error wire 投影 |
