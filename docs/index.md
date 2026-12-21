@@ -15,7 +15,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | 共享纯逻辑 | `ops`/tidy 参数、`rich`、`theme`/`color`/`draw`/`palette`、`table`、`card_data`、`ext` 纯模型、`mime` 等 | 本仓实现；只做纯计算，不碰 I/O/策略/组件渲染 |
 | 外部规范镜像 | `ext::model`（`oink-extensions`）、`types::view`（`oink-share`）、`theme` 种子/`palette`/`draw::color_hex`（canvas `tailwind.css`） | 规范 owner 在对应仓；本仓只镜像，改字段/取值须回 owner 仓确认并同步其测试/闸门 |
 
-跨仓对账：`../oink-umbrella/scripts/check-protocol-mirrors.mjs`（ext 模型字段/required、ext 限制默认值、ext_error 码、扩展卡信封常量、view 信封与记录字段、theme Light 默认）与 `../oink-canvas/ui/src/style_tests.rs`（color/palette）；改 owner 或镜像后跑对应闸门。
+跨仓对账：`../oink-umbrella/scripts/check-protocol-mirrors.mjs`（ext 模型字段/required、ext 限制默认值、ext_error 码、扩展卡信封常量、table 限制、view 信封与记录字段、theme Light 默认）与 `../oink-canvas/ui/src/style_tests.rs`（color/palette）；改 owner 或镜像后跑对应闸门。
 
 共享纯逻辑的准入：跨端 wire 形状、跨端不变量/常量，或已被多个仓库消费的纯算法；只被单端消费的 UI/展示 helper 留 owner 仓。`state::default_data_dir` 读进程环境变量属于数据目录契约的例外，不碰文件系统。
 
@@ -25,7 +25,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 |---|---|
 | `types` | 门面：再导出下列子模块，旧路径 `types::X` 保持可用 |
 | `types::kinds` / `types::canvas` | `CardKind` / 扩展 kind 形状与扩展卡 `data` 信封；`CanvasGrid` / 子画板图标与宽度常量 |
-| `types::errors` / `types::refs` | `ApiErrorEnvelope` 与通用 / 分享 / 工具 / ops 错误码（扩展码见 `types::ext_error`）；跨端 id / 封面前缀与构造器 |
+| `types::errors` / `types::refs` | `ApiErrorEnvelope` 与通用 / 分享 / 工具 / ops / chat 及联系人 / 品牌 / 发现 / 链接域错误码（扩展码见 `types::ext_error`）；跨端 id / 封面前缀与构造器 |
 | `types::server` / `types::upload` | `DEFAULT_PORT` / `VersionInfo` / `MCP_PATH` / `MCP_SUB_PATH`；文件类型白名单、`upload_kind`、`UploadKind`、`upload_accept_attr` |
 | `types::assets` / `types::search` | `Asset` / `Brand*` / `RecentBrands`；`Search*` 命中形状与 `SEARCH_QUERY_MAX` / `truncate_query` |
 | `types::profile` / `types::events` | `Profile` / `LastBoardBody`；事件名 `EVENT_*` / `ORIGIN_*` 与事件 DTO |

@@ -261,3 +261,71 @@ pub mod ops_error {
     /// 新建分组撞已有 id。
     pub const GROUP_EXISTS: &str = "GROUP_EXISTS";
 }
+
+/// **对话框失败的短码**（前端按它决定"要不要给设置页的链接"）。
+///
+/// 与 `share_error` / `tool_error` 同一口径：字符串常量集中在这里，闸门 `check-id-namespaces`
+/// 会把散落的字面量挡下来。
+pub mod chat_error {
+    /// 模型连接没配好（缺地址/模型/密钥）→ 前端给"去设置"的入口。
+    pub const NOT_CONFIGURED: &str = "NOT_CONFIGURED";
+    /// 总开关关着（AI 不能动画布）→ 前端给"去开总开关"的入口。
+    pub const AGENT_DISABLED: &str = "AGENT_DISABLED";
+    /// 连不上模型服务（DNS/超时/网络）。
+    pub const UNREACHABLE: &str = "UNREACHABLE";
+    /// 服务商拒了（401/404/429/5xx），原话在 message 里。
+    pub const REJECTED: &str = "REJECTED";
+    /// 流读坏了。
+    pub const STREAM: &str = "STREAM";
+    /// 到轮次上限（不是错误，但要说清楚为什么停在这儿）。
+    pub const STEP_LIMIT: &str = "STEP_LIMIT";
+    /// **输出 token 预算在"说"之前就烧光了**（推理型模型先把 `maxTokens` 全花在
+    /// thinking 上，正文一个字没写）。给用户的话里要说清"调 `maxTokens`"。
+    pub const TOKEN_BUDGET: &str = "TOKEN_BUDGET";
+    /// 同一块板已经有一轮在跑。
+    pub const BUSY: &str = "BUSY";
+    /// 没有这条待审批（已经回答过、或被停止/回收）。
+    pub const NO_APPROVAL: &str = "NO_APPROVAL";
+    /// 会话不存在（被回收/重启过）。
+    pub const NO_SESSION: &str = "NO_SESSION";
+
+    /// 全部短码（自带一份清单：前端与单测都用它，别在两处各列一遍）。
+    pub const ALL: [&str; 10] = [
+        NOT_CONFIGURED,
+        AGENT_DISABLED,
+        UNREACHABLE,
+        REJECTED,
+        STREAM,
+        STEP_LIMIT,
+        TOKEN_BUDGET,
+        BUSY,
+        NO_SESSION,
+        NO_APPROVAL,
+    ];
+}
+
+/// **联系人批注**的错误码（`CONTACT_*`）：目标联系人不能接收新批注。
+pub mod contact_error {
+    /// 归档联系人不能接收新批注。
+    pub const ARCHIVED: &str = "CONTACT_ARCHIVED";
+    /// 只有 person 联系人能接收用户批注。
+    pub const NOT_PERSON: &str = "CONTACT_NOT_PERSON";
+}
+
+/// **品牌图标库**的错误码（`BRAND_*`）。
+pub mod brand_error {
+    /// 图标库源不可用（tgz 缺失 / 损坏）。
+    pub const SOURCE_UNAVAILABLE: &str = "BRAND_SOURCE_UNAVAILABLE";
+}
+
+/// **Discover** 的错误码（`DISCOVER_*`）。
+pub mod discover_error {
+    /// 内容源从未成功取过且本地无缓存。
+    pub const NO_CACHE: &str = "DISCOVER_NO_CACHE";
+}
+
+/// **链接元数据抓取**的错误码。
+pub mod link_error {
+    /// 取不到标题 / 描述（B 站专用路径）。
+    pub const NO_META: &str = "NO_META";
+}

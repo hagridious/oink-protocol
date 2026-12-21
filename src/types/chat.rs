@@ -6,6 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
+pub use super::errors::chat_error;
 pub use super::llm::{LlmConfigUpdate, LlmConfigView, LlmProbeOutcome, TestConfigBody};
 
 // ---------------------------------------------------------------- Agent 的对话框（流）
@@ -115,48 +116,6 @@ pub struct ChatUsage {
     pub prompt: u64,
     /// 输出 token。
     pub completion: u64,
-}
-
-/// 对话框失败的**短码**（前端按它决定"要不要给设置页的链接"）。
-///
-/// 与 `share_error` / `tool_error` 同一口径：字符串常量集中在这里，闸门 `check-id-namespaces`
-/// 会把散落的字面量挡下来。
-pub mod chat_error {
-    /// 模型连接没配好（缺地址/模型/密钥）→ 前端给"去设置"的入口。
-    pub const NOT_CONFIGURED: &str = "NOT_CONFIGURED";
-    /// 总开关关着（AI 不能动画布）→ 前端给"去开总开关"的入口。
-    pub const AGENT_DISABLED: &str = "AGENT_DISABLED";
-    /// 连不上模型服务（DNS/超时/网络）。
-    pub const UNREACHABLE: &str = "UNREACHABLE";
-    /// 服务商拒了（401/404/429/5xx），原话在 message 里。
-    pub const REJECTED: &str = "REJECTED";
-    /// 流读坏了。
-    pub const STREAM: &str = "STREAM";
-    /// 到轮次上限（不是错误，但要说清楚为什么停在这儿）。
-    pub const STEP_LIMIT: &str = "STEP_LIMIT";
-    /// **输出 token 预算在"说"之前就烧光了**（推理型模型先把 `maxTokens` 全花在
-    /// thinking 上，正文一个字没写）。给用户的话里要说清"调 `maxTokens`"。
-    pub const TOKEN_BUDGET: &str = "TOKEN_BUDGET";
-    /// 同一块板已经有一轮在跑。
-    pub const BUSY: &str = "BUSY";
-    /// 没有这条待审批（已经回答过、或被停止/回收）。
-    pub const NO_APPROVAL: &str = "NO_APPROVAL";
-    /// 会话不存在（被回收/重启过）。
-    pub const NO_SESSION: &str = "NO_SESSION";
-
-    /// 全部短码（自带一份清单：前端与单测都用它，别在两处各列一遍）。
-    pub const ALL: [&str; 10] = [
-        NOT_CONFIGURED,
-        AGENT_DISABLED,
-        UNREACHABLE,
-        REJECTED,
-        STREAM,
-        STEP_LIMIT,
-        TOKEN_BUDGET,
-        BUSY,
-        NO_SESSION,
-        NO_APPROVAL,
-    ];
 }
 
 /// **对话框里的一条记录**（界面渲染用；与送模型的 `Message` 分开，两条东西的寿命不同）。
