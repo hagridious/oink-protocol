@@ -7,7 +7,9 @@ use crate::types::extensions::{ExtErrorBody, ExtErrorEnvelope, ExtFetchResponse}
 use crate::types::share::{ImportBoardMeta, ShareWarning};
 use crate::types::store::StoreEvent;
 use crate::types::view::{MemberRecord, ViewBoardRecord, ViewCardRecord, ViewGroupRecord};
-use crate::types::{ActionRequest, AgentSettings, Event, VersionInfo};
+use crate::types::{
+    ActionRequest, AgentSettings, BoardAgentConfig, ChatEntry, ChatEvent, ChatToolNote, Event, SessionList, VersionInfo,
+};
 
 #[test]
 fn older_event_payloads_fill_new_default_fields() {
@@ -167,4 +169,36 @@ fn older_agent_settings_keep_new_defaults_and_legacy_follow_view_value() {
     assert!(settings.sensitive_ok.is_empty());
     assert!(settings.capabilities.is_empty());
     assert!(!settings.follow_view, "旧 false 保留可解析；服务端读侧再归一为 true");
+}
+
+#[test]
+fn older_chat_payloads_fill_new_defaults() {
+    let entry: ChatEntry =
+        serde_json::from_value(json!({ "role": "user", "text": "hi" })).expect("旧聊天记录可缺新增字段");
+    assert_eq!(entry.seq, 0);
+    assert!(entry.tools.is_empty());
+    assert!(!entry.running);
+    assert_eq!(entry.ts, 0);
+
+    let note: ChatToolNote =
+        serde_json::from_value(json!({ "action": "read", "isError": false })).expect("旧工具记录可缺 detail");
+    assert_eq!(note.detail, "");
+
+    let list: SessionList = serde_json::from_value(json!({ "sessions": [] })).expect("旧会话列表可缺 activeSessionId");
+    assert_eq!(list.active_session_id, None);
+
+    let agent: BoardAgentConfig =
+        serde_json::from_value(json!({ "boardId": "b1" })).expect("旧板级 agent 配置可缺新增字段");
+    assert_eq!(agent.persona, Default::default());
+    assert!(agent.active_session_id.is_none());
+    assert_eq!(agent.updated_at, 0);
+
+    let finished: ChatEvent = serde_json::from_value(json!({
+        "kind": "finished",
+        "boardId": "b1",
+        "sessionId": "s1",
+        "reason": "stop"
+    }))
+    .expect("旧 finished 事件可缺 usage");
+    assert!(matches!(finished, ChatEvent::Finished { usage: None, .. }));
 }
