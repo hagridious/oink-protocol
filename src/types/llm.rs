@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// **模型协议**（规格 `docs/features/27` §4.1，机制 `docs/notes/agent-runtime.md §3.1`）。
+/// **模型协议**（规格 `docs/features/27` §4，机制 `docs/notes/agent-runtime.md §3.1`）。
 ///
 /// **叫 `Protocol` 而不是 `Provider`**：它指**报文的形状**（`openai` = Chat Completions、`anthropic` = Messages），**不是"哪家服务商"**：同一家可同时提供两种形状（靠路径区分），"哪家"是 `baseUrl` 的事。用 `Provider` 会把这三件事混成一件（同类实现里 `provider` 还另指"给连接起的名字"，见 `docs/notes/web-search.md §3.0`）。**界面上写着「API protocol」**。
 ///
