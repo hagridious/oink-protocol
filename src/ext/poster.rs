@@ -30,7 +30,7 @@ const FALLBACK_FONT: &str = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 pub const PNG_MIME: &str = "image/png";
 pub const SVG_MIME: &str = "image/svg+xml";
 
-/// Poster tier; also the `level` segment of the cache key. `capture` has no producer yet.
+/// Poster tier; also the `level` segment of the cache key. `capture` is produced by canvas capture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PosterLevel {
     Auto,

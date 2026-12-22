@@ -37,12 +37,7 @@ pub fn find_lower_span(s: &str, needle: &str) -> Option<(usize, usize)> {
 /// **别拿它当"完好的切片"**：这里用它替代"把用户正文抄一份挂在属性里"，
 /// 所以它必须和输入一一对应（同串同值、异串异值）。
 pub fn fingerprint(s: &str) -> String {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in s.as_bytes() {
-        hash ^= u64::from(*b);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    format!("{hash:016x}")
+    format!("{:016x}", crate::ops::fnv1a64(s.as_bytes()))
 }
 
 /// 小写是否**逐字符**保持字节长度（ASCII / 中日韩 / 绝大多数脚本都是；

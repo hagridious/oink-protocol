@@ -6,13 +6,9 @@ Oink 的 wire 契约与纯函数库。客户端（CLI、canvas UI、MCP）与服
 
 ## 边界
 
-- **不依赖 I/O**：没有数据库、HTTP 框架、文件系统、Leptos/Tauri；wasm 与 native 都必须能编译。`state::default_data_dir` 读进程环境变量属于数据目录契约的例外。
-- 放跨端 wire DTO、常量、错误码、事件名，以及跨端不变量/纯逻辑（`ops`/`tidy` 参数、`theme`/`palette`、`table`、`rich`、`ext` 纯模型等）；单端 UI 组件/交互/布局 helper 留 owner 仓；编码跨端数据语义的纯函数即使当前仅一端调用也留本仓。
-- **跨端 wire 形状只在本仓定义**：消费方 import，不另写同名本地 struct；只单端使用的内部 DTO 留 owner 仓，并在契约里写明。
-- **不抄其他仓的资产快照**：CSS、布局/主题配置、整份 fixtures 等不复制进本仓；跨仓一致性由 owner 仓的测试/闸门读本仓纯函数校验。`tests/fixtures/` 只放本仓自有的最小测试输入。
-- 扩展规范/权限/runtime 归 `oink-extensions`；本仓只放共享纯模型（`ext::*`）、`oink.ext/1` 数据信封的纯形状校验（`types::kinds`）与 `/api/extensions` API 投影（`types::extensions`），不放 manifest/schema 策略校验、签名、安装策略或 canvas 运行时。
-- 改 wire 形状 = 契约变更；只加不减，旧字段/旧枚举值保留；已退役类型经数据迁移后移除（如 retired todo/document/line）。
-- 不放服务端策略（持久化、迁移、权限、manifest 校验）和 UI 组件渲染；`theme` / `palette` 的 token、CSS 值与 class 名是共享展示契约（服务端导出 SVG/主题也要用），不是渲染实现。
+- 纯共享层：不依赖 I/O / DB / HTTP 框架 / Leptos / Tauri；wasm 与 native 都必须能编译（`state::default_data_dir` 读进程环境变量是唯一例外）。边界、内容分层与外部规范 owner 见 [`docs/index.md`](docs/index.md)。
+- **跨端 wire 形状只在本仓定义**：消费方 import，不另写同名本地 struct；改 wire 形状 = 契约变更，只加不减（规则见 [`docs/wire-contract.md`](docs/wire-contract.md)）。不放服务端策略与 UI 渲染；`theme` / `palette` 的 token、CSS 值与 class 名是共享展示契约，不是渲染实现。
+- `tests/fixtures/` 只放本仓自有最小测试输入；不抄其他仓的 CSS、布局/主题配置或整份 fixtures，跨仓一致性由 owner 仓的测试/闸门校验本仓纯函数。
 
 ## 命令
 

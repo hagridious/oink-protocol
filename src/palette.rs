@@ -235,27 +235,15 @@ pub const SWATCHES: [Swatch; 12] = [
 
 /// 绘画笔迹专用 11 色（白/浅灰/灰/黑 + 红橙黄绿蓝紫蓝绿）；不跟主色板缩减。
 pub fn draw_swatches() -> Vec<&'static Swatch> {
-    [
-        "white",
-        "light-gray",
-        "gray",
-        "black",
-        "red",
-        "orange",
-        "yellow",
-        "green",
-        "blue",
-        "purple",
-        "teal",
-    ]
-    .iter()
-    .filter_map(|t| {
-        SWATCHES
-            .iter()
-            .chain(DRAW_ONLY_SWATCHES.iter())
-            .find(|s| s.card_token == *t)
-    })
-    .collect()
+    crate::draw::STROKE_COLORS
+        .iter()
+        .filter_map(|t| {
+            SWATCHES
+                .iter()
+                .chain(DRAW_ONLY_SWATCHES.iter())
+                .find(|s| s.card_token == *t)
+        })
+        .collect()
 }
 
 /// `cyan` / `pink` 不在色板里（**仍能读回来**：`oink-canvas/ui/src/cards/mod.rs` 的 `card_color_class` 存量兜底里留着它们，

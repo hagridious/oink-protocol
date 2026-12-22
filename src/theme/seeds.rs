@@ -57,9 +57,9 @@ pub(super) const ONE_LIGHT_SEED: &[(&str, &str)] = &[
 /// **Light = Tailwind `gray`**：canvas/header `gray-50`、sidebar `gray-100`、卡片 white、
 /// 正文 `gray-800`、次要 `gray-500`、弱 `gray-400`、边框 `gray-200`、线 `gray-300`。
 /// 值必须与当前实现一致：改了这里等于改 Oink 的默认外观，不能顺手改。
-/// 声明顺序 = custom.json 写出的顺序：canvas → header → sidebar → menu →
+/// 声明顺序 = 生成的 `docs/generated/theme-variables.md` 的分组顺序：canvas → header → sidebar → menu →
 /// spotlight → search → agent → trash → palette → board → group → 卡种 → table；
-/// 值不变，改顺序只影响 JSON 可读性。
+/// 运行时主题 JSON 按 `theme_sort_key` 排序写出，不取这里的声明顺序。
 pub const DEFAULT_VARIABLES: &[(&str, &str)] = &[
     // group: canvas
     ("--canvas-background", "#f9fafb"),

@@ -5,10 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::limits::{
-    DEFAULT_BUDGET_MS, DEFAULT_CARD_H, DEFAULT_CARD_W, DEFAULT_INPUT, DEFAULT_MAX_H, DEFAULT_MIN_H, DEFAULT_MIN_W,
-    DEFAULT_POSTER_TIMEOUT_MS,
-};
+use super::limits::{DEFAULT_BUDGET_MS, DEFAULT_INPUT, DEFAULT_POSTER_TIMEOUT_MS};
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -218,9 +215,3 @@ fn default_action_params() -> Value {
 fn default_true() -> bool {
     true
 }
-
-pub const MIN_W: u32 = DEFAULT_MIN_W as u32;
-pub const MIN_H: u32 = DEFAULT_MIN_H as u32;
-pub const DEFAULT_W: u32 = DEFAULT_CARD_W as u32;
-pub const DEFAULT_H: u32 = DEFAULT_CARD_H as u32;
-pub const MAX_HEIGHT: u64 = DEFAULT_MAX_H;

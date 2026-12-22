@@ -222,7 +222,8 @@ pub mod tool_error {
     /// **没有可执行动作的界面**（没有页面订阅事件流）：动作必须由 UI 里的插件执行。
     pub const UI_UNAVAILABLE: &str = "UI_UNAVAILABLE";
 
-    /// **全部工具错误码**（给 `tools/list` 的 `outputSchema` 当 `enum`、给自检当清单用）。顺序 = 文档顺序；**新增码时必须同时加进来**（`mcp/tests.rs` 有一条自检盯着「常量数 == 清单长度」）。
+    /// **全部工具错误码**（给 `tools/list` 的 `outputSchema` 当 `enum`、给自检当清单用）。顺序 = 文档顺序；
+    /// **新增码时必须同时加进来**（`oink-core/src/server/transport/mcp/tests/spec.rs` 校验工具 schema 的枚举来自本清单、清单无重复）。
     /// 只放**引用**不放字面量：错误码的字符串仍然只在本模块出现一次（闸门 `check-id-namespaces`）。
     pub const ALL: [&str; 18] = [
         LIMIT_EXCEEDED,

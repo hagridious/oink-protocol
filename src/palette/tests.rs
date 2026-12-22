@@ -150,6 +150,10 @@ fn legacy_card_tokens_are_gone_and_draw_keeps_11_colors() {
     assert_eq!(draw.len(), 11, "绘画笔迹仍是独立 11 色");
     assert_eq!(draw.first().map(|s| s.card_token), Some("white"));
     assert_eq!(draw.last().map(|s| s.card_token), Some("teal"));
+    assert_eq!(
+        draw.iter().map(|s| s.card_token).collect::<Vec<_>>(),
+        crate::draw::STROKE_COLORS.to_vec()
+    );
 }
 
 /// 「浅灰」是 12 个固定色之一，始终固定为固定灰；新板的默认画布是 NULL，

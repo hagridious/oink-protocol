@@ -209,6 +209,7 @@ pub struct CreateItem {
 }
 
 /// 条目局部改；与 [`crate::types::batch::ItemPatch`] 同一形状，单源在 batch。
+/// 单条 PATCH 的 `data` 整体替换（batch 入口为 Merge Patch）。
 pub use super::batch::ItemPatch as UpdateItem;
 
 /// 新建放置的请求体。
@@ -241,6 +242,7 @@ pub struct CreatePlacement {
 }
 
 /// 放置局部改；与 [`crate::types::batch::PlacementPatch`] 同一形状，单源在 batch。
+/// 单条 PATCH 的 `data` 整体替换（batch 入口为 Merge Patch）。
 pub use super::batch::PlacementPatch as UpdatePlacement;
 
 /// 标签：全局唯名，可挂到多个条目上。

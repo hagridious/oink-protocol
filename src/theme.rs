@@ -161,8 +161,8 @@ pub struct ThemePayload {
     pub id: String,
     pub name: String,
     pub variables: BTreeMap<String, String>,
-    /// 与内置默认值**不同**的变量名（按变量排序）。前端用它判断某个表面是否被主题显式覆盖
-    /// （目前只有 sidebar 覆盖顺序用）；缺省/空 = 全部还是内置值。字段是加法的，省略时按空处理。
+    /// 与内置默认值**不同**的变量名（按变量排序）；画布当前用 `default_variable` 自行比较覆盖，
+    /// 本字段保留作 wire 字段。缺省/空 = 全部还是内置值；字段是加法的，省略时按空处理。
     #[serde(default)]
     pub customized: Vec<String>,
     /// 本次读取被忽略的键/值（未知变量、非法值）。只用于 Settings 的提示区；
@@ -209,7 +209,7 @@ mod meta_tests {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ThemeErrorKind {
-    /// custom.json 读不出来（IO / 超过大小上限 / 不是普通文件 / 生成失败）。
+    /// 主题文件读不出来（IO / 超过大小上限 / 不是普通文件 / 生成失败）。
     #[default]
     Read,
     /// JSON 语法错误：`line` / `column` / `line_text` 指向出错位置。
@@ -218,7 +218,7 @@ pub enum ThemeErrorKind {
     Network,
 }
 
-/// **custom.json 读取失败的事实描述**：哪一类失败、第几行第几列、哪个变量、那一行原文。
+/// **主题文件读取失败的事实描述**：哪一类失败、第几行第几列、哪个变量、那一行原文。
 ///
 /// 只陈述事实，不教用户怎么改（docs/contract/ui/wording.md）。服务端的内部细节（IO 错误、路径）只进日志，
 /// 不进这个结构。
@@ -719,11 +719,6 @@ fn derive(key: &str, v: &BTreeMap<String, String>) -> Option<String> {
             return crate::theme_color::ensure_contrast(info, &canvas, 4.5);
         }
         return default_variable(key).map(str::to_string);
-    }
-    // 用户主题没有 Light 的极性间接层：链接色直接给可读的具体颜色。
-    if key == "--text-link" {
-        let info = default_variable("--color-info").unwrap_or("#007a55");
-        return crate::theme_color::ensure_contrast(info, &canvas, 4.5);
     }
     let line_default = || mixed(&surface, &ink, s.line);
     // 下游一律读 `--border-color-default`：钉住它，菜单/卡片/表格/输入框会一起变。
@@ -1226,10 +1221,7 @@ mod tests {
         let (payload, _) = resolve(user_file(&[("--border-color-default", "#181a1f")], &[]), "edge");
         assert_eq!(payload.variables["--border-color-default"], "#181a1f");
         // 下游跟着变：不能还是派生出来的灰。
-        assert_eq!(
-            payload.variables["--table-border-color"],
-            payload.variables["--table-border-color"]
-        );
+        assert_eq!(payload.variables["--table-border-color"], "#181a1f");
         assert_ne!(payload.variables["--border-color-medium"], "#181a1f");
     }
 
@@ -1365,20 +1357,6 @@ mod tests {
             payload.variables["--text-description"],
             default_variable("--text-description").unwrap()
         );
-        for key in [
-            "--canvas-background",
-            "--surface-background",
-            "--header-background",
-            "--sidebar-background",
-            "--menu-background",
-            "--card-background-default",
-            "--text-body",
-            "--text-description",
-            "--border-color-default",
-            "--button-primary-background",
-        ] {
-            eprintln!("{key} = {}", payload.variables[key]);
-        }
     }
 
     #[test]

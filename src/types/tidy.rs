@@ -4,7 +4,7 @@
 //! `oink-canvas/domain/src/tidy.rs`，由 UI 与 core 的 MCP `tidy_board` 共用；本模块只放两端
 //! 必须逐字一致的参数与列数/页宽算术（规格 `docs/features/36-auto-layout.md`）。
 
-/// 默认列宽（前端；服务端会按卡片宽度选 320/340/360）。
+/// 默认列宽（前端；服务端按卡片宽度在 320–400 之间按 10px 选择）。
 pub const COLUMN_W: f64 = 320.0;
 /// 列间距 / 页头间距。
 pub const GAP: f64 = 20.0;

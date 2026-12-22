@@ -71,7 +71,8 @@ pub enum BatchOp {
     },
 }
 
-/// 条目局部改；`data` 与当前 `items.data` 做顶层 Merge Patch。
+/// 条目局部改：batch 入口的 `data` 与当前 `items.data` 做顶层 Merge Patch；
+/// 作为 `UpdateItem` 用于单条 `PATCH /api/items/{id}` 时 `data` 整体替换。
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ItemPatch {
@@ -97,7 +98,8 @@ impl ItemPatch {
     }
 }
 
-/// 放置局部改；`data` 与当前 `placements.data` 做顶层 Merge Patch。
+/// 放置局部改：batch 入口的 `data` 与当前 `placements.data` 做顶层 Merge Patch；
+/// 作为 `UpdatePlacement` 用于单条 `PATCH /api/placements/{id}` 时 `data` 整体替换。
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlacementPatch {
@@ -154,7 +156,7 @@ impl PlacementPatch {
     }
 }
 
-/// 集合局部改；`data` 与当前 `collections.data` 做顶层 Merge Patch。
+/// 集合局部改；`data` 与当前 `collections.data` 做顶层 Merge Patch（单条 PATCH 与 batch 同口径）。
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CollectionPatch {

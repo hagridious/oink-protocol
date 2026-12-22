@@ -1,10 +1,8 @@
 //! **每种 kind 的 `data` 认哪些键**（契约 = `docs/contract/data/storage.md` 的 kind·data 表）。
 //!
-//! 这张表只回答"这个 kind 的 `data` 长什么样"，不是"模型该写哪几个键"：创建、更新、
-//! 以及容器/分享的宽严判断都从这一份取。`create_items` 用它把"猜键名"变成不可能；
-//! 更新（`update_item` / `PATCH /api/items/{id}` / `/ops` 的 update）在**合并层**用它挡住
-//! "写一个没人读的键"：`data` 合并会把键原样落库，而前端只认表里的键，写错了不会报错、
-//! 只会静默少画一块。
+//! 这张表只回答"这个 kind 的 `data` 长什么样"：`/ops` 的 update 经 canvas domain 用
+//! [`unknown_key_vs_current`] 挡住"写一个没人读的键"；create / update / batch / `PATCH /api/items/{id}`
+//! 不按它校验键名，写错的键会原样落库、前端不渲染。
 //!
 //! **只挡键名，不挡值的类型**：值的形状校验（URL 只收 https、组成员 id 必须存在、表格结构）
 //! 各自有更近的判据，见 `oink-core/src/server/capabilities/tools/` 的 `mcp_tools/common.rs` 与 `schema.rs`。
@@ -15,7 +13,7 @@ use serde_json::Value;
 
 use super::CardKind;
 
-/// 这个 kind 的 `data` 认哪些键。
+/// 这个 kind 的 `data` 认哪些键；create / update / batch / PATCH 不做键名校验。
 pub fn allowed_keys(kind: CardKind) -> &'static [&'static str] {
     use CardKind as K;
     match kind {
@@ -46,20 +44,8 @@ pub fn allowed_keys(kind: CardKind) -> &'static [&'static str] {
     }
 }
 
-/// `data` 里有没有这个 kind 不认识的键（忽略框架/客户端盖的 `source` / `runId` / `discoverId`
-/// 与所有卡通用的 `locked`）。
-///
-/// `discoverId` 是「发现」拖入时客户端补的来源记录键（所有 kind 都可能带），不是模型输入。
-/// 返回给人/模型看的句子；`None` = 全部认识。调用方按自己的错误通道包一层。
-pub fn unknown_key(kind: CardKind, data: &Value) -> Option<String> {
-    // 扩展卡的 payload 对宿主不透明；信封形状由 `types::ext_data_is_valid` 校验。
-    if matches!(kind, CardKind::Ext(_)) {
-        return None;
-    }
-    bad_key(kind, data, false)
-}
-
 /// **更新**用的判据：只挡"这次引入/改动的、这个 kind 不认识的键"。
+/// 由 `/ops` 的 update 经 canvas domain 调用；create / update / batch / PATCH 不走这里。
 ///
 /// - `null` 放行（RFC 7386 的删键，删掉历史遗留键是修复而不是破坏）；
 /// - 与当前值**完全相同**的键放行：老数据里可能已经有历史坏键（例如用 `{text}` 建的 table），
@@ -91,28 +77,6 @@ pub fn unknown_key_vs_current(kind: CardKind, patch: &Value, current: &Value) ->
     None
 }
 
-fn bad_key(kind: CardKind, data: &Value, allow_null: bool) -> Option<String> {
-    let allowed = allowed_keys(kind);
-    let obj = data.as_object()?;
-    let bad = obj
-        .iter()
-        .find(|(k, v)| {
-            !allowed.contains(&k.as_str())
-                && !matches!(k.as_str(), "source" | "runId" | "discoverId" | "locked")
-                && !(allow_null && v.is_null())
-        })
-        .map(|(k, _)| k)?;
-    let expected = if allowed.is_empty() {
-        "this kind takes no data".to_string()
-    } else {
-        allowed.join(", ")
-    };
-    Some(format!(
-        "`{}` has no data key `{bad}` (expected: {expected})",
-        kind.as_str()
-    ))
-}
-
 /// 把卡片的 `data` 当**对象**可变借用：不是对象就先换成空对象（`data` 契约恒为对象）。
 ///
 /// `oink-canvas/ui/src/store/note.rs` 的 `save_note_content` 与 `oink-canvas/ui/src/store/card.rs` 的 `save_card_fields` 共用这一份，别在别处再写 `is_object()` 兜底 + `unwrap()`；这里的 `expect` 紧跟刚做的归一，逻辑上不可达。
@@ -130,45 +94,63 @@ mod tests {
 
     #[test]
     fn each_kind_rejects_another_kinds_key() {
-        assert!(unknown_key(CardKind::Note, &json!({ "url": "https://example.com" })).is_some());
-        assert!(unknown_key(CardKind::Image, &json!({ "text": "x" })).is_some());
-        assert!(unknown_key(CardKind::Table, &json!({ "text": "x" })).is_some());
+        let current = json!({});
+        assert!(unknown_key_vs_current(CardKind::Note, &json!({ "url": "https://example.com" }), &current).is_some());
+        assert!(unknown_key_vs_current(CardKind::Image, &json!({ "text": "x" }), &current).is_some());
+        assert!(unknown_key_vs_current(CardKind::Table, &json!({ "text": "x" }), &current).is_some());
     }
 
     #[test]
     fn known_and_stamped_keys_pass() {
-        assert_eq!(unknown_key(CardKind::Note, &json!({ "text": "x" })), None);
+        let current = json!({});
         assert_eq!(
-            unknown_key(
+            unknown_key_vs_current(
                 CardKind::Note,
-                &json!({ "text": "x", "content": {}, "noteHeight": 646.0 })
+                &json!({ "text": "x", "content": {}, "noteHeight": 646.0 }),
+                &current
             ),
             None
         );
         // note 的 title 是可选元数据；showTitle/collapsed 仍不是这个 kind 的键。
-        assert_eq!(unknown_key(CardKind::Note, &json!({ "title": "t" })), None);
-        assert!(unknown_key(CardKind::Note, &json!({ "showTitle": true })).is_some());
-        assert!(unknown_key(CardKind::Note, &json!({ "collapsed": true })).is_some());
         assert_eq!(
-            unknown_key(
+            unknown_key_vs_current(CardKind::Note, &json!({ "title": "t" }), &current),
+            None
+        );
+        assert!(unknown_key_vs_current(CardKind::Note, &json!({ "showTitle": true }), &current).is_some());
+        assert!(unknown_key_vs_current(CardKind::Note, &json!({ "collapsed": true }), &current).is_some());
+        assert_eq!(
+            unknown_key_vs_current(
                 CardKind::Image,
-                &json!({ "assetId": "a", "source": "agent", "runId": "r" })
+                &json!({ "assetId": "a", "source": "agent", "runId": "r" }),
+                &current
             ),
             None
         );
+        assert_eq!(
+            unknown_key_vs_current(CardKind::Note, &json!({ "text": "x" }), &current),
+            None
+        );
+        // null 放行；与当前值相同的旧键放行；改成一个新值才拒。
+        assert_eq!(
+            unknown_key_vs_current(CardKind::Note, &json!({ "legacy": null }), &json!({"legacy": 1})),
+            None
+        );
+        assert_eq!(
+            unknown_key_vs_current(CardKind::Note, &json!({ "legacy": 1 }), &json!({"legacy": 1})),
+            None
+        );
+        assert!(unknown_key_vs_current(CardKind::Note, &json!({ "legacy": 2 }), &json!({"legacy": 1})).is_some());
     }
 
     #[test]
     fn note_title_and_height_are_known_keys() {
         let data = json!({ "text": "hello", "title": "Greeting", "noteHeight": 420 });
-        assert_eq!(unknown_key(CardKind::Note, &data), None);
+        assert_eq!(unknown_key_vs_current(CardKind::Note, &data, &json!({})), None);
     }
 
     #[test]
     fn extension_data_is_opaque_to_the_key_table() {
         let kind = CardKind::from_name("ext:acme.memo:memo").expect("ext kind");
-        assert_eq!(unknown_key(kind, &json!({ "format": 1, "payload": { "x": 1 } })), None);
-        assert_eq!(unknown_key(kind, &json!({ "anything": true })), None);
         assert_eq!(
             unknown_key_vs_current(kind, &json!({ "anything": 1 }), &json!({})),
             None
