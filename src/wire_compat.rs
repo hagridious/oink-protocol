@@ -1,11 +1,14 @@
-//! Wire compatibility samples: older payloads must still deserialize with documented defaults.
+//! Wire compatibility samples: older payloads keep documented defaults; current public wire shapes stay pinned.
 
 use serde_json::json;
 
 use crate::state::ServerEndpoint;
 use crate::types::extensions::{ExtErrorBody, ExtErrorEnvelope, ExtFetchResponse};
 use crate::types::share::{ImportBoardMeta, ShareWarning};
-use crate::types::store::StoreEvent;
+use crate::types::store::{
+    Collection, CollectionPatchResponse, Item, ItemRestoreResponse, Placement, StoreEvent, StoreSnapshot, StoreSummary,
+    StoreTrash,
+};
 use crate::types::view::{MemberRecord, ViewBoardRecord, ViewCardRecord, ViewGroupRecord};
 use crate::types::{
     ActionRequest, AgentSettings, BoardAgentConfig, ChatEntry, ChatEvent, ChatToolNote, Event, SessionList, VersionInfo,
@@ -201,4 +204,189 @@ fn older_chat_payloads_fill_new_defaults() {
     }))
     .expect("旧 finished 事件可缺 usage");
     assert!(matches!(finished, ChatEvent::Finished { usage: None, .. }));
+}
+
+#[test]
+fn older_store_response_envelopes_fill_new_defaults() {
+    let summary: StoreSummary =
+        serde_json::from_value(json!({ "collections": [], "placements": [] })).expect("legacy store summary");
+    assert!(summary.item_counts.is_empty());
+
+    let patch: CollectionPatchResponse =
+        serde_json::from_value(json!({ "collection": { "id": "c1" } })).expect("legacy collection patch response");
+    assert!(patch.placement.is_none());
+    assert_eq!(patch.item_count, 0);
+    assert_eq!(patch.collection.kind, crate::types::store::COLLECTION_KIND);
+
+    let trash: StoreTrash = serde_json::from_value(json!({})).expect("legacy store trash");
+    assert!(trash.collections.is_empty() && trash.items.is_empty() && trash.placements.is_empty());
+
+    let restored: ItemRestoreResponse =
+        serde_json::from_value(json!({ "item": { "id": "i1" } })).expect("legacy item restore response");
+    assert_eq!(restored.item.id, "i1");
+    assert!(restored.placements.is_empty());
+}
+
+#[test]
+fn current_store_snapshot_shape_is_pinned() {
+    let snapshot = StoreSnapshot {
+        collection: Collection {
+            id: "b1".into(),
+            parent_id: None,
+            name: "Home".into(),
+            kind: "collection".into(),
+            data: json!({ "canvasBg": null }),
+            sort_order: 0,
+            deleted_at: None,
+            created_at: 1,
+            updated_at: 2,
+        },
+        placements: vec![Placement {
+            id: "p1".into(),
+            collection_id: "b1".into(),
+            view_id: Some("v1".into()),
+            parent_id: None,
+            subject_kind: "item".into(),
+            subject_id: "c1".into(),
+            x: 1.0,
+            y: 2.0,
+            w: Some(300.0),
+            h: Some(200.0),
+            z: 0.0,
+            sort_order: 0,
+            data: json!({ "locked": true }),
+            deleted_at: None,
+            created_at: 1,
+            updated_at: 2,
+        }],
+        items: vec![Item {
+            id: "c1".into(),
+            kind: "ext:acme.memo:note".into(),
+            title: "Memo".into(),
+            data: json!({ "format": 1, "payload": { "text": "hi" } }),
+            archived_at: None,
+            deleted_at: None,
+            created_at: 1,
+            updated_at: 2,
+        }],
+    };
+    assert_eq!(
+        serde_json::to_value(&snapshot).unwrap(),
+        json!({
+            "collection": {
+                "id": "b1", "parentId": null, "name": "Home", "kind": "collection",
+                "data": { "canvasBg": null }, "sortOrder": 0, "deletedAt": null,
+                "createdAt": 1, "updatedAt": 2
+            },
+            "placements": [{
+                "id": "p1", "collectionId": "b1", "viewId": "v1", "parentId": null,
+                "subjectKind": "item", "subjectId": "c1", "x": 1.0, "y": 2.0,
+                "w": 300.0, "h": 200.0, "z": 0.0, "sortOrder": 0,
+                "data": { "locked": true }, "deletedAt": null, "createdAt": 1, "updatedAt": 2
+            }],
+            "items": [{
+                "id": "c1", "kind": "ext:acme.memo:note", "title": "Memo",
+                "data": { "format": 1, "payload": { "text": "hi" } },
+                "archivedAt": null, "deletedAt": null, "createdAt": 1, "updatedAt": 2
+            }]
+        })
+    );
+}
+
+#[test]
+fn current_view_record_shapes_are_pinned() {
+    use crate::types::GroupMemberKind;
+
+    let board = ViewBoardRecord {
+        id: "b1".into(),
+        name: "Home".into(),
+        parent_id: None,
+        x: Some(0.0),
+        y: Some(0.0),
+        w: Some(160.0),
+        deleted_at: None,
+        sort_order: 0,
+        created_at: 1,
+        updated_at: 2,
+        color: None,
+        locked: false,
+        pinned: false,
+        pinned_at: None,
+        dock_order: None,
+        z: 0.0,
+        icon: None,
+        canvas_bg: None,
+        show_dot_grid: true,
+        grid_style: None,
+        canvas_zoom: None,
+        canvas_pan_x: None,
+        canvas_pan_y: None,
+        card_count: Some(1),
+    };
+    assert_eq!(
+        serde_json::to_value(&board).unwrap(),
+        json!({
+            "id": "b1", "name": "Home", "parentId": null, "x": 0.0, "y": 0.0, "w": 160.0,
+            "deletedAt": null, "sortOrder": 0, "createdAt": 1, "updatedAt": 2, "color": null,
+            "locked": false, "pinned": false, "pinnedAt": null, "dockOrder": null, "z": 0.0,
+            "icon": null, "canvasBg": null, "showDotGrid": true, "gridStyle": null,
+            "canvasZoom": null, "canvasPanX": null, "canvasPanY": null, "cardCount": 1
+        })
+    );
+
+    let card = ViewCardRecord {
+        id: "c1".into(),
+        board_id: "b1".into(),
+        kind: crate::types::CardKind::from_db("ext:acme.memo:note"),
+        x: 10.0,
+        y: 20.0,
+        w: Some(300.0),
+        h: None,
+        color: None,
+        z_index: 0,
+        data: json!({ "format": 1, "payload": { "text": "hi" } }),
+        deleted_at: None,
+        created_at: 1,
+        updated_at: 2,
+    };
+    assert_eq!(
+        serde_json::to_value(&card).unwrap(),
+        json!({
+            "id": "c1", "boardId": "b1", "kind": "ext:acme.memo:note", "x": 10.0, "y": 20.0,
+            "w": 300.0, "h": null, "color": null, "zIndex": 0,
+            "data": { "format": 1, "payload": { "text": "hi" } },
+            "deletedAt": null, "createdAt": 1, "updatedAt": 2
+        })
+    );
+
+    let group = ViewGroupRecord {
+        id: "g1".into(),
+        board_id: "b1".into(),
+        title: "Group".into(),
+        x: 0.0,
+        y: 0.0,
+        w: Some(320.0),
+        z: 0.0,
+        color: None,
+        collapsed: false,
+        show_title: true,
+        locked: false,
+        deleted_at: None,
+        created_at: 1,
+        updated_at: 2,
+        members: vec![MemberRecord {
+            kind: GroupMemberKind::Card,
+            id: "c1".into(),
+            col: 0,
+        }],
+    };
+    assert_eq!(
+        serde_json::to_value(&group).unwrap(),
+        json!({
+            "id": "g1", "boardId": "b1", "title": "Group", "x": 0.0, "y": 0.0, "w": 320.0,
+            "z": 0.0, "color": null, "collapsed": false, "showTitle": true, "locked": false,
+            "deletedAt": null, "createdAt": 1, "updatedAt": 2,
+            "members": [{ "kind": "card", "id": "c1", "col": 0 }]
+        })
+    );
 }

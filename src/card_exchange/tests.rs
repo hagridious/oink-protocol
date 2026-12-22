@@ -15,6 +15,11 @@ fn content_keys_cover_the_container_kinds() {
     assert!(data_keys(CardKind::Image).is_empty(), "图片字节不进容器");
     assert!(data_keys(CardKind::File).is_empty(), "文件字节不进容器");
     assert!(data_keys(CardKind::Draw).is_empty(), "笔迹字节不进容器");
+    assert_eq!(
+        data_keys(CardKind::from_name("ext:acme.memo:memo").expect("ext kind")),
+        ["format", "payload", "meta", "search"],
+        "扩展卡搬信封内容与索引；runId 等宿主临时键不跨机器"
+    );
 }
 
 /// `todo` 不在任何 kind 的线上名字里，容器也不再搬 `items`。

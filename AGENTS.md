@@ -30,7 +30,7 @@ bash ../oink-umbrella/scripts/check-clippy.sh --native
 
 - 单文件 ≤2000 行；同一件事只留一份实现。
 - 测试 fixtures 放在 `tests/fixtures/`，不依赖其他仓库。
-- 开发阶段固定 `0.1.0`，不加版本、不推 tag；发布窗口再统一抬版本（core / cli / canvas 当前是本地 path 依赖）。
+- 开发阶段固定 `0.1.0`，不加版本、不推 tag；发布窗口随实现链统一抬版本，实现仓之间走 path 依赖、不发布 crates.io（见 release.md）。
 
 ## 仓库地图
 

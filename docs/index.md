@@ -44,7 +44,7 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | `types::groups` / `types::annotation` / `types::contact` | 组内成员类型、批注、联系人 DTO |
 | `types::link` | `POST /api/link/inspect` 与 `/api/fetch-meta` 的 `LinkInspect` / `LinkMedia` / `PageMeta` |
 | `ops` | `Op` / `CardPatch` / `GroupPatch` / `GroupMember` 的 wire DTO，以及 `GRID`、`MAX_OPS`、`COPY_OFFSET`、FNV-1a 指纹 |
-| `card_exchange` | `.oink` 内容层白名单：按 `CardKind` 决定搬运哪些 `data` 键（URL 直出判据在画布仓） |
+| `card_exchange` | `.oink` 内容层白名单：按 `CardKind` 决定搬运哪些 `data` 键（扩展卡搬 `format`/`payload`/`meta`/`search`；URL 直出判据在画布仓） |
 | `theme` / `theme_color` | 主题文件形状、`ThemeMeta`、内置种子、颜色数学 |
 | `ext` | `oink.ext/1` 的共享模型：action、limits、model、poster（`poster::svg` / 主题 / 字节判别；`poster::model(&Card)`、ABI 辅助、动作队列 `CardQueue`、poster 缓存 LRU 在画布仓） |
 | `mcp` | MCP 协议版本与 `_meta` 键、`Mcp-Name` 源字段规则（`name_source`）、头值 `=?base64?…?=` 编解码 |
@@ -66,5 +66,6 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 
 ## 版本
 
-当前 `0.1.0`；版本、tag 与 path→registry 切换策略以 `oink-umbrella/docs/guides/release.md` 为准。
-新增字段按 semver minor，破坏性变更走 major。
+当前 `0.1.0`（开发期占位）；版本、tag 与发布流程以 `oink-umbrella/docs/guides/release.md` 为准：实现仓之间走
+path 依赖、发布时 checkout 同 tag sibling 构建，**不发布 crates.io**。
+新增字段按 semver minor，破坏性变更走 major；兼容验证见 [`wire-contract.md`](wire-contract.md)。

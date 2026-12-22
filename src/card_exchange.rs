@@ -32,6 +32,9 @@ pub fn data_keys(kind: CardKind) -> &'static [&'static str] {
             "hideDescription",
             "hideCover",
         ],
+        // 扩展卡搬信封的可搬运内容与索引；`locked` / `source` / `discoverId` 由通用键处理。
+        // `runId` 是宿主临时键，不跨机器。
+        CardKind::Ext(_) => &["format", "payload", "meta", "search"],
         // 其余 kind 不跨机器（返回空表兜底）
         _ => &[],
     }
