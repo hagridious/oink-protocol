@@ -9,5 +9,5 @@
 - `data` 的写语义按端点：`collections.data` 的局部写与 `/api/store/batch` 的 patch 是 JSON Merge Patch（`null` = 删键）；单条 `PATCH /api/items/{id}` / `PATCH /api/placements/{id}` 是整体替换。
 - 严格反序列化（`deny_unknown_fields` / 手写键检查）用于本地配置 / 外部规格文件，以及明确拒绝未知键的写请求（plugins / skills / agent settings、model、model test / board agent / session access、approval）；其余 REST 请求默认忽略未知字段，方便新旧客户端并存。
 - 时间戳默认是 unix 毫秒；`startedAt`（`/api/version`、`server.json`）是 epoch 秒，`expiresAt` 是 RFC 3339 字符串；业务实体 ID 是不透明字符串，调用方不得解析（`share-board-*` 等预览合成 ID 与 `asset:` / `ext:` 前缀值按各自类型契约）。
-- 错误码与事件名定义在本 crate：通用 REST 码住 `types::api_error`，领域码住 `share_error` / `tool_error` / `ops_error` / `chat_error` / `contact_error` / `brand_error` / `discover_error` / `link_error` / `ext_error`；普通 API 信封是 `ApiErrorEnvelope`（`{"error":{"code","message"}}`），扩展端点用 `ExtErrorEnvelope`（多可选 `permissions`），MCP/动作结果另按各自协议。
+- 错误码与事件名定义在本 crate：通用 REST 码住 `types::api_error`，领域码住 `share_error` / `tool_error` / `ops_error` / `chat_error` / `contact_error` / `brand_error` / `discover_error` / `link_error` / `ext_error`；普通 API 信封是 `ApiErrorEnvelope`（`{"error":{"code","message"}}`），扩展端点用 `ExtErrorEnvelope`（多可选 `permissions`），MCP/动作结果另按各自协议。完整错误码目录（含各码说明）= `oink-umbrella/docs/generated/error-codes.md`，由 `types/errors.rs` 生成。
 - 跨版本兼容由客户端用 `/api/version` 与 `oinkd` 比对；本 crate 只保证形状。

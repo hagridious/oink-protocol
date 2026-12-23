@@ -190,7 +190,7 @@ pub mod tool_error {
     /// 不认识的卡片 kind
     pub const BAD_KIND: &str = "BAD_KIND";
     /// 目标不存在（卡 / 附件 / 画板）
-    pub const NOT_FOUND: &str = "NOT_FOUND";
+    pub use super::api_error::NOT_FOUND;
     /// `read_table` / `write_table` 指向的不是 Table 卡
     pub const NOT_A_TABLE: &str = "NOT_A_TABLE";
     /// 读库失败
@@ -206,7 +206,7 @@ pub mod tool_error {
     pub const RATE_LIMITED: &str = "RATE_LIMITED";
     /// **条件写失败**（`write_table` 带了过期的 etag）：这份内容在别处被改过，
     /// 让模型重新读再写，别拿过期副本覆盖别人的改动。
-    pub const PRECONDITION_FAILED: &str = "PRECONDITION_FAILED";
+    pub use super::api_error::PRECONDITION_FAILED;
     /// **这个服务商/模型不支持联网搜索**（联网搜索插件；`docs/notes/web-search.md §7`）。
     ///
     /// 与 `SEARCH_FAILED` 分开是**刻意的**：这一档要模型"换做法"，那一档要它"可以重试"；混成一个码就分不清该换路还是该重试。
