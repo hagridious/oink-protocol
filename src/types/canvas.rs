@@ -66,3 +66,6 @@ pub use crate::geometry::DEFAULT_CARD_W;
 
 /// group 容器默认宽（比普通卡宽 20px：成员区要容下 300 的成员卡而不显得局促）。
 pub const GROUP_DEFAULT_W: f64 = 340.0;
+
+/// group 容器最小宽（features/14 / features/36）。
+pub const GROUP_MIN_W: f64 = 220.0;
