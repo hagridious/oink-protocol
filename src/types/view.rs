@@ -124,6 +124,8 @@ pub struct ViewGroupRecord {
     pub x: f64,
     pub y: f64,
     pub w: Option<f64>,
+    /// 组根实测高（DOM px；`placements.h`，缺省 None）。
+    pub h: Option<f64>,
     pub z: f64,
     pub color: Option<String>,
     pub collapsed: bool,

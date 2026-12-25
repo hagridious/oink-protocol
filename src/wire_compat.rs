@@ -366,6 +366,7 @@ fn current_view_record_shapes_are_pinned() {
         x: 0.0,
         y: 0.0,
         w: Some(320.0),
+        h: None,
         z: 0.0,
         color: None,
         collapsed: false,
@@ -383,7 +384,7 @@ fn current_view_record_shapes_are_pinned() {
     assert_eq!(
         serde_json::to_value(&group).unwrap(),
         json!({
-            "id": "g1", "boardId": "b1", "title": "Group", "x": 0.0, "y": 0.0, "w": 320.0,
+            "id": "g1", "boardId": "b1", "title": "Group", "x": 0.0, "y": 0.0, "w": 320.0, "h": null,
             "z": 0.0, "color": null, "collapsed": false, "showTitle": true, "locked": false,
             "deletedAt": null, "createdAt": 1, "updatedAt": 2,
             "members": [{ "kind": "card", "id": "c1", "col": 0 }]

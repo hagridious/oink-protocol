@@ -29,7 +29,7 @@ pub enum CardKind {
     /// 画笔手绘卡片：data = {"w", "h", "strokes"}（世界坐标逻辑尺寸 + 矢量笔迹数组），字节不入库，
     /// 存 cards.data（见 `oink-core/docs/contract/data/storage.md`）。
     Draw,
-    /// 表格卡片：data = {"version","columns","rows"}；行列标签由索引生成、不入库；可作 group 成员（只读）、
+    /// 表格卡片：data = {"version","columns","rows"}；行列标签由索引生成、不入库；可作 group 成员（可交互）、
     /// 不承载附件、没有卡面底色。
     Table,
     /// 扩展卡：`ext:<扩展 id>:<卡片类型 id>`；字符串有界驻留，`CardKind` 保持 `Copy`。
@@ -87,7 +87,7 @@ impl CardKind {
     }
 
     /// 可作 Group 成员的 kind 白名单（`oink-umbrella/docs/features/14-card-group.md`）。
-    /// Table 可入组但组内只读（`oink-canvas/ui/src/cards/mod.rs` 的 `GroupMemberScope`）；扩展卡可入组，
+    /// Table 可入组且组内可交互（`oink-canvas/ui/src/cards/mod.rs` 的 `GroupMemberScope` 只标记只读预览/幽灵）；扩展卡可入组，
     /// 形态由 manifest 的 `groupRow` 决定。写成白名单而非黑名单：加新 kind 时能否入组必须是明确决定。
     pub fn can_join_group(&self) -> bool {
         matches!(

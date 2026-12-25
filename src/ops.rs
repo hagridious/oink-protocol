@@ -203,6 +203,9 @@ pub struct GroupPatch {
     pub z: Option<f64>,
     #[serde(default, deserialize_with = "double_option", skip_serializing_if = "Option::is_none")]
     pub w: Option<Option<f64>>,
+    /// 组容器实测高（DOM 布局 px；UI ResizeObserver 上报，MCP `tidy_board` 用）。
+    #[serde(default, deserialize_with = "double_option", skip_serializing_if = "Option::is_none")]
+    pub h: Option<Option<f64>>,
     #[serde(default, deserialize_with = "double_option", skip_serializing_if = "Option::is_none")]
     pub color: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

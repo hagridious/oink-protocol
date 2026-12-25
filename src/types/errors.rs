@@ -174,7 +174,7 @@ pub mod ext_error {
 /// MCP 工具执行错误的 `code`（`structuredContent.error.code`）：协议错误走 JSON-RPC error，执行错误走
 /// `isError: true` 的 result。模型会读到并据此自纠，只能在这里写一次（`check-id-namespaces` 挡散落字面量）。
 pub mod tool_error {
-    /// 一次调用影响的卡片数超过上限（规格 `features/25`：默认 100），模型据此自己拆小
+    /// 一次调用影响的卡片/组数超过上限（规格 `features/25`：默认 100），模型据此自己拆小
     pub const LIMIT_EXCEEDED: &str = "AGENT_LIMIT_EXCEEDED";
     /// 没有"当前板"（用户从没打开过任何画板，且这次调用没给 `board_id`）
     pub const NO_BOARD: &str = "NO_BOARD";
