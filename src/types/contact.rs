@@ -1,4 +1,4 @@
-//! 联系人与头像预览的 wire DTO（`Contact` / `ContactInput` / `AvatarPreview`）。
+//! 联系人与头像预览的 wire DTO。
 
 use serde::{Deserialize, Serialize};
 
@@ -16,7 +16,7 @@ impl Contact {
     }
 }
 
-/// 本机联系人（features/41）。不是账号、不是卡片；全局共享，不随画板导出。
+/// 本机联系人：不是账号、不是卡片；全局共享，不随画板导出。
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Contact {
@@ -34,7 +34,7 @@ pub struct Contact {
     pub avatar_provider: String,
     pub avatar_style: String,
     pub avatar_seed: String,
-    /// 生成后冻结的 SVG；列表与详情只渲染它，不再跑生成器。
+    /// 生成后冻结的 SVG；列表与详情只渲染它。
     pub avatar_svg: String,
     /// 上传头像的 asset id（`avatar_provider="upload"` 时用；空串 = 没有）。
     #[serde(default)]
@@ -59,7 +59,7 @@ pub struct ContactInput {
     pub phone: Option<String>,
     #[serde(default)]
     pub note: Option<String>,
-    /// 只提交 seed；SVG 永远由服务端生成。
+    /// 只提交 seed；SVG 由服务端生成。
     #[serde(default)]
     pub avatar_seed: Option<String>,
 }

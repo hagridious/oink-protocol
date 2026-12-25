@@ -1,11 +1,5 @@
-//! base64 编解码的**唯一实现**（RFC 4648）。
-//!
-//! 只保留**标准**字母表 + `=` padding：`export` 的 `data:` URL（图片/字体内联）与 MCP 的
-//! `Mcp-Name` / `Mcp-Param-*` 头（规范 `=?base64?…?=` sentinel）都是这一种；不提供
-//! base64url 变体（ADR-0008）。
-//!
-//! **纯模块**（不依赖 wasm / server feature）→ 两个 target 都编译，原生 target 有单测钉住
-//! RFC 4648 已知向量（`cargo test --lib base64`）。
+//! base64 编解码的唯一实现（RFC 4648）：只保留标准字母表 + `=` padding（`export` 的 `data:` URL 与
+//! MCP 头的 `=?base64?…?=` sentinel）；不提供 base64url 变体（ADR-0008）。
 
 /// RFC 4648 标准字母表（`+` / `/`）。
 const STANDARD: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -20,8 +14,7 @@ pub enum DecodeError {
 }
 
 /// 编码核心：按 `alphabet` 逐 3 字节取 4 个 6 位组；`padded` = 末尾是否补 `=`。
-///
-/// 已知向量见 `tests.rs`；无 padding 时尾部只输出**有效字符**（1 字节 → 2 字符，2 字节 → 3 字符）。
+/// 无 padding 时尾部只输出有效字符（1 字节 → 2 字符，2 字节 → 3 字符）。
 fn encode_with(alphabet: &[u8; 64], padded: bool, bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
@@ -45,8 +38,7 @@ fn encode_with(alphabet: &[u8; 64], padded: bool, bytes: &[u8]) -> String {
     out
 }
 
-/// 解码核心：按 `alphabet` 逐字符取 6 位；**容忍 `=` padding 与换行/空白**
-/// （有些客户端会折行或补齐，宽容比严格更有用；字符集之外的字符仍然报错）。
+/// 解码核心：按 `alphabet` 逐字符取 6 位；容忍 `=` padding 与换行/空白，字符集之外的字符仍报错。
 fn decode_with(alphabet: &[u8; 64], s: &str) -> Result<Vec<u8>, DecodeError> {
     let value = |c: u8| alphabet.iter().position(|&a| a == c).map(|i| i as u32);
     let mut out = Vec::with_capacity(s.len() / 4 * 3 + 3);
@@ -72,14 +64,12 @@ fn decode_with(alphabet: &[u8; 64], s: &str) -> Result<Vec<u8>, DecodeError> {
     Ok(out)
 }
 
-/// 标准 base64 编码（RFC 4648 的标准字母表），**带 `=` padding**。
-/// `export` 的 `data:` URL（图片/字体内联）用。
+/// 标准 base64 编码（带 `=` padding）；`export` 的 `data:` URL 用。
 pub fn encode_standard_padded(bytes: &[u8]) -> String {
     encode_with(STANDARD, true, bytes)
 }
 
-/// 标准 base64 解码（带不带 `=` padding 都认）。
-/// MCP 的 `Mcp-Name` / `Mcp-Param-*` 头收到的 `=?base64?…?=` sentinel 用。
+/// 标准 base64 解码（带不带 `=` padding 都认）；MCP 头值 sentinel 用。
 pub fn decode_standard_padded(s: &str) -> Result<Vec<u8>, DecodeError> {
     decode_with(STANDARD, s)
 }

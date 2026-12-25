@@ -17,7 +17,7 @@ pub struct SkillView {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SkillsView {
-    /// `<data-dir>/skills/` 的绝对路径：设置页要让用户知道往哪拷。
+    /// `<data-dir>/skills/` 的绝对路径（设置页提示用户往哪拷）。
     pub path: String,
     pub skills: Vec<SkillView>,
 }

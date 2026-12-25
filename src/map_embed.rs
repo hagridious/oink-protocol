@@ -1,7 +1,5 @@
-//! 地图 URL → 预览转换层：**Map 卡体里唯一按 provider 分叉的地方**。
-//!
-//! Map 卡的其余部分（地址栏、标题、预览区、编辑态、拖拽）在 `oink-canvas/ui/src/cards/map.rs` 只有一套共用实现；
-//! 新增 provider 只在这里加一个匹配分支，不要把分叉漏进卡体。
+//! 地图 URL → 预览转换层：Map 卡体里唯一按 provider 分叉的地方。
+//! 卡体其余部分（地址栏、标题、预览区、编辑态、拖拽）在 `oink-canvas/ui/src/cards/map.rs` 只有一套共用实现。
 
 /// 短链（需服务端解析最终地址）：goo.gl / maps.app.goo.gl / surl.amap.com。
 pub fn needs_resolve(url: &str) -> bool {
@@ -59,9 +57,8 @@ fn hex(b: u8) -> Option<u8> {
     }
 }
 
-/// Google `@` 后坐标段 `lat,lng(,zoom)z`（第 1/2 段 = 纬度,经度；第 3 段可选缩放，
-/// 带 `z/Z` 后缀）。坐标段须已按 `?&/` 截断；坐标不全返回 None。
-/// （google_coords 与 google_embed 共用，避免 @ 解析写两遍。）
+/// Google `@` 后坐标段 `lat,lng(,zoom)z`（第 1/2 段 = 纬度,经度；第 3 段可选缩放，带 `z/Z` 后缀）；
+/// 坐标段须已按 `?&/` 截断，不全返回 None。
 fn parse_at_coords(seg: &str) -> Option<(f64, f64, Option<u32>)> {
     let mut lat: Option<f64> = None;
     let mut lng: Option<f64> = None;
@@ -80,9 +77,8 @@ fn parse_at_coords(seg: &str) -> Option<(f64, f64, Option<u32>)> {
     }
 }
 
-/// Google 链接中的坐标对（纬度在前；显示串「纬度°N, 经度°E」）：
-/// 支持 `/maps/place/名/@lat,lng,…`、`/maps/@lat,lng,…`、`/maps/search/lat,+lng`、
-/// `?ll=lat,lng`（q 为坐标文本时也算）。路径里 `@` 常被编码为 `%40` → 先整体解码一次。
+/// Google 链接中的坐标对（纬度在前）：支持 `/maps/place/名/@lat,lng,…`、`/maps/@lat,lng,…`、
+/// `/maps/search/lat,+lng`、`?ll=lat,lng`。路径里 `@` 常被编码为 `%40`，先整体解码一次。
 fn google_coords(raw: &str) -> Option<String> {
     let raw = &decode_uri(raw);
     let lower = raw.to_lowercase();
@@ -112,8 +108,7 @@ fn google_coords(raw: &str) -> Option<String> {
         }
     }
     if coords.is_none() {
-        // /maps/search/<lat>,<+lng>/… 或 /maps/search/<名称>/@… 已由上方处理；这里兜底
-        // search 路径里坐标式查询（如 goo.gl 解析结果）
+        // 兜底 search 路径里的坐标式查询（如 goo.gl 解析结果）。
         let path_q = raw.split("://").nth(1).unwrap_or(raw);
         let path = path_q.split('?').next().unwrap_or(path_q);
         let bits: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
@@ -135,8 +130,7 @@ fn google_coords(raw: &str) -> Option<String> {
     coords.map(|(lat, lng)| fmt_dms_coords(lat, lng))
 }
 
-/// 坐标 → 专业显示串「纬度°N, 经度°E」（纬度在前，°N/°S、°E/°W
-/// 方向后缀按正负自动判定，数值取绝对值；小数照 f64 最短表示保留，无括号）。
+/// 坐标 → 显示串「纬度°N, 经度°E」（纬度在前；方向后缀按正负判定，数值取绝对值）。
 fn fmt_dms_coords(lat: f64, lng: f64) -> String {
     let ns = if lat >= 0.0 { "N" } else { "S" };
     let ew = if lng >= 0.0 { "E" } else { "W" };
@@ -145,8 +139,7 @@ fn fmt_dms_coords(lat: f64, lng: f64) -> String {
 
 /// google.com/maps/* → maps.google.com/maps?q=…&z=…&output=svembed
 fn google_embed(original: &str, path_q: &str) -> Option<String> {
-    // 坐标 @lat,lng(,zoom)z（可选：/maps/search/<坐标> 等无 '@'）；
-    // 路径中 '@' 可能为 %40、中文名已编码 → 用解码后的串做坐标解析
+    // 坐标 @lat,lng(,zoom)z（search 路径可能没有 '@'）；用解码后的串做坐标解析。
     let dec = decode_uri(original);
     let mut lat: Option<f64> = None;
     let mut lng: Option<f64> = None;
@@ -164,7 +157,7 @@ fn google_embed(original: &str, path_q: &str) -> Option<String> {
         }
     }
 
-    // 查询词：路径（place 名 / search 查询）优先，其次 ?q=
+    // 查询词：路径（place 名 / search 查询）优先，其次 ?q=。
     let mut q: Option<String> = None;
     let path_part = path_q.split('?').next().unwrap_or(path_q);
     let path_bits: Vec<&str> = path_part.split('/').filter(|p| !p.is_empty()).collect();
@@ -203,23 +196,18 @@ fn google_embed(original: &str, path_q: &str) -> Option<String> {
     Some(u)
 }
 
-/// 高德分享形态一次解析的结果（坐标提取与 embed 构建**共用**，p=/position 只解析一遍）。
+/// 高德分享形态一次解析的结果（坐标提取与 embed 构建共用）。
 struct AmapShare {
     lat: f64,
     lng: f64,
     /// 名称（未提供为空串；可含逗号）
     name: String,
-    /// poiid（`p` 参数第 1 段；无则空串，embed 可省 id，实测无需 id 即可渲染）
+    /// poiid（`p` 参数第 1 段；无则空串，embed 可省 id）。
     poi_id: String,
 }
 
-/// 解析高德分享/短链解析形态的查询参数（embed 与坐标提取共用）：
-/// - `uri.amap.com/marker?position=经度,纬度&name=…`、`ditu.amap.com?location=经度,纬度`
-/// - `to=经度,纬度`（uri.amap.com 导航）
-/// - **`?p=<poiid>,<纬度>,<经度>,<名称…>`**（surl.amap.com 短链解析后的形态：
-///   第 1 段=poiid、第 2/3 段=纬度,经度、第 4 段起=名称，名称内可含逗号）
-///
-/// 坐标不全返回 None。
+/// 解析高德分享 / 短链形态的查询参数（embed 与坐标提取共用）：`position=经度,纬度` / `location=经度,纬度` /
+/// `to=经度,纬度` / `?p=<poiid>,<纬度>,<经度>,<名称…>`（名称内可含逗号）。坐标不全返回 None。
 fn parse_amap_share(dec: &str) -> Option<AmapShare> {
     let query = dec.split('?').nth(1)?;
     let mut lat: Option<f64> = None;
@@ -259,7 +247,7 @@ fn parse_amap_share(dec: &str) -> Option<AmapShare> {
     })
 }
 
-/// 高德分享/短链解析形态中的坐标（显示为「纬度°N, 经度°E」）。
+/// 高德分享 / 短链解析形态中的坐标。
 fn amap_coords(raw: &str) -> Option<String> {
     let dec = decode_uri(raw);
     let lower = dec.to_lowercase();
@@ -270,7 +258,7 @@ fn amap_coords(raw: &str) -> Option<String> {
     Some(fmt_dms_coords(s.lat, s.lng))
 }
 
-/// 高德分享链接 → 官方 `/ssr/embed/place?name=&lng=&lat=`（id 可省）。
+/// 高德分享链接 → 官方 `/ssr/embed/place?name=&lng=&lat=`。
 fn amap_embed_from_share(raw: &str) -> Option<String> {
     let s = parse_amap_share(&decode_uri(raw))?;
     let name = encode_uri(&s.name);
@@ -289,7 +277,7 @@ fn amap_embed_from_share(raw: &str) -> Option<String> {
     Some(url)
 }
 
-/// url（或解析后最终地址）中的坐标对「纬度°N, 经度°E」：Google 或高德均适用。
+/// url（或解析后最终地址）中的坐标对；Google 与高德均适用。
 pub fn url_coords(raw: &str) -> Option<String> {
     google_coords(raw).or_else(|| amap_coords(raw))
 }
@@ -301,8 +289,7 @@ pub fn map_iframe_src(raw: &str) -> Option<String> {
         return None;
     }
     let lower = s.to_lowercase();
-    // 已是官方 embed 形态。Google 的旧 output=embed 已开始被 X-Frame-Options 拒绝，
-    // 统一升级到 output=svembed；已有卡里缓存的旧 URL 也在这一步换掉。
+    // 已是官方 embed 形态；旧的 output=embed 会被 X-Frame-Options 拒绝，统一升级到 output=svembed。
     if lower.contains("/maps/embed") {
         return Some(s.to_string());
     }
@@ -313,12 +300,10 @@ pub fn map_iframe_src(raw: &str) -> Option<String> {
     let host_end = after_scheme.find(['/', '?', '#']).unwrap_or(after_scheme.len());
     let host = &after_scheme[..host_end];
     let path_q = &after_scheme[host_end..];
-    // 高德：官方 embed 或「带坐标/名称」的分享链接可嵌入；**普通 place/<id> 页
-    // 在 iframe 里会被登录墙挡住且无 key 无法补 name/lng/lat → 不支持内嵌**
-    // （实测：官方 /ssr/embed/place 需 name+lng+lat，纯 id 不渲染）
+    // 高德：官方 embed 或带坐标/名称的分享链接可嵌入；普通 place/<id> 页会被登录墙挡住，不支持内嵌。
     if host.contains("amap.com") || host.contains("ditu.amap.com") || host.contains("uri.amap.com") {
         if s.contains("/ssr/embed/") {
-            // 官方 embed 缺 lng/lat 时会落登录墙/错误页（控制台报 webTracker/login 错误）。
+            // 官方 embed 缺 lng/lat 时会落登录墙。
             if !amap_embed_has_coords(s) {
                 return None;
             }
@@ -336,13 +321,9 @@ pub fn map_iframe_src(raw: &str) -> Option<String> {
     None
 }
 
-/// 这个 URL 是不是"地图链接"，**粘贴一条 URL 文本时决定建 Map 卡还是 Link 卡**
-/// （URL 文本粘贴要识别成 link/video/map 卡）。
-///
-/// 判据 = **provider 域名**（高德 / 百度 / Google Maps）或**已知地图短链**，
-/// 与"当场能不能嵌"**无关**：不可嵌的形态由卡内自己显示「解析失败」，短链由卡内
-/// `needs_resolve` 走 `POST /api/resolve-url`。**新增 provider 时这里与 `map_iframe_src`
-/// 一起加分支。** 故意**不**用宽泛的 `goo.gl`（普通 goo.gl 短链不一定是地图）。
+/// 这个 URL 是不是「地图链接」（粘贴 URL 文本时决定建 Map 卡还是 Link 卡）：判据 = provider 域名
+/// （高德 / 百度 / Google Maps）或已知地图短链，与当场能不能嵌无关。新增 provider 时这里与
+/// `map_iframe_src` 一起加分支；刻意不用宽泛的 `goo.gl`。
 pub fn looks_like_map_url(raw: &str) -> bool {
     let u = raw.trim().to_lowercase();
     if u.is_empty() {
@@ -378,7 +359,7 @@ fn amap_embed_has_coords(raw: &str) -> bool {
     (u.contains("lng=") && u.contains("lat=")) || u.contains("position=")
 }
 
-/// 官方嵌入页要求 `platform=pc`，否则部分环境会按移动页/登录页处理。
+/// 官方嵌入页要求 `platform=pc`，否则会按移动页/登录页处理。
 fn with_amap_pc_platform(raw: &str) -> String {
     let s = raw.trim();
     let lower = s.to_lowercase();
@@ -399,7 +380,7 @@ pub fn amap_plain_place(raw: &str) -> bool {
     if u.contains("/ssr/embed/") {
         return !amap_embed_has_coords(raw);
     }
-    // place 详情页（/place/<id>）或 uri 短链无坐标
+    // place 详情页（/place/<id>）或 uri 短链无坐标。
     u.contains("/place/") || (u.contains("uri.amap.com") && !u.contains("position="))
 }
 

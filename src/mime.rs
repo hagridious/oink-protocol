@@ -1,19 +1,13 @@
-//! media type（mime <-> 扩展名）的**唯一表**，前后端、上传/下载/导入/导出共用。
-//!
-//! **为什么单独成模块**：表只此一份；散成多份会漂移：例如上传白名单放行 `.bmp`/`.avif`，而
-//! `mime_of_ext("bmp")` 回 `application/octet-stream`，板封面落库的 mime 与导入预览就对不上。
-//! 双向都从 [`TABLE`] 派生，加一条只改一处。
-//!
-//! 本模块是**纯数据 + 纯函数**：不依赖 wasm，也不依赖 `server` feature，两个 target 都编译
-//! （因此原生 target 能直接跑单测，漂移正是靠这些单测挡住的）。
+//! media type（mime ↔ 扩展名）的唯一表，前后端、上传/下载/导入/导出共用；双向都从 [`TABLE`] 派生，
+//! 加一条只改一处。散成多份会漂移（如上传放行 `.bmp`/`.avif` 而 mime 回 `application/octet-stream`）。
 
 pub struct MediaType {
     pub mime: &'static str,
-    /// 该 mime 认的扩展名（不含点）；**第一个 = 首选**，落盘与"保存建议名"都用它。
+    /// 该 mime 认的扩展名（不含点）；第一个 = 首选，落盘与「保存建议名」都用它。
     pub extensions: &'static [&'static str],
 }
 
-/// 全部映射。加一个类型 = 加一行（两个方向自动都认得）。
+/// 全部映射；加一个类型 = 加一行。
 pub const TABLE: &[MediaType] = &[
     MediaType {
         mime: "image/png",
@@ -87,9 +81,8 @@ pub const FALLBACK_MIME: &str = "application/octet-stream";
 /// 认不出的 mime → 扩展名的兜底。
 pub const FALLBACK_EXT: &str = "bin";
 
-/// 去掉 mime 参数（`image/png; charset=utf-8` → `image/png`）并去空白。
-///
-/// **只认不带参数的形式**：调用方传进来的可能是请求头原值，也可能已经是库里的干净值。
+/// 去掉 mime 参数（`image/png; charset=utf-8` → `image/png`）并去空白；
+/// 调用方传的可能是请求头原值，也可能已是库里的干净值。
 fn mime_without_params(mime: &str) -> &str {
     mime.split(';').next().unwrap_or("").trim()
 }
@@ -114,10 +107,8 @@ pub fn ext_for_mime(mime: &str) -> &'static str {
         .unwrap_or(FALLBACK_EXT)
 }
 
-/// 附件**落盘扩展名**（不含点）：文件名里的后缀优先，否则按 mime，再否则 [`FALLBACK_EXT`]。
-///
-/// 文件名必须**真的带后缀**才算数：没有点（`noext`）或点在开头（`.hidden`）都当"没后缀"，
-/// 回落到 mime，否则名里那串字符会被当成扩展名写进文件名。
+/// 附件落盘扩展名（不含点）：文件名后缀优先，否则按 mime，再否则 [`FALLBACK_EXT`]。
+/// 文件名必须真的带后缀：没有点或点在开头都当没后缀，回落到 mime。
 pub fn ext_for(filename: Option<&str>, mime: &str) -> String {
     if let Some(f) = filename
         && let Some((stem, ext)) = f.rsplit_once('.')
@@ -157,7 +148,7 @@ pub fn note_md_file_name(title: &str, markdown: &str) -> String {
     md_file_name(base)
 }
 
-/// 文件名清洗：去控制字符、把路径/Windows 非法字符换成 `-`、压空白、去首尾点与空格、截 60 字符。
+/// 文件名清洗：去控制字符、把路径 / Windows 非法字符换成 `-`、压空白、去首尾点与空格、截 60 字符。
 fn sanitize_file_stem(name: &str) -> String {
     let mut cleaned = String::new();
     for ch in name.chars() {
@@ -207,7 +198,7 @@ fn sanitize_file_stem(name: &str) -> String {
     out
 }
 
-/// 文件名后缀最大长度与字符集（防 `../../etc/passwd` 之类），只接受纯字母数字、≤5 字符。
+/// 文件名后缀最大长度与字符集（防路径穿越），只接受纯字母数字、≤5 字符。
 pub fn plausible_ext(ext: &str) -> bool {
     !ext.is_empty() && ext.len() <= 5 && ext.chars().all(|c| c.is_ascii_alphanumeric())
 }

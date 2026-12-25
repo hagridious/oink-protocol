@@ -1,8 +1,5 @@
-//! **自动整理（Tidy up）的共享参数与列数算术**：`TidyOptions`、列数选择与页面宽度。
-//!
-//! 完整的放置算法（页头 + 跨列瀑布流 + 宽度吸附）在画布仓
-//! `oink-canvas/domain/src/tidy.rs`，由 UI 与 core 的 MCP `tidy_board` 共用；本模块只放两端
-//! 必须逐字一致的参数与列数/页宽算术（规格 `docs/features/36-auto-layout.md`）。
+//! 自动整理的共享参数与列数算术：`TidyOptions`、列数选择与页面宽度。完整放置算法在
+//! `oink-canvas/domain/src/tidy.rs`（UI 与 core 的 MCP `tidy_board` 共用）；规格 `docs/features/36-auto-layout.md`。
 
 /// 默认列宽（前端；服务端按卡片宽度在 320–400 之间按 10px 选择）。
 pub const COLUMN_W: f64 = 320.0;
@@ -88,7 +85,7 @@ pub fn page_width(columns: usize, opts: &TidyOptions) -> f64 {
 mod tests {
     use super::*;
 
-    /// 服务端 `tidy_board` 与 app 共用这一份列数算法：数值别改（改了服务端排出来的页宽就漂）。
+    /// 服务端 `tidy_board` 与 app 共用这一份列数算法：数值别改（否则服务端页宽会漂）。
     #[test]
     fn choose_columns_follows_the_viewport_band() {
         assert_eq!(choose_columns(&TidyOptions::app(700.0, H_MAX)), 2);

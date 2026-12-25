@@ -1,8 +1,5 @@
-//! RFC 3986 的百分号编码（percent-encoding）**唯一实现**。
-//!
-//! unreserved = `ALPHA / DIGIT / "-" / "." / "_" / "~"`，其余字节编码成**大写**十六进制的 `%XX`
-//! （RFC 3986 §2.1）；UTF-8 先按字节展开，所以多字节字符是逐字节编码。
-//! 所有 URL 拼接与查询串都必须走这里，不要手写 `encodeURIComponent` 的等价物。
+//! RFC 3986 百分号编码的唯一实现：unreserved = `ALPHA / DIGIT / "-" / "." / "_" / "~"`，其余字节编码成
+//! 大写十六进制 `%XX`；UTF-8 逐字节展开。所有 URL 拼接与查询串都必须走这里。
 
 /// RFC 3986 percent-encode：只放行 unreserved 字符集，其余字节编码成大写 `%XX`。
 pub fn percent_encode(s: &str) -> String {

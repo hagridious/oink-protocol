@@ -1,8 +1,5 @@
-//! Tiptap/ProseMirror Markdown codec.
-//!
-//! This is the **only** module that names `tiptap-rusty-markdown`. If the
-//! converter or the editor format changes, replace this adapter (and
-//! `normalize.rs`); call sites use `oink_protocol::rich`.
+//! Tiptap/ProseMirror Markdown codec: the only module naming `tiptap-rusty-markdown`.
+//! Call sites use `oink_protocol::rich`; swapping the converter changes this adapter and `normalize.rs`.
 
 use serde_json::Value;
 use tiptap_rusty_markdown::{
@@ -44,11 +41,9 @@ impl MarkdownCodec for TiptapCodec {
     }
 }
 
-/// Oink card Markdown uses **hard breaks** for a single newline (the same rule as
-/// `oink-canvas/ui/src/markdown.rs` `render_card`). CommonMark's soft break would otherwise collapse a
-/// note's line breaks the moment its Markdown is converted to content. Add the
-/// two-space hard-break marker between adjacent non-empty lines, while leaving
-/// fenced/indented code, tables and thematic breaks alone.
+/// Oink card Markdown uses hard breaks for a single newline (same rule as `oink-canvas/ui/src/markdown.rs`
+/// `render_card`), so CommonMark's soft break would collapse note line breaks. Add the two-space marker
+/// between adjacent non-empty lines, leaving fenced/indented code, tables and thematic breaks alone.
 fn card_markdown(markdown: &str) -> String {
     let lines: Vec<&str> = markdown.split('\n').collect();
     let mut out = String::with_capacity(markdown.len() + lines.len() * 2);
@@ -83,9 +78,8 @@ fn card_markdown(markdown: &str) -> String {
     out
 }
 
-/// A Markdown list item starts a new block; the newline before it is not a soft
-/// break inside the previous item. Keeping it untouched avoids a trailing
-/// `hardBreak` at the end of a converted list item.
+/// A list item starts a new block; the newline before it is not a soft break, and leaving it untouched
+/// avoids a trailing `hardBreak` at the end of a converted list item.
 fn list_marker(line: &str) -> bool {
     let trimmed = line.trim_start();
     if trimmed.starts_with("- ") || trimmed.starts_with("* ") || trimmed.starts_with("+ ") {

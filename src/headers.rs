@@ -1,6 +1,5 @@
-//! 跨端 HTTP 头名（`oinkd`、canvas UI/host、内置 agent 共用）。
-//!
-//! HTTP 头名大小写不敏感；常量用 `HeaderName` 的规范小写，`reqwest` 与 `HeaderMap` 都接受。
+//! 跨端 HTTP 头名（`oinkd`、canvas UI/host、内置 agent 共用）；HTTP 头名大小写不敏感，
+//! 常量用 `HeaderName` 的规范小写。
 
 /// MCP 协议版本（modern 每个 POST 必带；legacy 握手后也带）。
 pub const MCP_PROTOCOL_VERSION: &str = "mcp-protocol-version";

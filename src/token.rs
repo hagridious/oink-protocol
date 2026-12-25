@@ -1,10 +1,9 @@
-//! 本地访问令牌的形状（`oinkd` 生成、`oinkd mcp` stdio 桥读取并校验）。
-//!
-//! `sk-` + 32 位十六进制 = 16 字节 CSPRNG；调用方先把文件内容 trim + 小写再判。
+//! 本地访问令牌的形状（`oinkd` 生成、`oinkd mcp` stdio 桥读取并校验）：`sk-` + 32 位十六进制 =
+//! 16 字节 CSPRNG；调用方先把文件内容 trim + 小写再判。
 
 /// 令牌前缀。
 pub const PREFIX: &str = "sk-";
-/// 前缀后那段的字符数（十六进制 → 熵 = 位数 / 4）。
+/// 前缀后那段的字符数。
 pub const BODY_LEN: usize = 32;
 
 /// 只认一种形状：`sk-` + [`BODY_LEN`] 位十六进制（调用方已归一化成小写）。

@@ -1,7 +1,7 @@
 //! 通用 wire DTO、常量、事件与共享纯函数的门面；各域正文在 `types/*`，这里再导出保持 `types::X` 旧路径。
 
 pub mod agent;
-// **再导出**：拆篇只是把正文挪走、不搬门牌（消费方照旧写 `types::X`）。
+// 拆篇只是把正文挪走、不搬门牌（消费方照旧写 `types::X`）。
 pub use agent::*;
 pub mod annotation;
 pub use annotation::*;
@@ -12,7 +12,7 @@ pub use batch::*;
 pub mod canvas;
 pub use canvas::*;
 pub mod card_data;
-// 卡片 `data` 的对象兜底仍走旧路径 `types::ensure_object`。
+// 卡片 `data` 的对象兜底仍走 `types::ensure_object`。
 pub use card_data::ensure_object;
 pub mod chat;
 pub use chat::*;

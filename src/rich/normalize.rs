@@ -1,8 +1,5 @@
-//! Normalize converter output to the exact Tiptap schema Oink runs.
-//!
-//! The Markdown converter intentionally supports a wider GFM surface than the
-//! card editor (images, horizontal rules). This module maps those to Oink's
-//! schema; task lists are already canonical and are preserved (including nesting).
+//! Normalize converter output to the exact Tiptap schema Oink runs: the converter supports a wider GFM
+//! surface (images, horizontal rules) than the card editor; task lists are already canonical.
 
 use serde_json::{Map, Value, json};
 
@@ -87,8 +84,7 @@ fn normalize_blockquote(mut node: Value) -> Result<Vec<Value>, ContentError> {
 
 fn normalize_list(mut node: Value, kind: &str) -> Result<Vec<Value>, ContentError> {
     if kind == "orderedList" {
-        // Tiptap always serializes the default start as 1; keep the same shape
-        // so server-generated content and `getJSON()` are structurally equal.
+        // Keep Tiptap's default start=1 so server content and `getJSON()` are structurally equal.
         let start = node
             .get("attrs")
             .and_then(|attrs| attrs.get("start"))
@@ -281,8 +277,7 @@ fn normalize_marks(marks: Option<&Value>) -> Result<Option<Vec<Value>>, ContentE
                     out.push(json!({ "type": "link", "attrs": { "href": href } }));
                 }
             }
-            // Oink's schema has no other marks; dropping them is safer than
-            // persisting a mark Tiptap will silently ignore.
+            // Oink's schema has no other marks; drop them rather than persist ones Tiptap ignores.
             _ => {}
         }
     }

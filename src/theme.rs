@@ -1,11 +1,7 @@
-//! 外观主题（theme）的共享契约：文件形状、内置种子、派生规则与校验。
-//!
-//! **每套主题都是 `{data-dir}/themes/<id>.json`，id = 文件名 stem。**
-//! `oink-light` / `oink-dark` 是内置主题（文件缺失时按种子重建），其余一律是用户主题（删文件即删主题）。
-//! 前端只应用服务端返回的有效值；本模块同时编译进 wasm 与 server，所以不碰文件系统。
-//!
-//! 文件只有两块：`skin`（颜色，可派生）与 `geometry`（尺寸，默认固定）。
-//! **写进文件的键 = 钉住；没写的从根派生**（3 结构根 + 4 语义根 + `--text-link`，见 [`resolve`]）。
+//! 外观主题的共享契约：文件形状、内置种子、派生规则与校验。
+//! 每套主题是 `{data-dir}/themes/<id>.json`，id = 文件名 stem；四个内置主题按种子重建，其余是用户主题。
+//! 文件只有 `skin`（颜色，可派生）与 `geometry`（尺寸，默认固定）：写进文件的键 = 钉住，没写的从根派生。
+//! 本模块同时编译进 wasm 与 server，不碰文件系统；详情见 `oink-umbrella/docs/features/33-theme.md`。
 
 use std::collections::BTreeMap;
 
@@ -41,8 +37,7 @@ pub fn builtin_theme_name(id: &str) -> Option<&'static str> {
     }
 }
 
-/// 把 `settings.theme` 归一：空串 / 空白按 Light（**Light 就是默认主题**）。
-/// 非空值原样返回，是不是合法 id 由服务端按 `themes/` 里的文件判断。
+/// 把 `settings.theme` 归一：空串 / 空白按 Light；非空值原样返回，合法性由服务端按 `themes/` 判断。
 pub fn normalize_theme_id(id: &str) -> String {
     match id.trim() {
         "" => LIGHT_THEME_ID.to_string(),
@@ -75,9 +70,7 @@ fn map_of(table: &[(&str, &str)]) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// **内置 Light 的种子**：旧的「公开变量 + 内部 token」两组已合并进同一个命名空间，
-/// 所以这里就是 Light 主题的完整键集。它同时是「所有键的清单」，
-/// 文件里没写的键，要么按派生规则算（[`derive`]），要么回落这里的值（仅限装饰色）。
+/// 内置 Light 的种子，也是完整键集；文件里没写的键按 [`derive`] 算，派生不出的装饰色回落这里。
 pub fn light_seed() -> BTreeMap<String, String> {
     let mut seed = map_of(DEFAULT_VARIABLES);
     seed.extend(map_of(LIGHT_TOKENS));
@@ -86,7 +79,7 @@ pub fn light_seed() -> BTreeMap<String, String> {
     seed
 }
 
-/// **内置 Dark 的种子**：Light 的键集 + Dark 覆盖。
+/// 内置 Dark 的种子：Light 的键集 + Dark 覆盖。
 pub fn dark_seed() -> BTreeMap<String, String> {
     let mut seed = map_of(DEFAULT_VARIABLES);
     for (key, value) in DARK_VARIABLE_OVERRIDES {
@@ -117,8 +110,7 @@ pub fn dark_variables() -> BTreeMap<String, String> {
     dark_seed()
 }
 
-/// **几何键**：尺寸类变量（圆角 / 线宽 / 字号 / 间距）。它们是主题文件里的 `geometry` 块，
-/// 默认值固定、永不参与颜色派生（主题可以显式写，但换 canvas 不会把圆角改掉）。
+/// 几何键（圆角 / 线宽 / 字号 / 间距）：默认值固定，永不参与颜色派生（写进 `geometry` 块）。
 pub fn is_geometry_key(key: &str) -> bool {
     known_key(key)
         && (key == "--system-radius-default"
@@ -146,32 +138,26 @@ fn all_keys() -> impl Iterator<Item = &'static str> {
         .chain(SCALAR_ROOTS.iter().map(|(key, _)| *key))
 }
 
-/// 主题文件首次生成时的完整 JSON（内置主题启动时生成；用户主题不在代码里生成）。
+/// 主题文件首次生成时的完整 JSON（只给内置主题）。
 pub fn seed_json(id: &str) -> String {
     let name = builtin_theme_name(id).unwrap_or(id);
     theme_json_in_order(name, &seed_variables(id))
 }
 
-/// 服务端返回 / 前端消费的完整主题。
-///
-/// `variables` = 补齐后的**全部变量**（含 header 的默认值）；`customized` 才是“主题改过”的键。
+/// 服务端返回 / 前端消费的完整主题：`variables` 是补齐后的全部变量，`customized` 是与 Light 不同的键。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThemePayload {
     pub id: String,
     pub name: String,
     pub variables: BTreeMap<String, String>,
-    /// 与内置默认值**不同**的变量名（按变量排序）；画布当前用 `default_variable` 自行比较覆盖，
-    /// 本字段保留作 wire 字段。缺省/空 = 全部还是内置值；字段是加法的，省略时按空处理。
+    /// 与 Light 默认值不同的变量名（排序）；画布用 `default_variable` 自行比较，本字段保留作 wire 字段。
     #[serde(default)]
     pub customized: Vec<String>,
-    /// 本次读取被忽略的键/值（未知变量、非法值）。只用于 Settings 的提示区；
-    /// 为空时 JSON 里不出现，省略时按空处理。
+    /// 本次读取被忽略的键/值（未知变量、非法值），用于 Settings 提示区；为空时不出现。
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
-    /// 读取失败时的**事实描述**（文件坏了才带）。前端据此在 Settings 上屏，
-    /// 并且**不应用** `variables`（保留上一版有效外观，而不是把失败伪装成"回到默认"）。
-    /// 为空时 JSON 里不出现，省略时按空处理。
+    /// 读取失败时的事实描述（文件坏了才带）：前端上屏并保留上一版有效外观，不应用 `variables`。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<ThemeError>,
 }
@@ -205,23 +191,21 @@ mod meta_tests {
     }
 }
 
-/// **主题读取失败的类型**（features/33）。只用于选文案，不含修复建议。
+/// 主题读取失败的类型；只用于选文案，不含修复建议。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ThemeErrorKind {
-    /// 主题文件读不出来（IO / 超过大小上限 / 不是普通文件 / 生成失败）。
+    /// 文件读不出来（IO / 超过大小上限 / 不是普通文件 / 生成失败）。
     #[default]
     Read,
     /// JSON 语法错误：`line` / `column` / `line_text` 指向出错位置。
     Parse,
-    /// 请求本身失败（服务连不上 / 响应不是 JSON），与文件内容无关。
+    /// 请求失败（服务连不上 / 响应不是 JSON），与文件内容无关。
     Network,
 }
 
-/// **主题文件读取失败的事实描述**：哪一类失败、第几行第几列、哪个变量、那一行原文。
-///
-/// 只陈述事实，不教用户怎么改（docs/contract/ui/wording.md）。服务端的内部细节（IO 错误、路径）只进日志，
-/// 不进这个结构。
+/// 主题文件读取失败的事实描述：只陈述事实，不含修复建议（`oink-canvas/docs/contract/ui/wording.md`）；
+/// 服务端内部细节（IO 错误、路径）只进日志。
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThemeError {
@@ -233,7 +217,7 @@ pub struct ThemeError {
     /// 出错行上能认出的变量名（`--…`）；认不出时为 `None`。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub variable: Option<String>,
-    /// 出错那一行的原文（去掉首尾空白、截断到 120 字符），让用户直接看到是哪个变量。
+    /// 出错那行原文（去首尾空白、截断到 120 字符）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line_text: Option<String>,
 }
@@ -253,7 +237,7 @@ impl ThemeError {
         }
     }
 
-    /// 从 `serde_json` 的语法错误生成：带行/列、出错行原文，以及该行能认出的变量。
+    /// 从 `serde_json` 语法错误生成：行列、出错行原文与该行能认出的变量。
     pub fn parse(error: &serde_json::Error, text: &str) -> Self {
         let line = error.line();
         let column = error.column();
@@ -272,7 +256,7 @@ impl ThemeError {
     }
 }
 
-/// 行原文截断到 120 个字符（按 char 截，不切坏 UTF-8；超长时补一个省略号）。
+/// 行原文截断到 120 个字符（按 char 截，不切坏 UTF-8；超长补省略号）。
 fn truncate_line(line: &str) -> String {
     let mut out: String = line.chars().take(120).collect();
     if line.chars().count() > 120 {
@@ -290,10 +274,8 @@ fn variable_on_line(line: &str) -> Option<String> {
     key.starts_with("--").then(|| key.to_string())
 }
 
-/// **JSON 的排序键**：按"基名"分组，极性后缀跟随基名。
-///
-/// 去掉 `-on-dark` / `-on-light` 后取基名做字母序；同一基名内 无后缀 → on-dark → on-light。
-/// 这样 `--text-title` 和它的两个极性变体相邻，生成文件里同族 token 不会被拆散。
+/// JSON 排序键：按基名分组，`-on-dark` / `-on-light` 跟随基名（无后缀 → on-dark → on-light），
+/// 让同族 token 在生成文件里相邻。
 fn theme_sort_key(key: &str) -> (&str, u8) {
     const SUFFIXES: [(&str, u8); 2] = [("-on-dark", 1), ("-on-light", 2)];
     for (suffix, rank) in SUFFIXES {
@@ -304,12 +286,8 @@ fn theme_sort_key(key: &str) -> (&str, u8) {
     (key, 0)
 }
 
-/// 主题文件的反序列化形状：只有 `name` / `skin` / `geometry` 三个字段。
-///
-/// - `skin`：颜色（可派生）。写了就钉住，没写就从 8 个输入派生（3 个结构根 + 4 个语义根 + `--text-link`）。
-/// - `geometry`：尺寸（圆角 / 线宽 / 字号 / 间距）。默认是固定常量，永不参与颜色派生。
-/// - `deny_unknown_fields`：旧格式（`variables` / `tokens` / `schemaVersion`）会**整份报错**，
-///   而不是静默读成空主题，宁可让 Settings 上屏说文件坏了。
+/// 主题文件形状：只有 `name` / `skin` / `geometry` 三个字段。`deny_unknown_fields` 让旧格式
+/// （`variables` / `tokens` / `schemaVersion`）整份报错，而不是静默读成空主题。
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ThemeFile {
@@ -341,7 +319,7 @@ pub fn is_allowed_variable(key: &str) -> bool {
     is_skin_key(key) || is_geometry_key(key)
 }
 
-/// 写主题 JSON：`skin` / `geometry` 分两块，块内按**基名分组**排序（见 `theme_sort_key`）。
+/// 写主题 JSON：`skin` / `geometry` 分两块，块内按 [`theme_sort_key`] 排序。
 pub fn theme_json_in_order(name: &str, variables: &BTreeMap<String, String>) -> String {
     let mut skin: Vec<(&str, &str)> = Vec::new();
     let mut geometry: Vec<(&str, &str)> = Vec::new();
@@ -388,13 +366,9 @@ pub fn theme_json_in_order(name: &str, variables: &BTreeMap<String, String>) -> 
     out
 }
 
-/// 把主题文件解析成**完整有效值**：内置种子 → 文件里钉住的键 → 缺失键按 [`derive`] 算。
-///
-/// 规则：
-/// - 四个内置主题以各自的种子为底（零漂移）；用户主题从空开始，只认文件里钉住的键。
-/// - 键放错块（几何键写进 `skin`、皮肤键写进 `geometry`）= 忽略 + warning。
-/// - 未知键 / 非法值 = 忽略 + warning（不影响其它键）。
-/// - 派生不出来的键（尚未写规则的装饰色）回落 Light 值 + warning。
+/// 把主题文件解析成完整有效值：内置种子 → 文件里钉住的键 → 缺失键按 [`derive`] 算。
+/// 内置主题以各自种子为底，用户主题从空开始。键放错块 / 未知键 / 非法值 = 忽略 + warning；
+/// 派生不出的装饰色回落 Light 值 + warning。
 pub fn resolve(file: ThemeFile, id: &str) -> (ThemePayload, Vec<String>) {
     let builtin = is_builtin_theme(id);
     let mut resolved = if builtin { seed_variables(id) } else { BTreeMap::new() };
@@ -489,10 +463,8 @@ pub fn resolve(file: ThemeFile, id: &str) -> (ThemePayload, Vec<String>) {
 }
 
 // ───────────────────────── 派生规则 ─────────────────────────
-//
 // 8 个输入：3 个结构根（`--canvas-background` / `--surface-background` / `--text-body`）
-// + 4 个语义根（danger / success / warning / info）+ `--text-link`。其余皮肤键全部从这里推
-// （详见 features/33-theme-variables）。
+// + 4 个语义根（danger / success / warning / info）+ `--text-link`；其余皮肤键都从这里推。
 
 /// 极性相关步长（OKLCH 明度/混合系数）。浅色 / 深色各一列。
 struct Steps {
@@ -557,14 +529,13 @@ fn shadow_color(v: &BTreeMap<String, String>, base_alpha: f64) -> Option<String>
     crate::theme_color::alpha(color, (base_alpha * shadow_strength(v)).min(0.85))
 }
 
-/// **反极性墨色**：要放在深色面上的字（`on_dark = true`）或浅色面上的字。
-/// 与主题自身极性一致时直接用 `--text-body`，否则把明度推到另一端。
+/// 深色面（`on_dark = true`）或浅色面上的字：与主题自身极性一致时用 `--text-body`，否则推到另一端。
 fn ink_on(on_dark: bool, v: &BTreeMap<String, String>) -> Option<String> {
     let ink = ink(v)?;
     if on_dark == theme_dark(v) {
         Some(ink)
     } else {
-        // 反极性墨色要**接近中性**：只搬明度会留下原色相（深蓝 ink → 淡蓝白字）。
+        // 反极性墨色要接近中性：只搬明度会留下原色相。
         let shifted = crate::theme_color::with_lightness(&ink, if on_dark { 0.94 } else { 0.22 })?;
         crate::theme_color::with_chroma(&shifted, 0.15)
     }
@@ -573,7 +544,7 @@ fn ink_on(on_dark: bool, v: &BTreeMap<String, String>) -> Option<String> {
 /// 墨色阶：`role` ∈ title/body/description/caption/placeholder/disabled/keycap/link/danger/success。
 fn text_role(role: &str, on_dark: bool, v: &BTreeMap<String, String>) -> Option<String> {
     let base = ink_on(on_dark, v)?;
-    // 主题自己的表面 = 实际 surface；反极性卡面（不知道用户选了哪块底色）才用黑白近似。
+    // 主题自己的表面 = 实际 surface；反极性卡面才用黑白近似。
     let nominal = if on_dark == theme_dark(v) {
         surface(v)?
     } else if on_dark {
@@ -581,8 +552,7 @@ fn text_role(role: &str, on_dark: bool, v: &BTreeMap<String, String>) -> Option<
     } else {
         "#ffffff".to_string()
     };
-    // 目标对比度按正文实际对比度缩放：深色主题的正文对比度低，文字阶也跟着收敛，
-    // 否则固定目标会把描述/说明压到和正文一样（如 `description == body`）。
+    // 目标对比度按正文实际对比度缩放，否则固定目标会把描述压到和正文一样。
     let body_contrast = crate::theme_color::contrast(&base, &nominal).unwrap_or(0.0);
     let description_target = (body_contrast * 0.72).clamp(3.5, 7.0);
     let caption_target = (body_contrast * 0.55).clamp(2.8, 4.5);
@@ -635,8 +605,7 @@ fn fill_level(level: &str, v: &BTreeMap<String, String>) -> Option<String> {
     mixed(&surface, &ink, p)
 }
 
-/// 反极性填充阶（`--fill-color-*-on-light` / `-on-dark`）：底在 `#fff` / `#000`，
-/// 往该极性下的墨色混。
+/// 反极性填充阶（`--fill-color-*-on-light` / `-on-dark`）：底在 `#fff` / `#000`，往该极性下的墨色混。
 fn fill_level_on(level: &str, on_dark: bool, v: &BTreeMap<String, String>) -> Option<String> {
     let fg = ink_on(on_dark, v)?;
     let base = if on_dark { "#000000" } else { "#ffffff" };
@@ -706,7 +675,7 @@ fn derive(key: &str, v: &BTreeMap<String, String>) -> Option<String> {
     if key == "--text-body" {
         return Some(ink);
     }
-    // 语义根与链接色：没钉住就用 Light 的常量（它们是"品味"，不是结构）。
+    // 语义根与链接色没钉住就用 Light 的常量。
     if key == "--shadow-strength" {
         return Some(if dark { "2.2" } else { "1" }.to_string());
     }
@@ -721,7 +690,7 @@ fn derive(key: &str, v: &BTreeMap<String, String>) -> Option<String> {
         return default_variable(key).map(str::to_string);
     }
     let line_default = || mixed(&surface, &ink, s.line);
-    // 下游一律读 `--border-color-default`：钉住它，菜单/卡片/表格/输入框会一起变。
+    // 下游一律读 `--border-color-default`：钉住它，菜单/卡片/表格/输入框一起变。
     let border = || get(v, "--border-color-default").map(str::to_string);
     match key {
         // ── 表面：默认 = 纸面 ──
@@ -871,7 +840,7 @@ fn derive(key: &str, v: &BTreeMap<String, String>) -> Option<String> {
         "--tooltip-keycap-background" => Some("#71717a".to_string()),
         "--tooltip-keycap-text-color" => Some("#ffffff".to_string()),
 
-        // 批注角标：底色固定品牌蓝，字白；环跟当前表面走，免得在深色卡上断开。
+        // 批注角标：底色固定品牌蓝、字白；环跟当前表面走。
         "--annotation-badge-background" => Some("#2b7fff".to_string()),
         "--annotation-badge-text" => Some("#ffffff".to_string()),
         "--annotation-badge-ring" => Some(surface.clone()),
@@ -1067,7 +1036,7 @@ fn valid_popover_text_size(value: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// 区域文字变量和 board 文字变量允许引用全局文字角色 token。
+/// 区域 / board 文字变量允许引用全局文字角色 token。
 const REGION_TEXT_KEYS: [&str; 6] = [
     "--header-text-color",
     "--sidebar-text-color",
@@ -1084,7 +1053,7 @@ const BOARD_TEXT_KEYS: [&str; 4] = [
     "--board-name-text-color-on-dark",
 ];
 
-/// Table 行列头（ABC / 1234）的两个文字色：常态与选中态。
+/// Table 行列头的两个文字色：常态与选中态。
 const TABLE_LABEL_TEXT_KEYS: [&str; 2] = ["--table-label-font-color", "--table-label-selected-font-color"];
 
 const TEXT_REF_VALUES: [&str; 14] = [
@@ -1109,12 +1078,7 @@ fn is_text_ref(key: &str, value: &str) -> bool {
         && TEXT_REF_VALUES.contains(&value)
 }
 
-/// **极性引用**：文字/填充角色 token 指向自己的 `-on-light` / `-on-dark` 绝对色。
-///
-/// 这是统一模型里的绑定层：`--text-body: var(--text-body-on-light)`（Light 种子）/
-/// `var(--text-body-on-dark)`（Dark 种子），填充同理；
-/// `var(--fill-color-dark)`（固定深色，不参与极性）。只允许同族的变量名，避免把任意
-/// CSS 引用写进主题。
+/// 极性引用：文字 / 填充角色 token 指向同族的 `-on-light` / `-on-dark` 绝对色，只允许同族变量名。
 fn is_polarity_ref(key: &str, value: &str) -> bool {
     let polar = |prefix: &str| value.starts_with(prefix) && value.ends_with(')') && value.matches("var(").count() == 1;
     if key.starts_with("--text-") {
@@ -1132,9 +1096,7 @@ fn is_annotation_ref(key: &str, value: &str) -> bool {
 }
 
 /// 主题颜色只接受 hex / rgb；区域 / board / Table 行列头文字变量额外允许 `var(--text-*)` 引用。
-///
-/// 收窄格式的理由：`palette::prefers_light_text` 只解析 hex/rgb，header/sidebar
-/// 的自动反色依赖它。允许 hsl/oklch/命名色会让“深色底判不出来”。
+/// 不收 hsl/oklch/命名色：`palette::prefers_light_text` 只解析 hex/rgb，自动反色依赖它。
 fn valid_theme_color(key: &str, value: &str) -> bool {
     if is_text_ref(key, value) || is_polarity_ref(key, value) || is_annotation_ref(key, value) {
         return true;

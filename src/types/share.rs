@@ -1,8 +1,6 @@
-//! 分享 / 导入的标量 wire 信封与请求体。
-//!
-//! 预览里的 `cards` / `boards` / `groups` 由两端各自的**视图记录**填充（core 用 `View*Record`，
-//! canvas 用 `Card` / `Board` / `Group`），所以这三个字段做成泛型；标量字段、限额、跳过计数与
-//! 告警码在两端只有这一份定义。导出/导入策略与容器格式留 core / `oink-share`。
+//! 分享 / 导入的标量 wire 信封与请求体。预览里的 `cards` / `boards` / `groups` 由两端各自的
+//! 视图记录填充（core 用 `View*Record`，canvas 用 `Card` / `Board` / `Group`），故做成泛型；
+//! 导出/导入策略与容器格式留 core / `oink-share`。
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -41,7 +39,7 @@ pub struct ShareWarning {
     pub detail: Option<String>,
 }
 
-/// `GET /api/collections/{id}/share/preview` 的响应（**不产生文件**）。
+/// `GET /api/collections/{id}/share/preview` 的响应（不产生文件）。
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(
     rename_all = "camelCase",
@@ -94,7 +92,7 @@ pub struct ImportBoardMeta {
 }
 
 impl ImportBoardMeta {
-    /// 与 `Board::grid()` / `CanvasGrid::resolve` 同一条规则：权威 `gridStyle`，缺省回退老布尔键。
+    /// 与 `Board::grid()` / `CanvasGrid::resolve` 同规则：权威 `gridStyle`，缺省回退老布尔键。
     pub fn grid(&self) -> CanvasGrid {
         CanvasGrid::resolve(self.grid_style.as_deref(), self.show_dot_grid)
     }
@@ -162,7 +160,7 @@ pub struct ImportCommit {
     pub parent_id: Option<String>,
 }
 
-/// 确认导入的响应（报告；`boards` / `groups` 为新增计数，旧客户端忽略即可）。
+/// 确认导入的响应；`boards` / `groups` 为新增计数，旧客户端忽略即可。
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ImportReport {

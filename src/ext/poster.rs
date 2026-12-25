@@ -1,6 +1,5 @@
-//! Host-owned `auto` poster: what an extension card shows when no plugin is running.
-//! `svg` is pure; the poster cache key is built from its inputs. `model(&Card, …)` needs the
-//! canvas view model and lives in `oink-canvas` (`oink-canvas/ui/src/ext/poster.rs`).
+//! Host-owned `auto` poster: what an extension card shows when no plugin is running. `svg` is pure;
+//! `model(&Card, …)` needs the canvas view model and lives in `oink-canvas/ui/src/ext/poster.rs`.
 
 use serde_json::Value;
 
@@ -24,13 +23,13 @@ const KIND_BASELINE: f64 = PAD + KIND_SIZE;
 const TITLE_BASELINE: f64 = KIND_BASELINE + 21.0;
 const LINES_BASELINE: f64 = TITLE_BASELINE + 22.0;
 const LINE_GAP: f64 = 18.0;
-/// SVG text is drawn outside the page font stack; this is the fallback when the theme has none.
+/// SVG text is drawn outside the page font stack; fallback when the theme has none.
 const FALLBACK_FONT: &str = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 
 pub const PNG_MIME: &str = "image/png";
 pub const SVG_MIME: &str = "image/svg+xml";
 
-/// Poster tier; also the `level` segment of the cache key. `capture` is produced by canvas capture.
+/// Poster tier; also the `level` segment of the cache key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PosterLevel {
     Auto,
@@ -85,11 +84,10 @@ pub fn mime_of(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
-/// The card-type facts the poster needs, independent of how the host stores them.
+/// The card-type facts the poster needs, independent of storage.
 pub struct PosterSource<'a> {
-    /// Card type name: heading fallback and the kind label.
     pub type_name: &'a str,
-    /// Payload path of the title field (`payload.<key>`), when the card type declares one.
+    /// Payload path of the title field (`payload.<key>`).
     pub title_path: Option<&'a str>,
     pub schema: Option<&'a Value>,
     pub ui: Option<&'a Ui>,
@@ -118,7 +116,7 @@ pub struct PosterTheme {
 }
 
 impl PosterTheme {
-    /// Read the bundle produced by `oink-canvas/ui/src/extensions.rs` `theme_bundle`; `None` when a colour is missing.
+    /// Read the bundle from `oink-canvas/ui/src/extensions.rs` `theme_bundle`; `None` when a colour is missing.
     pub fn from_bundle(bundle: &Value) -> Option<Self> {
         let read = |key: &str| {
             bundle

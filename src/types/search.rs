@@ -4,11 +4,9 @@ use serde::{Deserialize, Serialize};
 
 use super::CardKind;
 
-/// 全局搜索**一条卡片命中**（`GET /api/search`，features/24-search.md）。
-///
-/// **只带面板要显示的东西**：`title` 取命中字段里最有标题感的（link/video 的 title、file 的 fileName、note 的 title），取不到才退化成 `snippet`；`snippet` 是围绕命中位置截出的一小段原文（按字符截，**主行已包含它时为 `None`**）。
-///
-/// `matchAt` / `matchLen` = 关键词在 **`title`** 里的字符区间（只给**首个**命中；主行不含关键词时 `matchAt = 0` 且该区间不等于关键词，面板据此不高亮）。`snippetAt` / `snippetLen` 同理，但区间在 **`snippet`** 里、与主行无关。
+/// 全局搜索一条卡片命中（`GET /api/search`）。只带面板要显示的东西：`title` 取命中字段里最有标题感的
+/// （link/video 的 title、file 的 fileName、note 的 title），取不到才退化成 `snippet`；`snippet` 是围绕命中位置的原文。
+/// `matchAt` / `matchLen` = 关键词在 `title` 里的字符区间（只给首个命中）；`snippetAt` / `snippetLen` 区间在 `snippet` 里。
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchCardHit {
@@ -25,7 +23,7 @@ pub struct SearchCardHit {
     pub snippet_len: usize,
 }
 
-/// 全局搜索**一块画板的命中分组**（面板下半部每个条目 = 一块板，板下面列它命中的卡；group 是独立实体，不混进 `SearchCardHit`）。
+/// 全局搜索一块画板的命中分组（每个条目 = 一块板，下面列命中的卡）。
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchGroupHit {
@@ -35,24 +33,24 @@ pub struct SearchGroupHit {
     pub match_len: usize,
 }
 
-/// `path` = 这块板在导航栏面包屑里的可读路径（`["Home", "工作"]`，含自己），由服务端按 `parent_id` 链拼好，前端不做层级查询（客户端只有扁平列表）。
-/// `icon` / `color` = 画板自己的封面与底色（`boards.icon` / `boards.color` **原样搬运**）；`childBoards` = 这块板下**活的**子画板数。见 `features/24-search.md`「外观」。
+/// `path` = 面包屑可读路径（含自己），服务端按 `parent_id` 链拼好；`icon` / `color` 是 `boards.icon` / `boards.color` 原样搬运；
+/// `childBoards` = 活的子画板数。
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchBoardGroup {
     pub board_id: String,
     pub name: String,
     pub path: Vec<String>,
-    /// 画板封面（`boards.icon` 原样；`None` = 默认灰块）
+    /// 画板封面（`boards.icon` 原样；`None` = 默认灰块）。
     #[serde(default)]
     pub icon: Option<String>,
-    /// 画板图标底色 token（`boards.color` 原样；`None` = 默认灰）
+    /// 画板图标底色 token（`boards.color` 原样；`None` = 默认灰）。
     #[serde(default)]
     pub color: Option<String>,
-    /// 这块板下活的子画板数（分组元信息行「N boards」）
+    /// 活的子画板数（分组元信息行「N boards」）。
     #[serde(default)]
     pub child_boards: usize,
-    /// **板名本身**命中了关键词（面板把"板名命中、板内无卡命中"的板也列出来）。
+    /// 板名本身命中了关键词（板名命中、板内无卡命中的板也列出）。
     pub name_hit: bool,
     pub cards: Vec<SearchCardHit>,
     /// 这块板上命中的分组（标题匹配）。
@@ -60,17 +58,16 @@ pub struct SearchBoardGroup {
     pub groups: Vec<SearchGroupHit>,
 }
 
-/// 搜索关键词的长度上限（**按字符**）。
-///
-/// **单一来源**：服务端按它截断后**原样回显** `query`，前端拿回显跟输入框比对，才知道"这包结果是不是当前这次搜索的"（`oink-canvas/ui/src/search.rs` 的 `fresh`）；两边口径不一致时超长查询的 `query` 永远对不上 → 面板一片空白。放在本 crate 因为前端 wasm 也够得着。
+/// 搜索关键词长度上限（按字符）。单一来源：服务端按它截断后原样回显 `query`，前端拿回显跟输入框比对
+/// （`oink-canvas/ui/src/search.rs` 的 `fresh`）；两边口径不一致时超长查询会对不上。
 pub const SEARCH_QUERY_MAX: usize = 200;
 
-/// 关键词按**字符**截到 [`SEARCH_QUERY_MAX`]，**服务端与前端共用的唯一实现**（byte 截断会把 UTF-8 切坏）。
+/// 关键词按字符截到 [`SEARCH_QUERY_MAX`]（byte 截断会把 UTF-8 切坏）。
 pub fn truncate_query(query: &str) -> String {
     query.chars().take(SEARCH_QUERY_MAX).collect()
 }
 
-/// `totalHits` = **能展示的命中条数**（板名命中的板不计入、只在 `data` 技术字段里出现关键词的卡也不计入）；超过搜索侧的上限时它就是那个上限值，并由 `truncated` 表明"还有更多"，面板据此提示用户把关键词写精确一点。
+/// `totalHits` = 能展示的命中条数（板名命中的板与只在 `data` 技术字段命中的卡不计入）；超过上限时由 `truncated` 表明还有更多。
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchResponse {

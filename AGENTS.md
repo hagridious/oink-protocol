@@ -6,9 +6,12 @@ Oink 的 wire 契约与纯函数库。客户端（CLI、canvas UI、MCP）与服
 
 ## 边界
 
-- 纯共享层：不依赖 I/O / DB / HTTP 框架 / Leptos / Tauri；wasm 与 native 都必须能编译（`state::default_data_dir` 读进程环境变量是唯一例外）。边界、内容分层与外部规范 owner 见 [`docs/index.md`](docs/index.md)。
-- **跨端 wire 形状只在本仓定义**：消费方 import，不另写同名本地 struct；改 wire 形状 = 契约变更，只加不减（规则见 [`docs/wire-contract.md`](docs/wire-contract.md)）。不放服务端策略与 UI 渲染；`theme` / `palette` 的 token、CSS 值与 class 名是共享展示契约，不是渲染实现。
-- `tests/fixtures/` 只放本仓自有最小测试输入；不抄其他仓的 CSS、布局/主题配置或整份 fixtures，跨仓一致性由 owner 仓的测试/闸门校验本仓纯函数。
+- 纯共享层：不依赖 I/O / DB / HTTP 框架 / Leptos / Tauri；wasm 与 native 都必须能编译
+  （`state::default_data_dir` 读进程环境变量是唯一例外）。内容分层与外部规范 owner 见 [`docs/index.md`](docs/index.md)。
+- **跨端 wire 形状只在本仓定义**：消费方 import，不另写同名本地 struct；改 wire 形状 = 契约变更，只加不减
+  （规则见 [`docs/wire-contract.md`](docs/wire-contract.md)）。不放服务端策略与 UI 渲染；
+  `theme` / `palette` 的 token、CSS 值与 class 名是共享展示契约，不是渲染实现。
+- `tests/fixtures/` 只放本仓自有最小测试输入；不抄其他仓的 CSS、布局/主题配置或整份 fixtures。
 
 ## 命令
 
@@ -16,15 +19,12 @@ Oink 的 wire 契约与纯函数库。客户端（CLI、canvas UI、MCP）与服
 cargo test
 cargo check --target wasm32-unknown-unknown
 bash ../oink-umbrella/scripts/check-clippy.sh --native
+node scripts/check-docs.mjs
+node scripts/check-boundaries.mjs
 ```
 
 格式以 umbrella 的 `rustfmt.toml` 为准（上面的脚本会传 `--config-path`）；直接 `cargo fmt --check` 会用默认宽度而误报。
-
-## 文档
-
-- `docs/index.md`：模块范围、消费者、版本策略。
-- `docs/wire-contract.md`：wire 兼容规则。
-- `README.md`：仓库定位与命令。
+`check-boundaries` 检查无 I/O/DB/HTTP/Leptos/Tauri 依赖；本地必跑，CI 的 `gates` 任务也会跑。
 
 ## 纪律
 
@@ -41,20 +41,10 @@ bash ../oink-umbrella/scripts/check-clippy.sh --native
 
 ## 跨仓入口
 
-本文件只写本仓边界；跨仓事实不复述。需要产品规格、原则、契约归属、跨仓闸门或历史时，按 [`oink-umbrella/AGENTS.md`](https://github.com/hagridious/oink-umbrella/blob/main/AGENTS.md) 的「从子仓开工」与「去哪找什么」回查（本地 `../oink-umbrella/AGENTS.md`）。
+本文件只写本仓边界；跨仓事实不复述。需要产品规格、原则、契约归属、跨仓闸门或历史时，按
+[`oink-umbrella/AGENTS.md`](https://github.com/hagridious/oink-umbrella/blob/main/AGENTS.md) 回查（本地 `../oink-umbrella/AGENTS.md`）。
 
 ## 记忆
 
 - 搜索：`oink-memory search "<query>" --scope oink-protocol`。
 - scope 用 `oink-protocol/src/<path>`；决定/坑/被否方案写 memory，当前契约写本仓 docs。
-
-## 闸门
-
-```bash
-node scripts/check-docs.mjs
-node scripts/check-boundaries.mjs
-```
-
-## 边界闸门
-
-`scripts/check-boundaries` 检查无 I/O/DB/HTTP/Leptos/Tauri 依赖；本地必跑，CI 的 `gates` 任务也会跑。

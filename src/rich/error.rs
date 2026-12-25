@@ -1,21 +1,13 @@
-//! Errors from the Markdown/content boundary.
-//!
-//! These are deliberately independent of any converter crate or MCP error shape;
-//! call sites decide whether to surface a tool error or a banner.
+//! Errors from the Markdown/content boundary, independent of any converter crate or MCP error shape.
 
 use std::fmt;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ContentError {
-    /// Markdown could not be parsed or produced an unusable document.
     InvalidMarkdown(String),
-    /// The stored `content` envelope is missing/malformed.
     InvalidContent(String),
-    /// The envelope names a format this build does not implement.
     UnsupportedFormat(String),
-    /// A node/attribute outside the canonical schema was produced.
     UnsupportedNode(String),
-    /// Conversion itself failed (serialization, schema, ...).
     Conversion(String),
 }
 

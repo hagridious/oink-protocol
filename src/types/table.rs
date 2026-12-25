@@ -1,21 +1,14 @@
-//! **Table 卡的数据层**（`cards.kind = "table"`，规格 `docs/features/30-card-table.md`）。
-//!
-//! 三层都是对象：`columns[]` / `rows[].cells[]` / `cell`。这样未来列类型、行高、公式、
-//! 格式、图表视图都能加在已有对象里，不必改数组形状。`version` 是数据语义版本：
-//!
-//! - 已知键（`width` / `cells` / `value` / `type` / `align` / `color` / `version`）按本模块校验；
-//! - **未知键原样保留**在 `extra` 里（旧客户端不会因为读不懂公式/格式而把字段写掉）；
-//! - 更高版本整体只读（调用侧判断 [`supports_version`]），避免旧客户端按旧语义改写新表。
-//!
-//! 所有行列标签（A/B/C、1/2/3）都**由索引生成**，不进数据；单元格默认
-//! `type=auto` / `align=left` / `color=white`，首行灰底只是创建时的 `color="gray"`。
+//! Table 卡的数据层（`cards.kind = "table"`，规格 `docs/features/30-card-table.md`）。
+//! `columns[]` / `rows[].cells[]` / `cell` 三层都是对象，未来字段加在对象里而不改数组形状。
+//! 已知键按本模块校验；未知键原样保留在 `extra`（旧客户端不会把读不懂的字段写掉）；
+//! 更高版本整体只读（[`supports_version`]）。行列标签由索引生成，不进数据。
 
 use serde_json::{Map, Value, json};
 
 /// 图表视图配置（`table.data.chart`，规格 `docs/features/31-table-chart-view.md`）。
 /// 纯数据、无 DOM；渲染在 `oink-canvas/ui/src/chart.rs`。**不 `pub use`**，调用点写 `table::chart::…`。
 pub mod chart;
-/// CSV 导入（RFC 4180 的宽容解析）；导出函数 [`to_csv`] 仍在父模块。
+/// CSV 导入（RFC 4180 的宽容解析）；导出函数 [`to_csv`] 在父模块。
 pub mod csv;
 
 /// 当前支持的 Table 数据语义版本。
@@ -25,7 +18,7 @@ pub const TABLE_DATA_VERSION: u32 = 1;
 pub const DEFAULT_ROWS: usize = 4;
 pub const DEFAULT_COLS: usize = 3;
 
-/// 上限：100 行 × 20 列（规格）。超出的写入拒绝，读取侧按上限收敛。
+/// 写入超限拒绝，读取侧按上限收敛。
 pub const MAX_ROWS: usize = 100;
 pub const MAX_COLS: usize = 20;
 
@@ -40,26 +33,25 @@ pub const MAX_DATA_BYTES: usize = 512 * 1024;
 
 /// 默认列宽 / 行高（内容盒，px）。
 pub const DEFAULT_COL_W: f64 = 100.0;
-/// 拖动列宽 / MCP set_column_width 的上下限（40..=1000，与 write_table 的工具描述一致）。
+/// 拖动列宽 / MCP set_column_width 的上下限（与 write_table 工具描述一致）。
 pub const MIN_COL_W: f64 = 40.0;
 pub const MAX_COL_W: f64 = 1000.0;
-/// 单行单元格的行高（内容盒，px）。
+/// 单行单元格行高（内容盒，px）。
 pub const CELL_H: f64 = 24.0;
-/// 单元格里每多一行文本增加的高度（`text-sm leading-none` 的行盒，px）。
+/// 每多一行文本增加的高度（`text-sm leading-none` 行盒，px）。
 pub const CELL_LINE_H: f64 = 12.0;
 
-/// ABC/1234 标签的宽/高与标签到卡片之间的间距（px）。
-/// 标签在卡外，不占卡宽；这两个值只给导出包围盒/外扩口径用。
+/// 标签宽 / 标签到卡片间距（px）；标签在卡外不占卡宽，只供导出包围盒口径。
 pub const LABEL_W: f64 = 20.0;
 pub const LABEL_GAP: f64 = 10.0;
 
 /// 默认 3 列的卡宽（= Σ列宽 = 300，不取整）。
 pub const DEFAULT_TABLE_W: f64 = 300.0;
 
-/// 首行默认底色 token（只是创建时的 `cell.color` 初值）。
+/// 首行创建时的初值。
 pub const HEADER_COLOR: &str = "gray";
 
-/// 单元格类型。未知值读取时回落 `Auto`。
+/// 未知值读取时回落 `Auto`。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CellType {
     #[default]
@@ -67,8 +59,7 @@ pub enum CellType {
     Number,
     Text,
     Date,
-    /// **百分比**：值存比例（`0.25` = 25%），显示/编辑按百分数换算。
-    /// 见 `docs/features/31-table-chart-view.md`「百分比单元格」。
+    /// 百分比：值存比例（`0.25` = 25%），显示/编辑按百分数换算。
     Percent,
 }
 
@@ -94,9 +85,8 @@ impl CellType {
         }
     }
 
-    /// 当前内容能否原样归到这种类型：Auto/Text 永远可以；Number/Percent 只收空串或
-    /// 完整有限数（Percent 还接受带 `%` 的数字，供类型切换时换算）；Date 只收空串或
-    /// 合法 `YYYY-MM-DD`。侧栏 Cell Type 用它把不可用的项置灰。
+    /// 当前内容能否归到这种类型（侧栏 Cell Type 据此置灰）：Auto/Text 永远可以；Number 只收空串或有限数；
+    /// Percent 另收带 `%` 的数字；Date 只收空串或合法 `YYYY-MM-DD`。
     pub fn accepts_value(self, value: &str) -> bool {
         match self {
             Self::Auto | Self::Text => true,
@@ -119,7 +109,7 @@ impl CellType {
     }
 }
 
-/// 单元格水平对齐。未知值读取时回落 `Left`。
+/// 未知值读取时回落 `Left`。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Align {
     #[default]
@@ -186,11 +176,11 @@ pub struct Table {
     pub version: u32,
     pub columns: Vec<Column>,
     pub rows: Vec<Row>,
-    /// 表格标题；空串 = 还没写标题（title 区域仍可打开，先显示 placeholder）。
+    /// 空串 = 还没写标题（title 区域仍可打开，先显示 placeholder）。
     pub title: String,
-    /// 标题区域是否显示。缺省 true：新表默认显示，老表缺键也显示（与 group 一致）。
+    /// 标题区域是否显示；缺省 true（老表缺键也显示）。
     pub show_title: bool,
-    /// 图表视图配置；`None` = 这张表从没配置过图表（仍是表格视图）。
+    /// `None` = 从没配置过图表。
     pub chart: Option<chart::ChartView>,
     pub extra: Map<String, Value>,
 }
@@ -201,7 +191,7 @@ impl Default for Table {
     }
 }
 
-/// 空表：1×1、白底。用于读路径兜底；新建走 [`default_table`]（4×3 + 灰首行）。
+/// 读路径兜底的空表（1×1、白底）；新建走 [`default_table`]。
 pub fn empty_table() -> Table {
     Table {
         version: TABLE_DATA_VERSION,
@@ -217,7 +207,7 @@ pub fn empty_table() -> Table {
     }
 }
 
-/// 新建表的默认数据：4 行 × 3 列，首行灰底，其余白底。
+/// 新建表：4 行 × 3 列，首行灰底，其余白底。
 pub fn default_table() -> Table {
     let mut rows = Vec::with_capacity(DEFAULT_ROWS);
     for r in 0..DEFAULT_ROWS {
@@ -238,16 +228,14 @@ pub fn default_table() -> Table {
         columns: (0..DEFAULT_COLS).map(|_| Column::default()).collect(),
         rows,
         title: String::new(),
-        // 默认显示标题带（与 group 一致）；读路径缺 `showTitle` 也按 true。
+        // 默认显示标题带；读路径缺 `showTitle` 也按 true。
         show_title: true,
         chart: None,
         extra: Map::new(),
     }
 }
 
-/// 新建表的默认展示状态：`showTitle=true`（标题带默认显示，与 group 一致）。
-///
-/// 读取路径 `from_value` 缺 `showTitle` 也按 true；这里仍显式写一次，让新建卡片的数据自解释。
+/// 新建表显式写 `showTitle=true`（读取路径缺键也按 true），让新建卡片的数据自解释。
 pub fn fill_new_table_defaults(data: &mut Value) {
     let Some(obj) = data.as_object_mut() else { return };
     if !obj.contains_key("showTitle") {
@@ -255,14 +243,13 @@ pub fn fill_new_table_defaults(data: &mut Value) {
     }
 }
 
-/// 当前版本是否支持这份数据（更高版本整体只读）。
+/// 更高版本整体只读。
 pub fn supports_version(version: u32) -> bool {
     version <= TABLE_DATA_VERSION
 }
 
-/// 从卡片 `data` 宽容地读出表格：缺字段补默认，多余单元格按列数收敛，未知键保留。
-///
-/// 完全空的 `data`（老卡 / 手写 API）按默认 4×3 表渲染；已有行则至少保留 1×1。
+/// 从卡片 `data` 宽容读出表格：缺字段补默认，多余单元格按列数收敛，未知键保留。
+/// 完全空的 `data` 按默认 4×3 表渲染；已有行则至少保留 1×1。
 pub fn from_value(value: &Value) -> Table {
     let Some(root) = value.as_object() else {
         return default_table();
@@ -292,8 +279,7 @@ pub fn from_value(value: &Value) -> Table {
     let show_title = root.get("showTitle").and_then(Value::as_bool).unwrap_or(true);
     let chart = root.get("chart").and_then(chart::ChartView::from_value);
 
-    // 完全空（没有 columns 也没有 rows）：新卡/老数据都按默认表看，避免空壳。
-    // **version 照原样保留**：更高版本的只读判断不能被默认表吞掉。
+    // 空表按默认表看；version 照原样保留，免得吞掉更高版本的只读判断。
     if columns.is_empty() && rows.is_empty() {
         let mut t = default_table();
         t.version = version;
@@ -323,7 +309,7 @@ pub fn from_value(value: &Value) -> Table {
     }
 
     let mut extra = extras(root, &["version", "columns", "rows", "title", "showTitle", "chart"]);
-    // 已退役的卡面视口尺寸：读到时丢弃，下一次保存不再写回。
+    // 已退役的卡面视口尺寸：读到时丢弃。
     extra.remove("tableWidth");
     extra.remove("tableHeight");
     Table {
@@ -337,9 +323,8 @@ pub fn from_value(value: &Value) -> Table {
     }
 }
 
-/// 写回卡片 `data`：已知键 + 保留的未知键。`showTitle` **始终显式写**：
-/// 缺键的读取口径是 `true`，隐藏态若不写 `false`，一次整表保存就会把标题带又打开。
-/// 其余默认值省略。
+/// 写回卡片 `data`：已知键 + 保留的未知键。`showTitle` 始终显式写（缺键读取按 true，隐藏态不写 false
+/// 会被一次整表保存重新打开）；其余默认值省略。
 pub fn to_value(table: &Table) -> Value {
     let mut root = table.extra.clone();
     root.insert("version".to_string(), json!(table.version));
@@ -460,11 +445,8 @@ pub fn parse_number(raw: &str) -> Option<f64> {
     raw.trim().parse::<f64>().ok().filter(|v| v.is_finite())
 }
 
-/// 单元格的数值（Percent 返回存储比例 `0.25`）；非数字返回 `None`。
-///
-/// **尊重 Cell Type**：显式 Text / Date 即使内容长得像数字也不算数值；Number / Percent
-/// 按各自语义解析，Auto 只在整串是数字时算数值。图表系列取数走这里，避免把用户明确标成
-/// Text 的 `"123"` 当成销售额。
+/// 单元格数值（Percent 返回存储比例 `0.25`）；非数字返回 `None`。尊重 Cell Type：
+/// 显式 Text / Date 不算数值，Auto 只在整串是数字时算；图表系列取数走这里。
 pub fn numeric_value(cell: &Cell) -> Option<f64> {
     match cell.cell_type {
         CellType::Text | CellType::Date => None,
@@ -473,7 +455,6 @@ pub fn numeric_value(cell: &Cell) -> Option<f64> {
 }
 
 /// 进编辑时的控件类型：显式 Date，或 auto 识别出 ISO 日期的格，弹日历；其余是文本 input。
-/// 卡片单击/回车进入编辑共用这一处判断。
 pub fn edit_type(cell: &Cell) -> CellType {
     if cell.cell_type == CellType::Auto && crate::types::due::is_iso_date(&cell.value) {
         CellType::Date
@@ -482,7 +463,7 @@ pub fn edit_type(cell: &Cell) -> CellType {
     }
 }
 
-/// 单元格显示文本：Date 用本地短日期；Percent 把比例显示成 `25%`；其余原样。
+/// Date 用本地短日期；Percent 把比例显示成 `25%`；其余原样。
 pub fn display_value(cell: &Cell) -> String {
     match cell.cell_type {
         CellType::Date => {
@@ -499,13 +480,13 @@ pub fn display_value(cell: &Cell) -> String {
     }
 }
 
-/// 双击列右缘的宽度口径：文字宽 + 单元格 chrome（1px 左边框 + 左右各 4px 内边距），
-/// clamp 40..1000，**向上取整**到 10px 倍数。空列由调用方处理（不调用本函数）。
+/// 双击列右缘的宽度口径：文字宽 + 单元格 chrome（1px 左边框 + 左右各 4px 内边距），clamp 40..1000，
+/// 向上取整到 10px 倍数。空列由调用方处理。
 #[cfg(any(target_arch = "wasm32", test))]
 pub fn fit_col_width(text_width: f64) -> f64 {
     const CELL_CHROME: f64 = 9.0;
     let needed = (text_width + CELL_CHROME).clamp(MIN_COL_W, MAX_COL_W);
-    // 减 1e-6 只吃掉浮点误差，真实的 0.01px 超出仍然进下一档（严格向上取整）。
+    // 减 1e-6 只吃浮点误差，真实超出仍进下一档。
     (((needed - 1e-6) / crate::geometry::GRID).ceil() * crate::geometry::GRID).clamp(MIN_COL_W, MAX_COL_W)
 }
 
@@ -519,8 +500,7 @@ pub fn edit_text(cell: &Cell) -> String {
     cell.value.clone()
 }
 
-/// 编辑提交：Percent 把用户输入的百分数换回比例（`25` → `0.25`）。
-/// 文本类单元格保留换行（Option/Alt+Enter），数值类只取单行。
+/// 编辑提交：Percent 把百分数换回比例（`25` → `0.25`）；文本类保留换行，数值类只取单行。
 pub fn commit_text(cell_type: CellType, text: &str) -> String {
     let clean = if matches!(cell_type, CellType::Auto | CellType::Text) {
         sanitize_cell_value(text)
@@ -535,11 +515,8 @@ pub fn commit_text(cell_type: CellType, text: &str) -> String {
     clean
 }
 
-/// 切换单元格类型，并做 Percent 的数值换算：
-/// - 切到 Percent：现有数字按「百分数」解释（`25` → `0.25`；`25%` → `0.25`）；
-/// - 从 Percent 切走：比例还原成百分数（`0.25` → `25`），用户看到的量级不变。
-///
-/// 返回是否真的改了（Cell Type 面板据此决定要不要保存）。
+/// 切换单元格类型并做 Percent 换算：切到 Percent 把现有数字当百分数（`25` → `0.25`）；
+/// 切走时把比例还原成百分数（`0.25` → `25`）。返回是否真的改了。
 pub fn set_cell_type(cell: &mut Cell, to: CellType) -> bool {
     let from = cell.cell_type;
     if from == to {
@@ -573,7 +550,7 @@ pub fn format_percent_ratio(ratio: f64) -> String {
     format!("{}%", format_trim(ratio * 100.0, 2))
 }
 
-/// 比例 → 存储字符串（去掉无意义的尾随 0；最多 6 位，避免浮点尾巴）。
+/// 比例 → 存储字符串（去尾随 0；最多 6 位，避免浮点尾巴）。
 fn format_ratio(ratio: f64) -> String {
     format_trim(ratio, 6)
 }
@@ -595,7 +572,7 @@ pub fn format_trim(value: f64, places: usize) -> String {
     if text == "-0" { "0".to_string() } else { text }
 }
 
-/// 取走已知键之外的所有键（未知键保留，计入体积上限）。
+/// 已知键之外的所有键（未知键保留，计入体积上限）。
 fn extras(obj: &Map<String, Value>, known: &[&str]) -> Map<String, Value> {
     obj.iter()
         .filter(|(k, _)| !known.contains(&k.as_str()))
@@ -603,8 +580,8 @@ fn extras(obj: &Map<String, Value>, known: &[&str]) -> Map<String, Value> {
         .collect()
 }
 
-/// 单元格值：保留用户主动输入的换行（Option/Alt+Enter），制表符折成空格。
-/// 外围空白（含首尾换行）去掉，内部空行保留；长度按 Unicode scalar 截到上限。
+/// 保留用户主动输入的换行（Option/Alt+Enter），制表符折成空格；外围空白去掉，内部空行保留，
+/// 长度按 Unicode scalar 截到上限。
 pub fn sanitize_cell_value(raw: &str) -> String {
     let normalized = raw.replace("\r\n", "\n").replace(['\r', '\t'], " ");
     let mut out = normalized.trim().to_string();
@@ -614,7 +591,7 @@ pub fn sanitize_cell_value(raw: &str) -> String {
     out
 }
 
-/// 单行上下文（TSV 导入/导出、单行提交）：换行/制表符折成空格。
+/// 单行上下文（TSV 导入/导出、单行提交）：换行 / 制表符折成空格。
 pub fn sanitize_value(raw: &str) -> String {
     sanitize_cell_value(&raw.replace(['\r', '\n'], " "))
 }
@@ -651,17 +628,14 @@ pub fn row_label(index: usize) -> String {
     (index + 1).to_string()
 }
 
-/// 卡宽 = 各列宽之和；ABC/1234 标签在卡片外部，不参与卡宽。
+/// 卡宽 = 各列宽之和；标签在卡片外部，不参与卡宽。
 pub fn card_width(table: &Table) -> f64 {
     let cols: f64 = table.columns.iter().map(|c| c.width).sum();
     cols.max(1.0)
 }
 
-/// **从原始 `data` 直接算卡宽**（只读 `columns[].width`，不克隆 rows/cells）。
-///
-/// `CardView` 每张 Table 卡每次 cards 变化都要 width；走 [`from_value`] 会把整张表
-/// （最多 100×20 单元格）反序列化一遍。这里按与 `column_from_value` 相同的默认/钳制口径
-/// 只求和列宽；列缺失时回落到默认表宽。
+/// 从原始 `data` 直接算卡宽（只读 `columns[].width`，不克隆 rows/cells），避免每次 cards 变化
+/// 都走 [`from_value`] 反序列化整张表；口径与 `column_from_value` 一致，列缺失回落默认表宽。
 pub fn card_width_from_value(data: &Value) -> f64 {
     let cols = data.get("columns").and_then(Value::as_array);
     let widest = data
@@ -692,13 +666,9 @@ pub fn card_width_from_value(data: &Value) -> f64 {
         .max(1.0)
 }
 
-/// **把整表列宽按比例缩/放到目标卡宽**（Tidy 用；返回每一列的新 width）。
-///
-/// 卡宽 = Σ 列宽；Tidy 不能只写 `cards.w`（Table 的 `CardView` 读列宽和）。
-/// - 目标必须在 `n*MIN_COL_W ..= n*MAX_COL_W` 内，否则返回 `None`（不猜）。
-/// - 每列先按比例 `round` 到 10px、clamp，再把差额从最后一列向前按 10px 分配；
-///   分不下去（列数 × 40 已经大于目标）→ `None`。
-/// - `columns` 少于行最宽格 → `None`（缺的列没有 width 可写）。
+/// 把整表列宽按比例缩/放到目标卡宽（Tidy 用）：卡宽 = Σ 列宽，Tidy 不能只写 `cards.w`。
+/// 目标不在 `n*MIN_COL_W..=n*MAX_COL_W` 内、`columns` 少于行最宽格或差额分不下去时返回 `None`；
+/// 每列先按比例 round 到 10px 并 clamp，再把差额从最后一列向前按 10px 分配。
 pub fn scale_columns_to_width(data: &Value, target: f64) -> Option<Vec<f64>> {
     if !(target.is_finite() && target > 0.0) {
         return None;
@@ -766,7 +736,7 @@ pub fn scale_columns_to_width(data: &Value, target: f64) -> Option<Vec<f64>> {
     (diff.abs() <= 1e-6).then_some(next)
 }
 
-/// 判断整表是否满足写入约束。`Err` 是给服务端/客户端的可读原因，不静默改数据。
+/// 整表写入约束；`Err` 是可读原因，不静默改数据。
 pub fn validate(table: &Table) -> Result<(), String> {
     if table.title.chars().count() > MAX_TITLE_CHARS {
         return Err(format!("the table title is longer than {MAX_TITLE_CHARS} characters"));
@@ -828,7 +798,7 @@ pub fn insert_column(table: &mut Table, at: usize) -> bool {
     }
     let at = at.min(table.columns.len());
     table.columns.insert(at, Column::default());
-    // 新列的第 1 行与首行同色（默认 gray）；其余新格保持白色。
+    // 新列第 1 行与首行同色（默认 gray），其余白格。
     let header_color = table
         .rows
         .first()
@@ -884,12 +854,8 @@ pub fn move_column(table: &mut Table, from: usize, to: usize) -> bool {
     true
 }
 
-/// 整表 CSV（含首行；RFC 4180）。
-///
-/// - 值取**存储值**（与 TSV 同一口径）：百分比是 `0.25`、日期是原字符串，不带显示格式；
-/// - 字段含 `,` / `"` / CR / LF 时用双引号包住，内部的 `"` 翻倍；
-/// - 行间用 **CRLF**（Excel 友好），最后一行不带换行；
-/// - **不带 BOM**：BOM 是下载层的编码约定（Windows Excel 需要），纯函数只产出文本。
+/// 整表 CSV（含首行；RFC 4180）：取存储值（百分比是 `0.25`、日期是原字符串），必要时加双引号，
+/// 行间 CRLF、末行不带换行、不带 BOM（BOM 归下载层）。
 pub fn to_csv(table: &Table) -> String {
     table
         .rows
@@ -905,7 +871,7 @@ pub fn to_csv(table: &Table) -> String {
         .join("\r\n")
 }
 
-/// CSV 字段转义：只在必要时加引号（RFC 4180）。
+/// 只在必要时加引号（RFC 4180）。
 fn csv_field(raw: &str) -> String {
     if raw.contains([',', '"', '\r', '\n']) {
         format!("\"{}\"", raw.replace('"', "\"\""))
@@ -914,7 +880,7 @@ fn csv_field(raw: &str) -> String {
     }
 }
 
-/// 整表 TSV（不含行列标签）。换行在 TSV 里没有表示，导出时折成空格。
+/// 整表 TSV（不含行列标签）；换行折成空格。
 pub fn to_tsv(table: &Table) -> String {
     table
         .rows
@@ -930,7 +896,7 @@ pub fn to_tsv(table: &Table) -> String {
         .join("\n")
 }
 
-/// 解析外部 TSV：空文本 = 无内容；行尾换行忽略；每行按 Tab 切。
+/// 解析外部 TSV：空行忽略；每行按 Tab 切。
 pub fn parse_tsv(text: &str) -> Vec<Vec<String>> {
     text.lines()
         .filter(|line| !line.is_empty())
@@ -938,9 +904,7 @@ pub fn parse_tsv(text: &str) -> Vec<Vec<String>> {
         .collect()
 }
 
-/// 把 TSV 矩形块写进表（从 `(row,col)` 开始），按需扩表；返回是否改动。
-///
-/// 超出上限的部分裁掉，不扩到上限之外。单格样式保持原值，只改 `value`。
+/// 把 TSV 矩形块写进表（从 `(row,col)` 开始），按需扩表、超上限裁掉；只改 `value`，单格样式保持原值。
 pub fn paste_tsv(table: &mut Table, row: usize, col: usize, block: &[Vec<String>]) -> bool {
     if block.is_empty() || row >= table.rows.len() || col >= table.columns.len() {
         return false;
@@ -975,7 +939,7 @@ pub fn paste_tsv(table: &mut Table, row: usize, col: usize, block: &[Vec<String>
     changed
 }
 
-/// 单元格背景色 class：token 走卡片色表，自定义 hex 走 inline style（调用方另拼 `custom_bg_style`）。
+/// 单元格背景色：token 走卡片色表，自定义 hex 走 inline style（调用方另拼 `custom_bg_style`）。
 pub fn cell_is_dark(cell: &Cell) -> bool {
     crate::palette::is_dark_card(&cell.color)
 }

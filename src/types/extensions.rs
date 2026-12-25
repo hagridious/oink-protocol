@@ -1,7 +1,5 @@
-//! `/api/extensions` 的 **API 投影**（wire），不是 `catalog.json` / `oink.ext/1` 的规范 schema。
-//!
-//! 规范、权限与 runtime 契约 owner 是 `oink-extensions`；拉取/验签/安装/回滚/settings/fetch 策略在 core；
-//! 这里只放 core 与 canvas 逐字解析的响应/请求形状。`RuntimeManifest` 来自 [`crate::ext::model`]。
+//! `/api/extensions` 的 API 投影（wire），不是 `catalog.json` / `oink.ext/1` 的规范 schema。
+//! 规范 owner 是 `oink-extensions`，策略在 core；这里只放 core 与 canvas 逐字解析的请求/响应形状。
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -29,7 +27,7 @@ pub struct ExtensionsPayload {
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ExtCatalogView {
-    /// `ready` / `error` / `missing`（见 [`CATALOG_STATE_READY`] 等）。
+    /// `ready` / `error` / `missing`。
     pub state: String,
     pub source: Option<String>,
     pub checked_at: Option<i64>,
@@ -72,7 +70,7 @@ pub struct ExtCatalogVersion {
     pub needs_host: bool,
 }
 
-/// 已安装扩展的投影（`ExtensionsPayload.catalog.installed`）。
+/// 已安装扩展的投影。
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ExtInstalledItem {

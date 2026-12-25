@@ -1,19 +1,16 @@
 //! 卡片 kind（内置 + 有界驻留的扩展 kind）与扩展卡 `data` 信封的形状校验。
-//!
-//! `CardKind::ALL` / 名称映射是跨端唯一清单；扩展 kind 的形状与 `data` 信封以 `oink.ext/1` 规范为准。
+//! `CardKind::ALL` / 名称映射是跨端唯一清单；扩展 kind 与 `data` 信封以 `oink.ext/1` 规范为准。
 
 use serde::{Deserialize, Serialize};
 
 impl CardKind {
-    /// **URL 类卡**：只有 `link`，`data.url` 就是"这张卡指向哪里"。
+    /// URL 类卡：只有 `link`，`data.url` 就是「这张卡指向哪里」。
     pub fn is_url_card(self) -> bool {
         self == CardKind::Link
     }
 
-    /// 只有这两种 kind 的 `data.assetId` 指向 `assets/` 里的真实文件（读它的是画布的 `card_asset_id`）。
-    ///
-    /// **刻意写成 `match` 而不是 `matches!` 通配套子**：加新 kind 时编译器会因不穷尽而提醒你
-    /// 想一遍"它有附件吗"（与同文件的 `as_str` / `from_name` 同一手法）。
+    /// 只有这两种 kind 的 `data.assetId` 指向 `assets/` 里的真实文件（画布的 `card_asset_id` 读它）。
+    /// 写成 `match` 而非通配：加新 kind 时编译器会提醒你确认它有没有附件。
     pub fn carries_asset(self) -> bool {
         match self {
             CardKind::Image | CardKind::File => true,
@@ -27,24 +24,22 @@ pub enum CardKind {
     Note,
     Image,
     Link,
-    /// Word/Excel 文件卡片：data = {"assetId", "fileName", "ext"}，
-    /// 字节以真实文件存放 assets/，卡片只显示图标 + 文件名。
+    /// 文件卡片：data = {"assetId", "fileName", "ext"}；字节是 assets/ 里的真实文件，卡面只显示图标 + 文件名。
     File,
-    /// 画笔手绘卡片：data = {"w", "h", "strokes"}，w/h 为绘制区
-    /// 逻辑尺寸（世界坐标），strokes 为矢量笔迹数组（[{color,width,points}]），
-    /// **字节不入库**（矢量 JSON 存 cards.data，与 note 的 text 同级，见 docs/contract/data/storage.md）。
+    /// 画笔手绘卡片：data = {"w", "h", "strokes"}（世界坐标逻辑尺寸 + 矢量笔迹数组），字节不入库，
+    /// 存 cards.data（见 `oink-core/docs/contract/data/storage.md`）。
     Draw,
-    /// 表格卡片（features/30-card-table.md）：二维表格，data = {"version","columns","rows"}。
-    /// 行列标签由索引生成、不入库；可作 group 成员（只读）、不承载附件、没有卡面底色。
+    /// 表格卡片：data = {"version","columns","rows"}；行列标签由索引生成、不入库；可作 group 成员（只读）、
+    /// 不承载附件、没有卡面底色。
     Table,
-    /// **扩展卡**：`ext:<扩展 id>:<卡片类型 id>`。字符串有界驻留，`CardKind` 保持 `Copy`；
-    /// 写入路径由 [`ext_kind_parts`] 限形，读库用 [`CardKind::from_db`] 保留坏值（超限归一为 [`INVALID_KIND`]）。
+    /// 扩展卡：`ext:<扩展 id>:<卡片类型 id>`；字符串有界驻留，`CardKind` 保持 `Copy`。
+    /// 写入路径由 [`ext_kind_parts`] 限形，读库用 [`CardKind::from_db`] 保留坏值（超限归一到 [`INVALID_KIND`]）。
     Ext(&'static str),
 }
 
 impl CardKind {
-    /// **内置 kind**（扩展 kind 不在 `ALL`）。顺序 = 统计与设置页的展示顺序；加内置 kind 时
-    /// 改这里 + `as_str` / `from_name`（两者是 `match`），`src/types/tests.rs` 钉住 serde 名一致。
+    /// 内置 kind（扩展 kind 不在 `ALL`），顺序 = 统计与设置页展示顺序；加内置 kind 时改这里 +
+    /// `as_str` / `from_name`，`src/types/tests.rs` 钉住 serde 名一致。
     pub const ALL: [CardKind; 6] = [
         CardKind::Note,
         CardKind::Image,
@@ -66,8 +61,8 @@ impl CardKind {
         }
     }
 
-    /// 字符串名 → kind（与 [`CardKind::as_str`] 互逆）。只认内置 kind 与合法 `ext:<id>:<type>`；
-    /// 读库/反序列化用 [`CardKind::from_db`]（保留坏值；超限归一见 [`INVALID_KIND`]）。不叫 `from_str`：避免 `should_implement_trait`。
+    /// 字符串名 → kind（与 [`CardKind::as_str`] 互逆），只认内置 kind 与合法 `ext:<id>:<type>`。
+    /// 不叫 `from_str` 以避免 `should_implement_trait`。
     pub fn from_name(s: &str) -> Option<Self> {
         match s {
             "note" => Some(CardKind::Note),
@@ -80,26 +75,20 @@ impl CardKind {
         }
     }
 
-    /// **读库/反序列化用**：内置 kind 原样，其它字符串保留成 [`CardKind::Ext`]（不降级成 note）；
-    /// 只有超过驻留长度/池上限的值归一为 [`INVALID_KIND`]，避免任意字符串在进程内无限驻留。
+    /// 读库 / 反序列化用：内置 kind 原样，其它保留成 [`CardKind::Ext`]（不降级成 note）；
+    /// 超过驻留长度 / 池上限的值归一为 [`INVALID_KIND`]。
     pub fn from_db(raw: &str) -> Self {
         CardKind::from_name(raw).unwrap_or_else(|| CardKind::Ext(intern_kind(raw)))
     }
 
-    /// 是不是扩展卡（[`CardKind::Ext`]）。
+    /// 是不是扩展卡。
     pub fn is_ext(&self) -> bool {
         matches!(self, CardKind::Ext(_))
     }
 
-    /// **可作 Group 成员的 kind 白名单**（见 `docs/features/14-card-group.md`「组内成员」）。
-    ///
-    /// **Table 可以入组，但在组内是只读的**：单元格选择、编辑、行列拖动、列宽拖动与图表配置都
-    /// 关掉（hover 仍生效，由 `oink-canvas/ui/src/cards/mod.rs` 的 `GroupMemberScope` 传给 `TableCard`；侧栏 Table 工具也随
-    /// 组内选中态隐藏）。扩展卡可以入组：M1 用占位行，M2 由 manifest 的 `groupRow` 决定形态。
-    ///
-    /// **刻意写成白名单而非"排除几个 kind"**：加新 kind 时"能不能入组"必须是明确决定，
-    /// 黑名单会让它**自动可入组**而组内又没有它的渲染形态（落成匿名空行）；组内渲染由
-    /// `GroupView` 的 `render_card` 分派，加 kind 时要确认成员行里有可读形态。
+    /// 可作 Group 成员的 kind 白名单（`oink-umbrella/docs/features/14-card-group.md`）。
+    /// Table 可入组但组内只读（`oink-canvas/ui/src/cards/mod.rs` 的 `GroupMemberScope`）；扩展卡可入组，
+    /// 形态由 manifest 的 `groupRow` 决定。写成白名单而非黑名单：加新 kind 时能否入组必须是明确决定。
     pub fn can_join_group(&self) -> bool {
         matches!(
             self,
@@ -114,8 +103,8 @@ impl CardKind {
     }
 }
 
-/// `ext:<扩展 id>:<卡片类型 id>` → `(id, type)`；形状不合规返回 `None`。
-/// 规则 = `oink.ext/1` 的反 DNS id + `[a-z][a-z0-9-]{0,31}`；写入路径用它挡住随手拼的字符串。
+/// `ext:<扩展 id>:<卡片类型 id>` → `(id, type)`；规则 = `oink.ext/1` 的反 DNS id +
+/// `[a-z][a-z0-9-]{0,31}`，形状不合规返回 `None`。
 pub fn is_extension_id(raw: &str) -> bool {
     if raw.len() > 64 {
         return false;
@@ -217,7 +206,7 @@ impl<'de> Deserialize<'de> for CardKind {
 pub const EXT_DATA_FORMAT: u64 = 1;
 pub const EXT_MAX_PAYLOAD_BYTES: usize = 256 * 1024;
 pub const EXT_MAX_DATA_BYTES: usize = 512 * 1024;
-/// `data.search` 的上限（宿主保存时派生；`docs/contract/data/storage.md`「扩展卡 data 信封」）：≤4 条、每条 ≤200 字符（按字符，不是字节）。
+/// `data.search` 上限（宿主保存时派生）：≤4 条、每条 ≤200 字符（按字符，不是字节）。
 pub const EXT_SEARCH_MAX_ENTRIES: usize = 4;
 pub const EXT_SEARCH_MAX_CHARS: usize = 200;
 

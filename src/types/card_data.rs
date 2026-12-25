@@ -1,13 +1,6 @@
-//! **每种 kind 的 `data` 认哪些键**（契约 = `docs/contract/data/storage.md` 的 kind·data 表）。
-//!
-//! 这张表只回答"这个 kind 的 `data` 长什么样"：`/ops` 的 update 经 canvas domain 用
-//! [`unknown_key_vs_current`] 挡住"写一个没人读的键"；create / update / batch / `PATCH /api/items/{id}`
-//! 不按它校验键名，写错的键会原样落库、前端不渲染。
-//!
-//! **只挡键名，不挡值的类型**：值的形状校验（URL 只收 https、组成员 id 必须存在、表格结构）
-//! 各自有更近的判据，见 `oink-core/src/server/capabilities/tools/` 的 `mcp_tools/common.rs` 与 `schema.rs`。
-//! `source` / `runId` 是落库时由 `oink-canvas/domain/src/lib.rs` 的 `stamp` 补的框架键，`discoverId` 是「发现」拖入时
-//! 客户端补的来源键：都不算模型输入，也不该因为一次更新被拒。
+//! 每种 kind 的 `data` 认哪些键（契约 = `oink-core/docs/contract/data/storage.md` 的 kind·data 表）。
+//! 只挡键名不挡值的类型：值的形状校验各自有更近的判据（`oink-core/src/server/capabilities/tools/` 的
+//! `mcp_tools/common.rs` 与 `schema.rs`）。`source` / `runId` / `discoverId` 是落库时补的来源键，不当模型输入拒绝。
 
 use serde_json::Value;
 
@@ -33,23 +26,17 @@ pub fn allowed_keys(kind: CardKind) -> &'static [&'static str] {
             "fetchError",
         ],
         K::File => &["assetId", "fileName", "ext"],
-        // Table 的结构写入走独立的 `create_table` / `write_table`，但写核心仍会看到整份
-        // `table` 载荷（`version` 与 `extras` 一起落库）；这里认的是"库里 data 的形状"，
-        // 不是"模型能通过 create_items 传什么"。
+        // Table 写入走独立的 `create_table` / `write_table`；这里认的是库里 data 的形状。
         K::Table => &["version", "columns", "rows", "title", "showTitle", "collapsed", "chart"],
-        // Draw 的笔迹是几何数据，创建入口不收；但画笔画完保存时走的是 update/`/ops`。
+        // Draw 的笔迹是几何数据，创建入口不收；画完保存走 update/`/ops`。
         K::Draw => &["w", "h", "strokes"],
-        // 扩展卡的 `data` 是信封；payload 内部由扩展自己的 schema 决定（M2），这里不列。
+        // 扩展卡的 `data` 是信封；payload 内部由扩展自己的 schema 决定，这里不列。
         K::Ext(_) => &["format", "payload", "meta"],
     }
 }
 
-/// **更新**用的判据：只挡"这次引入/改动的、这个 kind 不认识的键"。
-/// 由 `/ops` 的 update 经 canvas domain 调用；create / update / batch / PATCH 不走这里。
-///
-/// - `null` 放行（RFC 7386 的删键，删掉历史遗留键是修复而不是破坏）；
-/// - 与当前值**完全相同**的键放行：老数据里可能已经有历史坏键（例如用 `{text}` 建的 table），
-///   一次改名不该因此整张卡都存不进去；只有真的写入一个新值才拒。
+/// 更新用的判据：只挡「这次引入/改动的、这个 kind 不认识的键」，由 `/ops` 的 update 经 canvas domain 调用。
+/// `null` 放行（RFC 7386 删键）；与当前值完全相同的键放行（老数据里的历史坏键不该让整张卡存不进去）。
 pub fn unknown_key_vs_current(kind: CardKind, patch: &Value, current: &Value) -> Option<String> {
     if matches!(kind, CardKind::Ext(_)) {
         return None;
@@ -77,9 +64,8 @@ pub fn unknown_key_vs_current(kind: CardKind, patch: &Value, current: &Value) ->
     None
 }
 
-/// 把卡片的 `data` 当**对象**可变借用：不是对象就先换成空对象（`data` 契约恒为对象）。
-///
-/// `oink-canvas/ui/src/store/note.rs` 的 `save_note_content` 与 `oink-canvas/ui/src/store/card.rs` 的 `save_card_fields` 共用这一份，别在别处再写 `is_object()` 兜底 + `unwrap()`；这里的 `expect` 紧跟刚做的归一，逻辑上不可达。
+/// 把卡片的 `data` 当对象可变借用：不是对象就先换成空对象（`data` 契约恒为对象）。
+/// `oink-canvas/ui/src/store/note.rs` 的 `save_note_content` 与 `oink-canvas/ui/src/store/card.rs` 的 `save_card_fields` 共用。
 pub fn ensure_object(data: &mut serde_json::Value) -> &mut serde_json::Map<String, serde_json::Value> {
     if !data.is_object() {
         *data = serde_json::Value::Object(serde_json::Map::new());
@@ -111,7 +97,7 @@ mod tests {
             ),
             None
         );
-        // note 的 title 是可选元数据；showTitle/collapsed 仍不是这个 kind 的键。
+        // note 的 title 是可选元数据；showTitle/collapsed 不是这个 kind 的键。
         assert_eq!(
             unknown_key_vs_current(CardKind::Note, &json!({ "title": "t" }), &current),
             None
@@ -130,7 +116,7 @@ mod tests {
             unknown_key_vs_current(CardKind::Note, &json!({ "text": "x" }), &current),
             None
         );
-        // null 放行；与当前值相同的旧键放行；改成一个新值才拒。
+        // null 放行；与当前值相同的旧键放行；改成新值才拒。
         assert_eq!(
             unknown_key_vs_current(CardKind::Note, &json!({ "legacy": null }), &json!({"legacy": 1})),
             None

@@ -1,10 +1,9 @@
-//! API 错误信封与通用 / 领域错误码（常量即 wire 字符串，只写一次）。
-//!
-//! 扩展端点错误码是 `oink-extensions/docs/runtime.md §8.1` 的 Rust 镜像；消费方按常量匹配。
+//! API 错误信封与通用 / 领域错误码：常量即 wire 字符串，只在这里写一次。
+//! 扩展端点错误码是 `oink-extensions/docs/runtime.md §8.1` 的 Rust 镜像；`///` 说明会进 `docs/generated/error-codes.md`。
 
 use serde::{Deserialize, Serialize};
 
-/// 统一 API 错误信封 `{"error":{"code","message"}}`（`oinkd`、canvas host 共用）。
+/// 统一 API 错误信封（`oinkd`、canvas host 共用）。
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct ApiErrorEnvelope {
     pub error: ApiErrorBody,
@@ -19,9 +18,7 @@ pub struct ApiErrorBody {
     pub message: String,
 }
 
-/// **通用 REST 错误码**（`{"error":{"code"}}`）：HTTP 语义与跨端点复用的资产 / 抓取 / 品牌码。
-///
-/// 领域码（分享、MCP 工具、聊天、ops、扩展）住各自模块；消费方按常量匹配，不复制字面量。
+/// 通用 REST 错误码：HTTP 语义与跨端点复用的资产 / 抓取 / 品牌码；领域码住各自模块。
 pub mod api_error {
     /// 400：请求形状 / 参数不合法。
     pub const BAD_REQUEST: &str = "BAD_REQUEST";
@@ -67,8 +64,7 @@ pub mod api_error {
     pub const INTERNAL: &str = "INTERNAL";
 }
 
-/// 分享 / 导入的**错误码**（`{"error":{"code","message"}}` 的 `code`）：服务端产生、前端判定，**同一批字符串只能在这里写一次**。
-/// 两端各写一份时改一边不会报错，只会静默退化成「通用失败」文案，或让"超限"失去可操作的解释。
+/// 分享 / 导入错误码：服务端产生、前端判定，同一批字符串只在这里写一次。
 pub mod share_error {
     /// 画板不存在 / 在回收站
     pub use super::api_error::NOT_FOUND;
@@ -96,7 +92,7 @@ pub mod share_error {
     pub const LINK_REJECTED: &str = "SHARE_LINK_REJECTED";
 }
 
-/// **导出预览的告警码**（`ShareWarning.code`）：不阻断导出，只给用户提示。
+/// 导出预览的告警码（`ShareWarning.code`）：不阻断导出，只给用户提示。
 pub mod share_warning {
     /// 合计接近上限（`near_limit_bytes`）。
     pub const NEAR_LIMIT: &str = "NEAR_LIMIT";
@@ -108,10 +104,8 @@ pub mod share_warning {
     pub const TEXT_TOO_LARGE: &str = "TEXT_TOO_LARGE";
 }
 
-/// **扩展宿主端点错误码**（`/api/extensions/*` 的 `ExtErrorEnvelope.error.code`）。
-///
-/// 规范/运行时的权威清单在 `oink-extensions/docs/runtime.md §8.1`；本模块是 Rust 镜像，
-/// core 扩展层与测试引用这里的常量。扩展 `kit.errorText` 的客户端标准码不在此列。
+/// 扩展宿主端点错误码（`/api/extensions/*` 的 `ExtErrorEnvelope.error.code`）。
+/// 规范权威在 `oink-extensions/docs/runtime.md §8.1`；其中不含 `kit.errorText` 的客户端标准码。
 pub mod ext_error {
     /// 扩展未安装 / id 未知。
     pub const UNKNOWN_EXTENSION: &str = "UNKNOWN_EXTENSION";
@@ -177,9 +171,8 @@ pub mod ext_error {
     pub const UNSUPPORTED_MEDIA_TYPE: &str = "UNSUPPORTED_MEDIA_TYPE";
 }
 
-/// **MCP 工具执行错误**的 `code`（`tools/call` 结果里 `structuredContent.error.code`）：**协议错误**走 JSON-RPC error，**执行错误**走 `isError: true` 的 result（MCP 规范「Error Handling」）。
-///
-/// 与 [`share_error`] 同理：这批串模型会读到、要能据此自纠，**只能在这里写一次**（闸门 `check-id-namespaces` 会挡下散落的字面量）。
+/// MCP 工具执行错误的 `code`（`structuredContent.error.code`）：协议错误走 JSON-RPC error，执行错误走
+/// `isError: true` 的 result。模型会读到并据此自纠，只能在这里写一次（`check-id-namespaces` 挡散落字面量）。
 pub mod tool_error {
     /// 一次调用影响的卡片数超过上限（规格 `features/25`：默认 100），模型据此自己拆小
     pub const LIMIT_EXCEEDED: &str = "AGENT_LIMIT_EXCEEDED";
@@ -222,9 +215,7 @@ pub mod tool_error {
     /// **没有可执行动作的界面**（没有页面订阅事件流）：动作必须由 UI 里的插件执行。
     pub const UI_UNAVAILABLE: &str = "UI_UNAVAILABLE";
 
-    /// **全部工具错误码**（给 `tools/list` 的 `outputSchema` 当 `enum`、给自检当清单用）。顺序 = 文档顺序；
-    /// **新增码时必须同时加进来**（`oink-core/src/server/transport/mcp/tests/spec.rs` 校验工具 schema 的枚举来自本清单、清单无重复）。
-    /// 只放**引用**不放字面量：错误码的字符串仍然只在本模块出现一次（闸门 `check-id-namespaces`）。
+    /// 全部工具错误码（`tools/list` 的 `outputSchema` 用）；新增码必须同时加进来，只放引用不放字面量。
     pub const ALL: [&str; 18] = [
         LIMIT_EXCEEDED,
         NO_BOARD,
@@ -247,9 +238,7 @@ pub mod tool_error {
     ];
 }
 
-/// **`/ops` 端点层**的错误码（写核心自己的码在 `oink-core/src/server/canvas_adapter.rs` 的 `ApplyError::code()`）。
-///
-/// 与 [`share_error`] / [`tool_error`] 同理：这些串前端/模型会读到，**只能在这里写一次**。
+/// `/ops` 端点层的错误码；写核心自己的码在 `oink-core/src/server/canvas_adapter.rs` 的 `ApplyError::code()`。
 pub mod ops_error {
     /// **同一个 `Idempotency-Key` 用在内容不同的请求上**：IETF 草案
     /// [draft-ietf-httpapi-idempotency-key-header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)
@@ -263,10 +252,7 @@ pub mod ops_error {
     pub const GROUP_EXISTS: &str = "GROUP_EXISTS";
 }
 
-/// **对话框失败的短码**（前端按它决定"要不要给设置页的链接"）。
-///
-/// 与 `share_error` / `tool_error` 同一口径：字符串常量集中在这里，闸门 `check-id-namespaces`
-/// 会把散落的字面量挡下来。
+/// 对话框失败的短码（前端按它决定要不要给设置页的链接）；常量集中在这里。
 pub mod chat_error {
     /// 模型连接没配好（缺地址/模型/密钥）→ 前端给"去设置"的入口。
     pub const NOT_CONFIGURED: &str = "NOT_CONFIGURED";
@@ -305,7 +291,7 @@ pub mod chat_error {
     ];
 }
 
-/// **联系人批注**的错误码（`CONTACT_*`）：目标联系人不能接收新批注。
+/// 联系人批注的错误码：目标联系人不能接收新批注。
 pub mod contact_error {
     /// 归档联系人不能接收新批注。
     pub const ARCHIVED: &str = "CONTACT_ARCHIVED";
@@ -313,19 +299,19 @@ pub mod contact_error {
     pub const NOT_PERSON: &str = "CONTACT_NOT_PERSON";
 }
 
-/// **品牌图标库**的错误码（`BRAND_*`）。
+/// 品牌图标库的错误码。
 pub mod brand_error {
     /// 图标库源不可用（tgz 缺失 / 损坏）。
     pub const SOURCE_UNAVAILABLE: &str = "BRAND_SOURCE_UNAVAILABLE";
 }
 
-/// **Discover** 的错误码（`DISCOVER_*`）。
+/// Discover 的错误码。
 pub mod discover_error {
     /// 内容源从未成功取过且本地无缓存。
     pub const NO_CACHE: &str = "DISCOVER_NO_CACHE";
 }
 
-/// **链接元数据抓取**的错误码。
+/// 链接元数据抓取的错误码。
 pub mod link_error {
     /// 取不到标题 / 描述（B 站专用路径）。
     pub const NO_META: &str = "NO_META";

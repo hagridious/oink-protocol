@@ -1,7 +1,5 @@
-//! Card-level policies for the Markdown/content boundary.
-//!
-//! The codec in the parent module knows nothing about card kinds; these helpers
-//! are the one place that decides which card keys receive canonical content.
+//! Card-level policies for the Markdown/content boundary: the one place deciding which card keys
+//! receive canonical content.
 
 use serde_json::Value;
 
@@ -46,8 +44,7 @@ fn has_task_marker(markdown: &str) -> bool {
     false
 }
 
-/// Old note without `content`: fill it from `text` on read when the text has a GFM task list.
-/// The fill is derived, not persisted; other legacy Markdown stays on the fallback renderer.
+/// Old note without `content`: fill from `text` on read when it has a GFM task list (derived, not persisted).
 pub fn note_hydrate_read(data: &mut Value) {
     if crate::types::rich::tiptap_value_from_data(data).is_some() {
         return;
@@ -66,8 +63,7 @@ pub fn note_hydrate_read(data: &mut Value) {
     }
 }
 
-/// A note being created: if it has no `content`, derive one from `text`.
-/// An empty note gets an empty document so every created note starts canonical.
+/// A note being created: derive `content` from `text`; an empty note gets an empty document.
 pub fn note_create(data: &mut Value) -> Result<(), ContentError> {
     if let Some(content) = data.get("content") {
         ensure_content(content)?;
@@ -101,9 +97,8 @@ pub fn note_create(data: &mut Value) -> Result<(), ContentError> {
     Ok(())
 }
 
-/// A note patch: Markdown-only writes replace `content`; content-only writes
-/// regenerate the Markdown cache. Writing both is the caller's explicit pairing
-/// and is left untouched after both shapes are checked.
+/// A note patch: Markdown-only writes replace `content`; content-only writes regenerate the Markdown cache;
+/// writing both is the caller's explicit pairing and is left untouched after both shapes are checked.
 pub fn note_patch(patch: &mut Value) -> Result<(), ContentError> {
     let object = patch
         .as_object_mut()

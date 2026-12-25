@@ -1,12 +1,7 @@
-//! **主题颜色数学**（features/33）：hex/rgb 解析、OKLCH 混合、明度调整、对比度判定。
-//!
-//! 只服务主题派生：`src/theme.rs` 用它在**读取主题时**把种子算成最终 CSS 值，
-//! 所以输出永远是 `#rrggbb` / `rgba(...)`，**不要求浏览器支持相对颜色语法**。
-//!
-//! 为什么是 OKLCH：同色相下改明度/色度是线性的，浅色与深色主题用同一组系数就能对齐；
-//! sRGB 混合会在中间色相上发灰。
-//! 解析只认 `#rgb` / `#rrggbb` / `rgb()` / `rgba()`，其余（`var(--…)`、命名色）返回 `None`，
-//! 调用方据此跳过而不是猜。
+//! 主题颜色数学：hex/rgb 解析、OKLCH 混合、明度调整、对比度判定。只服务主题派生：`src/theme.rs`
+//! 在读取主题时用它把种子算成最终 CSS 值，输出永远是 `#rrggbb` / `rgba(...)`，不依赖浏览器相对颜色语法。
+//! OKLCH 下同色相改明度/色度是线性的，浅色与深色主题用同一组系数即可对齐。
+//! 解析只认 `#rgb` / `#rrggbb` / `rgb()` / `rgba()`，其余返回 `None`，调用方据此跳过而不是猜。
 
 /// CSS 颜色 → sRGB 三元组（0..=1）。解析不了返回 `None`。
 pub fn parse(css: &str) -> Option<[f64; 3]> {
@@ -163,19 +158,19 @@ pub fn mix(a: &str, b: &str, p: f64) -> Option<String> {
     Some(to_hex(from_oklch(out)))
 }
 
-/// 把颜色的 OKLCH 明度平移 `delta`（负值变暗），色相与色度不变。
+/// OKLCH 明度平移 `delta`（负值变暗），色相与色度不变。
 pub fn shift_lightness(css: &str, delta: f64) -> Option<String> {
     let [l, c, h] = to_oklch(parse(css)?);
     Some(to_hex(from_oklch([(l + delta).clamp(0.0, 1.0), c, h])))
 }
 
-/// 把颜色的 OKLCH 明度直接设为 `l`。
+/// OKLCH 明度设为 `l`。
 pub fn with_lightness(css: &str, l: f64) -> Option<String> {
     let [_, c, h] = to_oklch(parse(css)?);
     Some(to_hex(from_oklch([l.clamp(0.0, 1.0), c, h])))
 }
 
-/// 把色度乘以系数（`0` = 灰阶）。
+/// 色度乘以系数（`0` = 灰阶）。
 pub fn with_chroma(css: &str, factor: f64) -> Option<String> {
     let [l, c, h] = to_oklch(parse(css)?);
     Some(to_hex(from_oklch([l, (c * factor).max(0.0), h])))
@@ -195,14 +190,12 @@ pub fn contrast(a: &str, b: &str) -> Option<f64> {
     Some((hi + 0.05) / (lo + 0.05))
 }
 
-/// 底色是不是深色（阈值 0.22 与 `palette::prefers_light_text` 同一判据）。
+/// 底色是否深色（阈值 0.22 与 `palette::prefers_light_text` 同判据）。
 pub fn is_dark(css: &str) -> bool {
     luminance(css).is_some_and(|l| l < 0.22)
 }
 
-/// **对比色**：在 `#ffffff` 与主题墨色 `ink` 里挑对比度更高的那个。
-///
-/// 比"非黑即白"更贴合主题：One Dark 的深色面配 `#282c34` 而不是纯黑。
+/// 对比色：在 `#ffffff` 与主题墨色 `ink` 里挑对比度更高的那个（比非黑即白更贴合主题）。
 pub fn on_color(bg: &str, ink: &str) -> Option<String> {
     let white = "#ffffff";
     let c_white = contrast(bg, white)?;
@@ -214,17 +207,15 @@ pub fn on_color(bg: &str, ink: &str) -> Option<String> {
     }
 }
 
-/// 让前景在底色上达到 `target` 对比度：不够就沿明度轴往"远离底色"的方向推。
-///
-/// 用于语义色（`--text-danger` 之类）：同一个 `--color-danger` 在浅色底上要变暗、
-/// 深色底上要变亮，否则 4.5:1 过不去。
+/// 让前景在底色上达到 `target` 对比度：不够就沿明度轴往远离底色的方向推
+/// （语义色在浅底上要变暗、深底上要变亮，否则 4.5:1 过不去）。
 pub fn ensure_contrast(fg: &str, bg: &str, target: f64) -> Option<String> {
     let start = parse(fg)?;
     if contrast(fg, bg).is_some_and(|c| c >= target) {
         return Some(to_hex(start));
     }
     let [l, c, h] = to_oklch(start);
-    // 往远离底色的方向走：底色深就往亮推，反之往暗推。
+    // 底色深就往亮推，反之往暗推。
     let step = if is_dark(bg) { 0.04 } else { -0.04 };
     let mut cur = l;
     for _ in 0..25 {
@@ -237,10 +228,8 @@ pub fn ensure_contrast(fg: &str, bg: &str, target: f64) -> Option<String> {
     Some(to_hex(from_oklch([cur, c, h])))
 }
 
-/// 从 `fg` 朝 `bg` 淡化，直到对比度**不低于** `target`；返回最后一个达标的颜色。
-///
-/// 用于文字阶：固定百分比在深色主题上会淡化过头（surface 不是纯黑），
-/// 按目标对比度淡化才能让 Light / Dark / 任意主题的手感一致。
+/// 从 `fg` 朝 `bg` 淡化，直到对比度不低于 `target`；返回最后一个达标的颜色。
+/// 用于文字阶：按目标对比度淡化，Light / Dark / 任意主题手感一致。
 pub fn fade_to_contrast(fg: &str, bg: &str, target: f64) -> Option<String> {
     if contrast(fg, bg)? <= target {
         return Some(to_hex(parse(fg)?));

@@ -1,6 +1,5 @@
-//! 通用数据面的 wire：集合 / 条目 / 放置 / 标签 / 关系 / 事件。
-//!
-//! 形状与 `oinkd` 的 `/api/collections`、`/api/items`、`/api/placements` 逐字一致（camelCase）。
+//! 通用数据面的 wire：集合 / 条目 / 放置 / 标签 / 关系 / 事件；形状与 `oinkd` 的 `/api/collections`、
+//! `/api/items`、`/api/placements` 逐字一致（camelCase）。
 
 use std::collections::BTreeMap;
 
@@ -12,7 +11,7 @@ pub const SUBJECT_ITEM: &str = "item";
 /// `placements.subject_kind`：集合（画板 / 文件夹）。
 pub const SUBJECT_COLLECTION: &str = "collection";
 
-/// 集合的默认 `kind`（画布画板就是它；其它视图后续再加）。
+/// 集合的默认 `kind`（画布画板）。
 pub const COLLECTION_KIND: &str = "collection";
 /// 画布视图的 `views.kind`（每块集合在创建时带一条）。
 pub const VIEW_KIND_CANVAS: &str = "canvas";
@@ -208,8 +207,7 @@ pub struct CreateItem {
     pub search_text: String,
 }
 
-/// 条目局部改；与 [`crate::types::batch::ItemPatch`] 同一形状，单源在 batch。
-/// 单条 PATCH 的 `data` 整体替换（batch 入口为 Merge Patch）。
+/// 条目局部改；与 [`crate::types::batch::ItemPatch`] 同形（单源在 batch）；单条 PATCH 的 `data` 整体替换。
 pub use super::batch::ItemPatch as UpdateItem;
 
 /// 新建放置的请求体。
@@ -241,8 +239,7 @@ pub struct CreatePlacement {
     pub data: Value,
 }
 
-/// 放置局部改；与 [`crate::types::batch::PlacementPatch`] 同一形状，单源在 batch。
-/// 单条 PATCH 的 `data` 整体替换（batch 入口为 Merge Patch）。
+/// 放置局部改；与 [`crate::types::batch::PlacementPatch`] 同形（单源在 batch）；单条 PATCH 的 `data` 整体替换。
 pub use super::batch::PlacementPatch as UpdatePlacement;
 
 /// 标签：全局唯名，可挂到多个条目上。

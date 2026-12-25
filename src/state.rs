@@ -1,11 +1,11 @@
-//! 数据目录里跨进程共享的文件名与纯解析（`oinkd` / CLI / canvas host / 桌面壳必须逐字一致）。
+//! 数据目录里跨进程共享的文件名与纯解析（`oinkd` / CLI / canvas host / 桌面壳必须逐字一致）；
 //! 默认目录解析只读进程环境变量，不访问文件系统。
 
 use serde::{Deserialize, Serialize};
 
 /// 访问令牌文件（数据目录内）。
 pub const TOKEN_FILE: &str = "token";
-/// agent 设置文件（总开关 `enabled` 等；默认关，fail-closed）。
+/// agent 设置文件（默认关，fail-closed）。
 pub const AGENT_SETTINGS_FILE: &str = "agent.json";
 /// 运行中的 daemon 端点文件。
 pub const ENDPOINT_FILE: &str = "server.json";
@@ -22,7 +22,7 @@ pub struct ServerEndpoint {
     pub token_path: String,
 }
 
-/// 平台默认数据目录（正常环境下为绝对路径、不随进程 cwd 变化；环境变量缺失时回退相对 `oink-data`）：
+/// 平台默认数据目录（正常环境下为绝对路径、不随 cwd 变化；环境变量缺失时回退相对 `oink-data`）：
 /// macOS `~/Library/Application Support/Oink`、Windows `%LOCALAPPDATA%\Oink`、其它 `~/oink-data`。
 pub fn default_data_dir() -> std::path::PathBuf {
     if cfg!(target_os = "macos") {
@@ -46,8 +46,7 @@ pub fn default_data_dir() -> std::path::PathBuf {
     std::path::PathBuf::from("oink-data")
 }
 
-/// 从端点文件 JSON 里取可用端口；坏 JSON / 缺字段 / 0 / 越界一律 `None`
-/// （消费方把它当"没有端点文件"，避免去连一个陌生端口）。
+/// 从端点文件 JSON 里取可用端口；坏 JSON / 缺字段 / 0 / 越界一律 `None`（当作没有端点文件）。
 pub fn endpoint_port(json: &str) -> Option<u16> {
     let port = serde_json::from_str::<serde_json::Value>(json)
         .ok()?
@@ -56,7 +55,7 @@ pub fn endpoint_port(json: &str) -> Option<u16> {
     u16::try_from(port).ok().filter(|port| *port != 0)
 }
 
-/// 从端点文件 JSON 里取 `dataDir`（坏 JSON / 缺字段 → `None`；消费方据此核对是不是同一个数据目录）。
+/// 从端点文件 JSON 里取 `dataDir`（坏 JSON / 缺字段 → `None`）。
 pub fn endpoint_data_dir(json: &str) -> Option<String> {
     serde_json::from_str::<serde_json::Value>(json)
         .ok()?

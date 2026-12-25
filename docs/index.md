@@ -4,8 +4,9 @@
 
 Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都依赖它，保证同一个字段只有一种拼写。
 跨端 wire 形状以本仓为唯一来源；只单端使用的内部 DTO 留 owner 仓并在契约里写明。
-**扩展归属**：`oink.ext/1` 规范/权限/runtime owner 是 `oink-extensions`；本仓只放共享纯模型（`ext::*`）、扩展卡 `data` 信封的纯形状校验（`types::kinds`）与 `/api/extensions` API 投影（`types::extensions`），不承载 manifest/schema 策略校验、签名、安装或 UI 运行时。
-**不抄其他仓的资产快照**：CSS、布局/主题配置、整份 fixtures 不复制进本仓；跨仓一致性由 owner 仓的测试/闸门读本仓纯函数校验，本仓 `tests/fixtures/` 只放自有最小测试输入。
+**扩展归属**：`oink.ext/1` 规范/权限/runtime owner 是 `oink-extensions`；本仓只放共享纯模型（`ext::*`）、
+扩展卡 `data` 信封校验（`types::kinds`）与 `/api/extensions` API 投影（`types::extensions`）。
+**不抄其他仓资产快照**：CSS、布局/主题配置、整份 fixtures 不复制进本仓；`tests/fixtures/` 只放自有最小测试输入。
 
 ## 内容分层
 
@@ -13,11 +14,13 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 |---|---|---|
 | Wire | DTO、常量、错误码、事件名、HTTP 头名、端点/版本形状 | 本仓定义，消费方 import；规则见 [`wire-contract.md`](wire-contract.md) |
 | 共享纯逻辑 | `ops`/tidy 参数、`rich`、`theme`/`color`/`draw`/`palette`、`table`、`card_data`、`ext` 纯模型、`mime` 等 | 本仓实现；只做纯计算，不碰 I/O/策略/组件渲染 |
-| 外部规范镜像 | `ext::model`（`oink-extensions`）、`types::view`（`oink-share`）、`theme` 种子/`palette`/`draw::color_hex`（canvas `tailwind.css`） | 规范 owner 在对应仓；本仓只镜像，改字段/取值须回 owner 仓确认并同步其测试/闸门 |
+| 外部规范镜像 | `ext::model`（`oink-extensions`）、`types::view`（`oink-share`）、`theme` 种子/`palette`/`draw::color_hex`（canvas `tailwind.css`） | 规范 owner 在对应仓；改字段/取值须回 owner 仓确认并同步其测试/闸门 |
 
-跨仓对账：`../oink-umbrella/scripts/check-protocol-mirrors.mjs`（ext 模型字段/required、ext 限制默认值、ext_error 码、扩展卡信封常量、table 限制、view 信封与记录字段、theme Light 默认）与 `../oink-canvas/ui/src/style_tests.rs`（color/palette）；改 owner 或镜像后跑对应闸门。
+跨仓对账：`oink-umbrella/scripts/check-protocol-mirrors.mjs`（ext 模型/限制/错误码、扩展卡信封常量、table 限制、view 信封与记录、
+theme Light 默认）与 `oink-canvas/ui/src/style_tests.rs`（color/palette）；改 owner 或镜像后跑对应闸门。
 
-共享纯逻辑的准入：跨端 wire 形状、跨端不变量/常量，或编码跨端数据语义/已被多个仓库消费的纯算法；单端 UI 组件/交互/布局 helper 留 owner 仓。`state::default_data_dir` 读进程环境变量属于数据目录契约的例外，不碰文件系统。
+共享纯逻辑准入：跨端 wire 形状、跨端不变量/常量，或编码跨端数据语义/已被多仓消费的纯算法；单端 UI 组件/交互/布局 helper 留 owner 仓。
+`state::default_data_dir` 读进程环境变量属于数据目录契约的例外，不碰文件系统。
 
 ## 模块
 
@@ -54,9 +57,8 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 | `rich` | Markdown ↔ canonical content 的纯编解码（note 的 `text`/`content` 互转） |
 | `bilibili` / `map_embed` / `draw` / `palette` / `color` | 纯识别、几何、色板与 HSV↔RGB 换算 |
 
-**不在本仓**：画布视图模型（`Board` / `Card` / `Group`）与依赖它们的 UI helper
-（`diff_ops` 差异、`types::tidy` 的完整放置算法、`card_exchange::plain_url_of`、`ext::poster::model`）住
-`oink-canvas`；见 `oink-core/docs/design/view-boundary.md`。
+**不在本仓**：画布视图模型（`Board` / `Card` / `Group`）与依赖它们的 UI helper（`diff_ops`、`types::tidy` 的完整放置算法、
+`card_exchange::plain_url_of`、`ext::poster::model`）住 `oink-canvas`；见 `oink-core/docs/design/view-boundary.md`。
 
 ## 消费者
 
@@ -66,6 +68,6 @@ Oink 的 wire 契约与纯函数层。`oinkd`、`oink` CLI、`oink-canvas` 都�
 
 ## 版本
 
-当前 `0.1.0`（开发期占位）；版本、tag 与发布流程以 `oink-umbrella/docs/guides/release.md` 为准：实现仓之间走
-path 依赖、发布时 checkout 同 tag sibling 构建，**不发布 crates.io**。
-新增字段按 semver minor，破坏性变更走 major；兼容验证见 [`wire-contract.md`](wire-contract.md)。
+当前 `0.1.0`（开发期占位）；版本、tag 与发布流程以 `oink-umbrella/docs/guides/release.md` 为准：实现仓之间走 path 依赖、
+发布时 checkout 同 tag sibling 构建，**不发布 crates.io**。新增字段按 semver minor，破坏性变更走 major；兼容验证见
+[`wire-contract.md`](wire-contract.md)。

@@ -1,4 +1,4 @@
-//! 批注类型与上限（features/42）。
+//! 批注类型与上限。
 
 use std::collections::BTreeMap;
 
@@ -9,9 +9,8 @@ pub const ANNOTATION_BODY_MAX: usize = 4000;
 pub const ANNOTATION_SOURCE_USER: &str = "user";
 pub const ANNOTATION_SOURCE_AGENT: &str = "agent";
 
-/// 旧批注目标的 wire 名；库里现存行仍用它，读侧按目标列归一。
+/// 旧批注目标的 wire 名；库里现存行仍用它。
 pub const ANNOTATION_TARGET_CARD: &str = "card";
-/// 通用条目目标。
 pub const ANNOTATION_TARGET_ITEM: &str = "item";
 /// 集合目标（板级计数针对集合）。
 pub const ANNOTATION_TARGET_COLLECTION: &str = "collection";

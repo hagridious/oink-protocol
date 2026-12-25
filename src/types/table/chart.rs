@@ -1,17 +1,10 @@
-//! Table 的**图表视图配置**（`table.data.chart`，规格 `docs/features/31-table-chart-view.md`）。
-//!
-//! 图表不是独立 kind：它只是 Table 卡的一种视图。这里只放**纯数据**（无 DOM / 无 leptos），
-//! 渲染与布局在 `oink-canvas/ui/src/chart.rs`。
-//!
-//! **可扩展**：公共字段在顶层（`visible/type/decimals`），每种图表自己的规则放
-//! `options.<type>`（例如 `options.pie.valueCol`、未来的 `options.column.stacked`）。
-//! 未知顶层键进 `extra`、未知 options 原样保留，旧代码/新代码不会互相写丢配置。
+//! Table 的图表视图配置（`table.data.chart`，规格 `docs/features/31-table-chart-view.md`）。
+//! 图表只是 Table 卡的一种视图，这里只放纯数据（无 DOM），渲染与布局在 `oink-canvas/ui/src/chart.rs`。
+//! 公共字段在顶层，各图表规则放 `options.<type>`；未知顶层键进 `extra`、未知 options 原样保留。
 
 use serde_json::{Map, Value, json};
 
-/// 图表类型。未知值读取时回落柱状图（Column）。
-///
-/// **垂直柱统一叫 Column**；数据键只有规范名 `column` / `stackedColumn`，不保留旧名兼容。
+/// 图表类型；未知值读取时回落 Column。数据键只有规范名 `column` / `stackedColumn`，不保留旧名兼容。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ChartType {
     #[default]
@@ -47,8 +40,7 @@ impl ChartType {
     }
 }
 
-/// 轴/标签的小数位档位。`Auto` / `Two` = 最多 2 位（去掉尾随 0）；
-/// `Zero` / `One` = 固定 0 / 1 位（只为历史数据保留）。
+/// 轴/标签的小数位档位。`Auto` / `Two` = 最多 2 位（去尾随 0）；`Zero` / `One` = 固定 0 / 1 位（历史数据）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Decimals {
     #[default]
@@ -93,21 +85,15 @@ impl Decimals {
     }
 }
 
-/// 图表数字显示的固定规则：**最多 2 位小数**（有小数才显示，去掉尾随 0）。
-///
-/// 面板不再提供小数位选择；`ChartView::decimals` 保留为历史字段，
-/// 仍随数据读写，但渲染一律用这个常量。
+/// 图表数字显示的固定规则：最多 2 位小数（去尾随 0）；面板不再提供小数位选择。
 pub const CHART_DECIMALS: Decimals = Decimals::Two;
 
-/// 一张表的图表视图配置。默认 = 表格视图、柱状、最多 2 位小数。
-///
-/// **首行永远是表头**，不是配置项：Oink 的 Table 就是这种表；图表不提供
-/// "First row is header" 开关。旧的 `headerRow` 键读入时丢弃。
+/// 一张表的图表视图配置。首行永远是表头，不提供开关；旧的 `headerRow` 键读入时丢弃。
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChartView {
     pub visible: bool,
     pub chart_type: ChartType,
-    /// 历史显示字段：仍随数据读写，渲染固定使用 [`CHART_DECIMALS`]。
+    /// 历史字段：仍随数据读写，渲染固定使用 [`CHART_DECIMALS`]。
     pub decimals: Decimals,
     /// 按图表类型分组的扩展选项；本版只读 `pie.valueCol`。
     pub options: Map<String, Value>,
@@ -146,7 +132,7 @@ impl ChartView {
             .and_then(Value::as_object)
             .cloned()
             .unwrap_or_default();
-        // `headerRow` 是已退休的键：读入时直接丢掉，不写回、不进 extra。
+        // `headerRow` 已退休：读入直接丢掉，不写回、不进 extra。
         let extra = extras(obj, &["visible", "type", "headerRow", "decimals", "options"]);
         Some(Self {
             visible: obj.get("visible").and_then(Value::as_bool).unwrap_or(false),
@@ -168,7 +154,7 @@ impl ChartView {
         Value::Object(obj)
     }
 
-    /// 饼图用来做权重的列（0 基）。缺省 / 越界 / 非数值列由调用方再兜底。
+    /// 饼图用来做权重的列（0 基）；缺省 / 越界 / 非数值列由调用方兜底。
     pub fn pie_value_col(&self) -> Option<usize> {
         self.options
             .get("pie")
@@ -178,7 +164,7 @@ impl ChartView {
             .and_then(|v| usize::try_from(v).ok())
     }
 
-    /// 写饼图 valueCol；`None` 表示回到「第一个数值列」。
+    /// 写饼图 valueCol；`None` = 回到「第一个数值列」。
     pub fn set_pie_value_col(&mut self, col: Option<usize>) {
         let mut pie = self
             .options

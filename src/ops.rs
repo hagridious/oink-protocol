@@ -1,9 +1,6 @@
-//! **ops 的跨端 wire 与共享算术**：`Op` / 补丁 DTO、硬上限、落点网格、复制偏移与 FNV-1a 指纹。
-//!
-//! core（写核心、agent、MCP）与 canvas（差异算法）都 serde 这里的同一份类型；差异算法
-//! （`diff_ops` / `rebase_cards`）依赖画布视图模型，仍住 `oink-canvas`。改字段只改这里，
-//! 两端不会出现"看起来一样、实际各写一份"的 wire 漂移。
-//! `GRID` / `COPY_OFFSET` 源自 `crate::geometry`，本模块再导出保持 `ops::…` 旧路径。
+//! ops 的跨端 wire 与共享算术：`Op` / 补丁 DTO、硬上限、落点网格、复制偏移与 FNV-1a 指纹。
+//! core 与 canvas 都 serde 这里的同一份类型；差异算法（`diff_ops` / `rebase_cards`）仍住 `oink-canvas`。
+//! `GRID` / `COPY_OFFSET` 源自 `crate::geometry`，本模块再导出保持旧路径。
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -12,10 +9,10 @@ pub use crate::geometry::{COPY_OFFSET, GRID};
 use crate::serde_util::double_option;
 use crate::types::{CardKind, GroupMember};
 
-/// 一批 op 的硬上限（服务端强制）。客户端按它切段，超了整批拒绝（`TOO_MANY_OPS`）。
+/// 一批 op 的硬上限（服务端强制）；超了整批拒绝（`TOO_MANY_OPS`）。
 pub const MAX_OPS: usize = 100;
 
-/// FNV-1a 64 位（纯函数、无依赖；服务端用它算 `/ops` 的幂等指纹）。
+/// FNV-1a 64 位（无依赖；服务端用它算 `/ops` 的幂等指纹）。
 pub fn fnv1a64(bytes: &[u8]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in bytes {
@@ -26,13 +23,12 @@ pub fn fnv1a64(bytes: &[u8]) -> u64 {
 }
 
 /// 一条 op 的 wire 形状：`{"op":"create", …}` / `{"op":"update", …}`。
-///
-/// 客户端只发 `restore/update/trash/delete` 与 `group_*`；`create` 是 agent 的严格新建
-/// （撞 id 回 409，绝不复活软删行）。服务端在一个事务里应用一整批。
+/// 客户端只发 `restore/update/trash/delete` 与 `group_*`；`create` 是 agent 的严格新建（撞 id 回 409，
+/// 不复活软删行）。服务端在一个事务里应用一整批。
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Op {
-    /// 建一张卡；`id` 省略则服务端生成，`x`/`y` 必填（世界坐标，服务端吸附到 10px 网格）。
+    /// `id` 省略则服务端生成；`x`/`y` 必填（世界坐标，吸附到 10px 网格）。
     Create {
         #[serde(default)]
         id: Option<String>,
@@ -63,7 +59,7 @@ pub enum Op {
         #[serde(default)]
         data: Value,
     },
-    /// 改一张卡；`data` 给整体替换（`dataMerge` 走 top-level merge patch）。
+    /// `data` 整体替换（`dataMerge` 走 top-level merge patch）。
     Update {
         #[serde(rename = "cardId")]
         card_id: String,
@@ -74,7 +70,7 @@ pub enum Op {
         #[serde(rename = "cardId")]
         card_id: String,
     },
-    /// 硬删（不可恢复；只由"撤销一次新建/粘贴"显式点名）。
+    /// 硬删（不可恢复；只由「撤销一次新建/粘贴」显式点名）。
     Delete {
         #[serde(rename = "cardId")]
         card_id: String,
@@ -113,7 +109,7 @@ pub enum Op {
         #[serde(rename = "groupId")]
         group_id: String,
     },
-    /// 硬删整组；只由"撤销一次新建 group"显式点名。
+    /// 硬删整组；只由「撤销一次新建 group」显式点名。
     GroupDelete {
         #[serde(rename = "groupId")]
         group_id: String,
@@ -150,10 +146,8 @@ impl Op {
     }
 }
 
-/// 条目局部改：只写给出的字段。
-///
-/// `Option<Option<T>>` + `double_option` 才能区分"字段缺失"与"显式 null"；`data` 是整体替换，
-/// `data_merge` 是 RFC 7386 顶层合并，两者互斥。
+/// 条目局部改：只写给出的字段。`Option<Option<T>>` + `double_option` 区分字段缺失与显式 null；
+/// `data` 整体替换、`data_merge` 是 RFC 7386 顶层合并，两者互斥。
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CardPatch {
@@ -181,7 +175,7 @@ pub struct CardPatch {
 }
 
 impl CardPatch {
-    /// 这个补丁有没有实际内容（空补丁不该发出去，也不该无谓地 bump `rev`）。
+    /// 空补丁不该发出去，也不该无谓地 bump `rev`。
     pub fn is_empty(&self) -> bool {
         self.data.is_none()
             && self.x.is_none()

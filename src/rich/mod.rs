@@ -1,15 +1,7 @@
-//! Markdown → canonical content, behind a format-agnostic boundary.
-//!
-//! Call sites (MCP tools, routes, import paths) must depend on this module, not
-//! on a specific converter crate or editor. The concrete Markdown codec lives in
-//! a private submodule; swapping the implementation (or adding a future block
-//! format) changes this directory only.
-//!
-//! Contract:
-//! - [`from_markdown`] returns a complete `data.content` envelope.
-//! - [`to_markdown`] accepts an envelope and dispatches by its `format`.
-//! - Unknown/invalid input is an explicit error; callers must refuse the write
-//!   instead of persisting half-converted content.
+//! Markdown → canonical content, behind a format-agnostic boundary. Call sites (MCP tools, routes,
+//! import paths) depend on this module, not on a converter crate or editor.
+//! [`from_markdown`] returns a complete `data.content` envelope; [`to_markdown`] dispatches by `format`;
+//! unknown/invalid input is an explicit error and callers must refuse the write.
 
 pub mod card;
 mod error;
@@ -20,16 +12,12 @@ pub use error::ContentError;
 
 use serde_json::Value;
 
-/// One Markdown dialect/codec. Implementations own their schema normalisation;
-/// callers only see an envelope in and out.
+/// One Markdown dialect/codec; implementations own schema normalisation.
 pub trait MarkdownCodec: Send + Sync {
-    /// The `content.format` this codec produces.
     fn format(&self) -> &'static str;
 
-    /// Convert Markdown into a canonical envelope.
     fn markdown_to_content(&self, markdown: &str) -> Result<Value, ContentError>;
 
-    /// Convert a canonical envelope back to Markdown.
     fn content_to_markdown(&self, content: &Value) -> Result<String, ContentError>;
 }
 
@@ -44,14 +32,12 @@ fn default_codec() -> &'static dyn MarkdownCodec {
     CODECS[0]
 }
 
-/// Convert Markdown using the default codec. The returned value is the complete
-/// `content` envelope (`format`, `version`, `value`).
+/// Convert Markdown using the default codec; returns the complete `content` envelope.
 pub fn from_markdown(markdown: &str) -> Result<Value, ContentError> {
     default_codec().markdown_to_content(markdown)
 }
 
-/// Convert a canonical envelope back to Markdown. Dispatches on `content.format`;
-/// an unknown format is an error, never a silent fallback.
+/// Convert a canonical envelope back to Markdown; an unknown format is an error, never a silent fallback.
 pub fn to_markdown(content: &Value) -> Result<String, ContentError> {
     let format = content
         .get("format")
@@ -61,11 +47,8 @@ pub fn to_markdown(content: &Value) -> Result<String, ContentError> {
     codec.content_to_markdown(content)
 }
 
-/// 翻转 bare Tiptap 文档里第 `index` 个 `taskItem` 的 `checked`，并把结果包成 canonical 信封 +
-/// 新的 Markdown 缓存。`index` 按**文档序**（父任务先于子任务），与卡面渲染出的复选框顺序一致。
-///
-/// 这是 note 展示态“直接点复选框”的唯一写核心：客户端只报 DOM 序号，不自己改 JSON、
-/// 也不自己序列化 Markdown（唯一转换器仍在 [`to_markdown`]）。
+/// 翻转 bare Tiptap 文档里第 `index` 个 `taskItem` 的 `checked`，包成 canonical 信封 + 新的 Markdown 缓存。
+/// `index` 按文档序（父任务先于子任务）；客户端只报 DOM 序号，不自己改 JSON 或序列化 Markdown。
 pub fn toggle_task(doc: &Value, index: usize) -> Result<(Value, String), ContentError> {
     if doc.get("type").and_then(Value::as_str) != Some("doc") {
         return Err(ContentError::InvalidContent(
@@ -143,7 +126,7 @@ mod tests {
         })
     }
 
-    /// 文档序 = 父任务在前、子任务在后，与卡面复选框的 DOM 序一致。
+    /// 文档序 = 父任务在前、子任务在后。
     #[test]
     fn toggles_the_nth_task_in_document_order() {
         let (content, text) = toggle_task(&task_doc(), 0).expect("toggle");

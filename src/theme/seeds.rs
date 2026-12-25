@@ -1,10 +1,7 @@
-//! 主题契约的种子表：内置主题的默认值、内部 token 与根。
-//!
-//! 这里只放**数据**；解析、派生与校验在 `src/theme.rs`。表名与顺序是生成物
-//! （`docs/generated/theme-variables.md`）与闸门的输入，移动时同步 `scripts/check_theme_*`。
+//! 主题契约的种子表：内置主题的默认值、内部 token 与根。这里只放数据，解析/派生/校验在 `src/theme.rs`。
+//! 表名与顺序是生成物（`docs/generated/theme-variables.md`）与闸门的输入，改动须同步 `scripts/check_theme_*`。
 
-/// **语义根**：4 个语义色的"品牌值"。所有用量（文字/底纹/按钮/编辑器）都从它们派生。
-/// 它们本身属于主题契约（可钉住），Light / Dark 各有一套默认。
+/// 语义根：4 个语义色的品牌值，文字/底纹/按钮/编辑器都从这里派生；本身可钉住。
 pub const SEMANTIC_ROOTS: &[(&str, &str)] = &[
     ("--color-danger", "#e7000b"),
     ("--color-success", "#008236"),
@@ -19,12 +16,12 @@ pub(super) const SEMANTIC_ROOTS_DARK: &[(&str, &str)] = &[
     ("--color-info", "#46ecd5"),
 ];
 
-/// **标量根**：不是颜色、也不是几何的主题参数（目前只有阴影强度）。
+/// 标量根：不是颜色、也不是几何的主题参数（目前只有阴影强度）。
 pub const SCALAR_ROOTS: &[(&str, &str)] = &[("--shadow-strength", "1")];
 
 pub(super) const SCALAR_ROOTS_DARK: &[(&str, &str)] = &[("--shadow-strength", "2.2")];
 
-/// **One Dark**：内置主题的种子（只写根，其余派生）。
+/// One Dark：内置主题的种子（只写根，其余派生）。
 pub(super) const ONE_DARK_SEED: &[(&str, &str)] = &[
     ("--canvas-background", "#282c34"),
     ("--surface-background", "#2c313a"),
@@ -38,7 +35,7 @@ pub(super) const ONE_DARK_SEED: &[(&str, &str)] = &[
     ("--border-color-default", "#181a1f"),
 ];
 
-/// **One Light**：内置浅色主题的种子。
+/// One Light：内置浅色主题的种子。
 pub(super) const ONE_LIGHT_SEED: &[(&str, &str)] = &[
     ("--canvas-background", "#fafafa"),
     ("--surface-background", "#ffffff"),
@@ -52,14 +49,9 @@ pub(super) const ONE_LIGHT_SEED: &[(&str, &str)] = &[
     ("--border-color-default", "#d3d3d3"),
 ];
 
-/// **必选变量**：缺失时由这里的内置默认值补齐，服务端始终把它们放进有效变量。
-///
-/// **Light = Tailwind `gray`**：canvas/header `gray-50`、sidebar `gray-100`、卡片 white、
-/// 正文 `gray-800`、次要 `gray-500`、弱 `gray-400`、边框 `gray-200`、线 `gray-300`。
-/// 值必须与当前实现一致：改了这里等于改 Oink 的默认外观，不能顺手改。
-/// 声明顺序 = 生成的 `docs/generated/theme-variables.md` 的分组顺序：canvas → header → sidebar → menu →
-/// spotlight → search → agent → trash → palette → board → group → 卡种 → table；
-/// 运行时主题 JSON 按 `theme_sort_key` 排序写出，不取这里的声明顺序。
+/// 必选变量：缺失时由这里的默认值补齐。Light 值取 Tailwind `gray`（canvas/header `gray-50`、sidebar `gray-100`、
+/// 卡片 white、正文 `gray-800`、边框 `gray-200`、线 `gray-300`）；改这里等于改默认外观。
+/// 声明顺序 = `docs/generated/theme-variables.md` 的分组顺序；运行时 JSON 按 `theme_sort_key` 排序。
 pub const DEFAULT_VARIABLES: &[(&str, &str)] = &[
     // group: canvas
     ("--canvas-background", "#f9fafb"),
@@ -106,7 +98,7 @@ pub const DEFAULT_VARIABLES: &[(&str, &str)] = &[
         "0 11px 15px -7px rgba(30, 41, 57, 0.2), 0 9px 46px 8px rgba(30, 41, 57, 0.12), 0 24px 38px 3px rgba(30, 41, 57, 0.14)",
     ),
     // group: spotlight
-    // 兼容保留：当前板使用下一行的 hover 底色，这个键不再参与。
+    // 兼容保留：当前板用下一行的 hover 底色，这个键不再参与。
     ("--spotlight-current-background", "#e5e7eb"),
     ("--spotlight-item-hover-background", "#f3f4f6"),
     ("--spotlight-input-border-color", "#1e2939"),
@@ -181,8 +173,7 @@ pub const DEFAULT_VARIABLES: &[(&str, &str)] = &[
     ("--group-drop-ring-color", "#1e2939"),
     ("--group-drop-ring-width", "2px"),
     // group: card
-    // 6 种内置卡（note / link / file / image / draw / table）共用一套几何与表面；扩展卡沿用
-    // 同一套；image / draw 的底色例外（透明）。新增卡种不需要再复制 5 个键。
+    // 内置卡（note / link / file / image / draw / table）与扩展卡共用一套几何/表面；image / draw 底色透明。
     ("--card-border-color", "#d1d5dc"),
     ("--card-border-width", "0.5px"),
     ("--card-radius", "0px"),
@@ -197,10 +188,10 @@ pub const DEFAULT_VARIABLES: &[(&str, &str)] = &[
     // group: inspector
     // 右侧共享 Inspector；Agent 仍用 --agent-inspector-background。
     ("--inspector-background", "#f3f4f6"),
-    // 发现 / 回收站 / 扩展 Inspector / Agent / 联系人 五个右侧面板共用；默认值 = 回收站当前阴影。
+    // 五个右侧面板共用；默认值 = 回收站当前阴影。
     ("--inspector-shadow", "-8px 0 30px rgba(30, 41, 57, 0.12)"),
     // group: settings
-    // Settings 内的选中环（语言按钮 / 主题卡 / 字体预览卡 / Agent 模型选项）；宽度默认 1px。
+    // Settings 内的选中环（语言按钮 / 主题卡 / 字体预览卡 / Agent 模型选项）。
     ("--settings-ring-selected-color", "#1e2939"),
     ("--settings-ring-width", "1px"),
     // group: tag
@@ -209,8 +200,7 @@ pub const DEFAULT_VARIABLES: &[(&str, &str)] = &[
     ("--tag-border-color", "#d1d5dc"),
     ("--tag-border-width", "1px"),
     // group: table
-    // **所有表格线同宽**（外框 / 单元格 / 标签分割线都读 --table-border-width）；
-    // 外框色默认与网格色同档，整张表看起来就是一张连续网格。
+    // 所有表格线同宽（都读 --table-border-width），外框色与网格色同档。
     ("--table-border-color", "#99a1af"),
     ("--table-border-width", "0.5px"),
     ("--table-title-background-default", "#ffffff"),
@@ -224,8 +214,7 @@ pub const DEFAULT_VARIABLES: &[(&str, &str)] = &[
     ("--table-label-selected-background", "#d1d5dc"),
     ("--table-label-selected-font-color", "var(--text-body)"),
     // group: editor
-    // 选中文字色 / 背景色（Tiptap Color + Highlight）。五个语义色，Light/Dark 各一套；
-    // 值只用于调色板，编辑器把变量名写进 mark，因此主题切换时自动跟随。
+    // 选中文字色 / 背景色（Tiptap Color + Highlight）；编辑器把变量名写进 mark，主题切换自动跟随。
     ("--text-color-accent", "#1c398e"),
     ("--text-color-success", "#008236"),
     ("--text-color-warning", "#ca3500"),
@@ -237,7 +226,7 @@ pub const DEFAULT_VARIABLES: &[(&str, &str)] = &[
     ("--highlight-danger", "#ffc9c9"),
     ("--highlight-info", "#a2f4fd"),
     // group: bubble
-    // note 的选中文字工具浮层：surface / 按钮几何 / 按钮颜色。
+    // note 的选中文字工具浮层。
     ("--bubble-background", "#ffffff"),
     ("--bubble-color-background", "#ffffff"),
     ("--bubble-shadow", "0 1px 3px rgba(30, 41, 57, 0.2)"),
@@ -253,8 +242,7 @@ pub const DEFAULT_VARIABLES: &[(&str, &str)] = &[
     ("--bubble-swatch-ring-width", "2px"),
 ];
 
-/// **内置 Dark 的覆盖值**；没列出的键沿用 Light 默认值（尺寸 / 圆角不变）。
-/// 只覆盖表面：底色、文字、图标、边框、阴影。值属于内置主题，不是用户契约。
+/// 内置 Dark 的覆盖值；没列出的键沿用 Light（尺寸 / 圆角不变）。只覆盖表面：底色、文字、图标、边框、阴影。
 pub const DARK_VARIABLE_OVERRIDES: &[(&str, &str)] = &[
     // 表面：canvas = zinc-950，chrome = zinc-900，卡片/菜单 = zinc-800。
     ("--canvas-background", "#18181b"),
@@ -274,7 +262,7 @@ pub const DARK_VARIABLE_OVERRIDES: &[(&str, &str)] = &[
     ("--popover-shadow", "0 1px 3px rgba(0, 0, 0, 0.5)"),
     // menu
     ("--menu-background", "#27272a"),
-    // 键帽要比条目 hover 底色亮一档，否则 hover 时键帽与行底同色、看起来"没有背景"。
+    // 键帽要比条目 hover 底色亮一档，否则 hover 时看起来没有背景。
     ("--menu-keycap-background", "#52525b"),
     ("--menu-keycap-text-color", "#d4d4d8"),
     ("--menu-item-hover-background", "#3f3f46"),
@@ -368,8 +356,7 @@ pub const DARK_VARIABLE_OVERRIDES: &[(&str, &str)] = &[
         "0 11px 15px -7px rgba(0, 0, 0, 0.5), 0 9px 46px 8px rgba(0, 0, 0, 0.3), 0 24px 38px 3px rgba(0, 0, 0, 0.3)",
     ),
     ("--table-label-background", "#27272a"),
-    // 选中行列头的底色两套主题同值（浅灰 `#d1d5dc`），所以选中态文字必须转深：Dark 的 `--text-body`
-    // 是近白（`#f4f4f5`），压在浅灰块上几乎看不清，Light 的 `--text-body` 才是深字。
+    // 选中行列头底色两套主题同值（浅灰），Dark 的 `--text-body` 压不住，所以选中态文字转深。
     ("--table-label-selected-font-color", "var(--text-title-on-light)"),
     ("--palette-ring-color", "#f4f4f5"),
     // 与卡片选中环同一个颜色（`--system-ring-selected-color`），Light 本来就一致。
@@ -381,8 +368,7 @@ pub const DARK_VARIABLE_OVERRIDES: &[(&str, &str)] = &[
     ("--spotlight-input-focus-border-color", "#a1a1aa"),
 ];
 
-/// 主题契约里的内部 token（文字 / 填充 / 按钮 / tooltip / 图标 / 边框 / 环）。
-/// 文档允许提到它们；守卫用它区分“内部 token”和“过期变量名”。
+/// 主题契约里的内部 token（文字 / 填充 / 按钮 / tooltip / 图标 / 边框 / 环）；文档可提到，守卫用它区分过期变量名。
 pub const INTERNAL_TOKENS: &[&str] = &[
     // system
     "--system-ring-selected-color",
@@ -472,9 +458,8 @@ pub const INTERNAL_TOKENS: &[&str] = &[
     // card
 ];
 
-/// **内置 Light 的 tokens**：值 = `oink-canvas/ui/style/tailwind.css` 的 `:root` / `@theme` 默认值
-/// 键集必须与 [`DARK_TOKENS`] 完全一致（守卫 `check-theme-vars` 会核对），
-/// 这样 `oink-light.json` / `oink-dark.json` 结构相同、方便对照测试。
+/// 内置 Light 的 tokens：值 = `oink-canvas/ui/style/tailwind.css` 的 `:root` / `@theme` 默认值；
+/// 键集必须与 [`DARK_TOKENS`] 完全一致（`check-theme-vars` 核对）。
 pub(super) const LIGHT_TOKENS: &[(&str, &str)] = &[
     ("--surface-background", "#ffffff"),
     ("--text-title", "#101828"),
@@ -487,8 +472,7 @@ pub(super) const LIGHT_TOKENS: &[(&str, &str)] = &[
     ("--text-link", "#ff6900"),
     ("--text-danger", "#e7000b"),
     ("--text-success", "#008236"),
-    // **卡面 ink 的两套调色板**（`-on-light` / `-on-dark`）：卡片 `color` 决定的卡面极性从这里取字色，
-    // 与主题无关，所以 Light / Dark 两份种子的这十个键**同值**。主题可以覆盖它们来定制卡面字色。
+    // 卡面 ink 的两套调色板（`-on-light` / `-on-dark`）与主题无关，Light / Dark 两种子同值；主题可覆盖。
     ("--text-title-on-light", "#101828"),
     ("--text-title-on-dark", "#fafafa"),
     ("--text-body-on-light", "#1e2939"),
@@ -558,7 +542,7 @@ pub(super) const LIGHT_TOKENS: &[(&str, &str)] = &[
     ("--system-radius-default", "0px"),
 ];
 
-/// **内置 Dark 的 tokens**：Tailwind `zinc`（背景 800 / 边框 700 到 100 / 文字 50 到 500 / doc 900 / mask 950）。键集必须与 [`LIGHT_TOKENS`] 一致。
+/// 内置 Dark 的 tokens：Tailwind `zinc`（背景 800 / 边框 700 到 100 / 文字 50 到 500 / doc 900 / mask 950）；键集与 [`LIGHT_TOKENS`] 一致。
 pub(super) const DARK_TOKENS: &[(&str, &str)] = &[
     ("--surface-background", "#27272a"),
     ("--text-title", "#fafafa"),
@@ -571,8 +555,7 @@ pub(super) const DARK_TOKENS: &[(&str, &str)] = &[
     ("--text-link", "#ff8904"),
     ("--text-danger", "#ff6467"),
     ("--text-success", "#05df72"),
-    // **卡面 ink 的两套调色板**（`-on-light` / `-on-dark`）：卡片 `color` 决定的卡面极性从这里取字色，
-    // 与主题无关，所以 Light / Dark 两份种子的这十个键**同值**。主题可以覆盖它们来定制卡面字色。
+    // 卡面 ink 的两套调色板（`-on-light` / `-on-dark`）与主题无关，Light / Dark 两种子同值；主题可覆盖。
     ("--text-title-on-light", "#101828"),
     ("--text-title-on-dark", "#fafafa"),
     ("--text-body-on-light", "#1e2939"),

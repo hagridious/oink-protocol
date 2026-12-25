@@ -1,6 +1,4 @@
-//! `oink.view/1` 只读快照的 wire 记录。
-//!
-//! 字段名、camelCase 与缺省值就是外部 JSON 形状；只加键、不改名、不改形状。
+//! `oink.view/1` 只读快照的 wire 记录；字段名、camelCase 与缺省值就是外部 JSON 形状（只加键、不改名、不改形状）。
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -15,9 +13,8 @@ fn text_field(v: &Value, key: &str) -> Option<String> {
     v.get(key).and_then(Value::as_str).map(str::to_string)
 }
 
-/// 组内成员引用：`kind` + 容器 ref（JSON 键就是 `id`）+ 列号。顺序 = 数组位置。
-///
-/// wire 与 [`super::GroupMember`] 同形，但这里按外部容器容错（缺 `id` → 空串）；两者不合并。
+/// 组内成员引用：`kind` + 容器 ref（JSON 键就是 `id`）+ 列号，顺序 = 数组位置。
+/// 与 [`super::GroupMember`] 同形，但按外部容器容错（缺 `id` → 空串），两者不合并。
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct MemberRecord {
@@ -27,7 +24,7 @@ pub struct MemberRecord {
 }
 
 impl MemberRecord {
-    /// 容错读取容器里的一个成员对象；kind 认不出 → `None`（整条成员丢弃）。
+    /// 容错读取容器里的一个成员对象；kind 认不出 → `None`。
     pub fn from_json(v: &Value) -> Option<Self> {
         let kind = v
             .get("kind")

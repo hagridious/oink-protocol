@@ -1,6 +1,5 @@
-//! note 的 canonical 内容信封（`data.content` 的形状见 `docs/contract/data/storage.md`）。
-//!
-//! 这里是**形状的唯一实现**：读写两侧都走它，别处不要手拼这个 JSON。
+//! note 的 canonical 内容信封（`data.content` 的形状见 `oink-core/docs/contract/data/storage.md`）；
+//! 形状的唯一实现，读写两侧都走它。
 
 use serde_json::{Value, json};
 
@@ -18,7 +17,7 @@ pub fn envelope(value: Value) -> Value {
     })
 }
 
-/// 从编辑器返回的 Tiptap JSON 字符串生成信封。JSON 非法时返回 `None`（调用方决定是否落库）。
+/// 从编辑器返回的 Tiptap JSON 字符串生成信封；JSON 非法时返回 `None`。
 pub fn envelope_from_tiptap_json(doc: &str) -> Option<Value> {
     serde_json::from_str(doc).ok().map(envelope)
 }

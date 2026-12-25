@@ -1,6 +1,4 @@
-//! Link 卡 / 网页元数据的 wire（`POST /api/link/inspect`、`POST /api/fetch-meta`）。
-//!
-//! 服务端 `fetch_meta` 与 canvas 的 Link 卡共用同一组字段；抓取与分类策略留 core。
+//! Link 卡 / 网页元数据的 wire（`POST /api/link/inspect`、`POST /api/fetch-meta`）；抓取与分类策略留 core。
 
 use serde::{Deserialize, Serialize};
 
@@ -15,7 +13,7 @@ pub struct PageMeta {
     /// 站点 favicon 的绝对 URL（`<link rel="icon">`，回退 `{origin}/favicon.ico`）。
     #[serde(default)]
     pub favicon_url: Option<String>,
-    /// 封面图绝对 URL（`og:image` → `og:image:url` → `twitter:image`；B 站为 view API 的 `data.pic`）。
+    /// 封面图绝对 URL（`og:image` → `og:image:url` → `twitter:image`；B 站为 `data.pic`）。
     #[serde(default)]
     pub cover_url: Option<String>,
 }

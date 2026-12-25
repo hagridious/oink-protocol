@@ -1,7 +1,6 @@
 //! Action execution model shared by the wasm runtime and the server bridge.
-//!
-//! `trim_state` enforces the `state` declaration and the 1 KiB budget; `ActionError` maps
-//! failures onto the stable `types::tool_error` codes. No DOM, no store: native tests cover them.
+//! `trim_state` enforces the `state` declaration and 1 KiB budget; `ActionError` maps failures onto
+//! `types::tool_error` codes. No DOM, no store.
 
 use std::collections::BTreeMap;
 
@@ -9,21 +8,19 @@ use serde_json::{Map, Value};
 
 use crate::types::tool_error as te;
 
-/// Action timeout (decision S-02); callers never wait longer than this.
+/// Action timeout; callers never wait longer than this.
 pub const TIMEOUT_MS: u32 = 2_000;
 /// Hard cap the host never exceeds; the manifest cannot change either value.
 pub const TIMEOUT_MAX_MS: u32 = 5_000;
-/// Serialized `controller.state()` budget (`controller` contract in `oink-extensions/docs`).
+/// Serialized `controller.state()` budget (`oink-extensions/docs`).
 pub const MAX_STATE_BYTES: usize = 1_024;
 
-/// Why an action failed; each kind is one stable wire code.
+/// Why an action failed; each kind maps to one stable wire code.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActionErrorKind {
-    /// The controller threw or the call could not be made.
     Failed,
     /// The controller did not answer inside [`TIMEOUT_MS`].
     Timeout,
-    /// The action is not declared by the card type / the controller does not implement it.
     NotSupported,
 }
 
@@ -84,10 +81,8 @@ pub struct TrimmedState {
     pub truncated: bool,
 }
 
-/// Keep only keys declared by the card type (BTreeMap key order).
-///
-/// Once the serialized object would exceed [`MAX_STATE_BYTES`] the remaining keys are dropped
-/// (deterministically, same input → same output) and `truncated` is set.
+/// Keep only keys declared by the card type (BTreeMap key order). Once the serialized object would
+/// exceed [`MAX_STATE_BYTES`] the remaining keys are dropped deterministically and `truncated` is set.
 pub fn trim_state(raw: &Value, declared: &BTreeMap<String, String>) -> TrimmedState {
     let empty = Value::Object(Map::new());
     let Some(raw) = raw.as_object() else {
@@ -118,7 +113,7 @@ pub fn trim_state(raw: &Value, declared: &BTreeMap<String, String>) -> TrimmedSt
     }
 }
 
-/// The new state when it differs from `before`; `None` means the action changed nothing.
+/// The new state when it differs from `before`; `None` means nothing changed.
 pub fn changed_state(before: &Value, after: Value) -> Option<Value> {
     if before == &after { None } else { Some(after) }
 }

@@ -1,8 +1,6 @@
 //! 通用 batch/patch wire：对 `Item` / `Placement` / `Collection` 的有序局部改，单事务落库。
-//!
-//! 这是内核的写原语，不是画布的 `Op` 投影：没有 `cardId` / `boardId` / 分组语义。
-//! 每个 patch 的 `data` 都是 RFC 7386 顶层 Merge Patch（`null` = 删键）；集合几何走
-//! `PlacementPatch`，不混进 `CollectionPatch`。
+//! 内核的写原语，不是画布的 `Op` 投影：每个 patch 的 `data` 都是 RFC 7386 顶层 Merge Patch
+//! （`null` = 删键）；集合几何走 `PlacementPatch`。
 
 use std::collections::BTreeMap;
 
@@ -11,10 +9,10 @@ use serde_json::Value;
 
 use super::store::{CreateCollection, CreateItem, CreatePlacement};
 
-/// 一批 patch 的硬上限（内核强制；超了整批拒绝，不做部分应用）。
+/// 一批 patch 的硬上限（内核强制；超了整批拒绝）。
 pub const MAX_BATCH_OPS: usize = 100;
 
-/// 一次通用批写。按 `ops` 顺序在**一个事务**里应用；任一 patch 失败则整批回滚。
+/// 一次通用批写。按 `ops` 顺序在一个事务里应用；任一 patch 失败则整批回滚。
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StoreBatch {
@@ -28,8 +26,7 @@ impl StoreBatch {
     }
 }
 
-/// 一条 patch。`create_*` 是严格新建（id 撞了失败），`update_*` 只改给出的字段，
-/// `delete_*` 是软删（进回收站）。
+/// 一条 patch。`create_*` 严格新建（id 撞了失败），`update_*` 只改给出的字段，`delete_*` 软删进回收站。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", content = "value", rename_all = "snake_case")]
 pub enum BatchOp {
@@ -71,8 +68,8 @@ pub enum BatchOp {
     },
 }
 
-/// 条目局部改：batch 入口的 `data` 与当前 `items.data` 做顶层 Merge Patch；
-/// 作为 `UpdateItem` 用于单条 `PATCH /api/items/{id}` 时 `data` 整体替换。
+/// 条目局部改：batch 入口的 `data` 与当前 `items.data` 做顶层 Merge Patch；单条
+/// `PATCH /api/items/{id}` 时 `data` 整体替换。
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ItemPatch {
@@ -98,8 +95,7 @@ impl ItemPatch {
     }
 }
 
-/// 放置局部改：batch 入口的 `data` 与当前 `placements.data` 做顶层 Merge Patch；
-/// 作为 `UpdatePlacement` 用于单条 `PATCH /api/placements/{id}` 时 `data` 整体替换。
+/// 放置局部改：batch 入口做顶层 Merge Patch；单条 `PATCH /api/placements/{id}` 时 `data` 整体替换。
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlacementPatch {
